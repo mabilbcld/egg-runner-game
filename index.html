@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Egg Runner — Companion Racing, Eggs &amp; Trails Demo</title>
+  <meta name="description" content="Hatch companion animals from 7 egg tiers, equip up to 9 beside your runner, buy luck-boosting trail effects, and race 7 difficulty-tiered bosses." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #0f172a;
+      --success: #16a34a;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --foreground: #f8fafc;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --secondary-foreground: #f8fafc;
+        --success: #22c55e;
+        --error: #ef4444;
+      }
+    }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.76); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shakeNo {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes runBob {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-4px) rotate(2deg); }
+    }
+    @keyframes trailFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .animate-pop { animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-shake { animation: shakeNo 0.32s ease-in-out; }
+    .running-bob { animation: runBob 0.24s infinite ease-in-out; }
+    .egg-svg-wrap { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    .egg-card:hover .egg-svg-wrap { transform: translateY(-4px) scale(1.03); }
+    .track-dashes {
+      background-image: repeating-linear-gradient(
+        90deg,
+        currentColor 0px,
+        currentColor 16px,
+        transparent 16px,
+        transparent 34px
+      );
+      opacity: 0.18;
+    }
+
+    /* 10 Trail Visual Styles */
+    .trail-common {
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(248,250,252,0.95));
+      border: 1px solid rgba(148,163,184,0.4);
+      box-shadow: 0 0 10px rgba(255,255,255,0.6);
+    }
+    .trail-uncommon {
+      background: linear-gradient(90deg, rgba(34,197,94,0), #22c55e, #86efac);
+      box-shadow: 0 0 10px rgba(34,197,94,0.45);
+    }
+    .trail-rare {
+      background: linear-gradient(90deg, rgba(59,130,246,0), #3b82f6, #93c5fd);
+      box-shadow: 0 0 10px rgba(59,130,246,0.45);
+    }
+    .trail-epic {
+      background: linear-gradient(90deg, rgba(147,51,234,0), #9333ea, #d8b4fe);
+      box-shadow: 0 0 10px rgba(147,51,234,0.45);
+    }
+    .trail-legendary {
+      background: linear-gradient(90deg, rgba(250,204,21,0), #eab308, #fef08a);
+      box-shadow: 0 0 12px rgba(250,204,21,0.5);
+    }
+    .trail-mythic {
+      background: linear-gradient(90deg, rgba(239,68,68,0), #dc2626, #fca5a5);
+      box-shadow: 0 0 12px rgba(239,68,68,0.5);
+    }
+    .trail-secret {
+      background: repeating-linear-gradient(
+        115deg,
+        #111827 0px,
+        #111827 7px,
+        #f8fafc 7px,
+        #f8fafc 14px
+      );
+      border: 1px solid rgba(148,163,184,0.45);
+    }
+    .trail-divine {
+      background: repeating-linear-gradient(
+        115deg,
+        #09090b 0px,
+        #09090b 8px,
+        #dc2626 8px,
+        #dc2626 16px
+      );
+      box-shadow: 0 0 12px rgba(220,38,38,0.55);
+    }
+    .trail-eternal {
+      background: linear-gradient(
+        90deg,
+        #ef4444, #f97316, #eab308, #22c55e, #3b82f6, #6366f1, #ec4899, #ef4444
+      );
+      background-size: 200% 100%;
+      animation: trailFlow 1.5s linear infinite;
+      box-shadow: 0 0 12px rgba(236,72,153,0.4);
+    }
+    .trail-elemental {
+      background:
+        radial-gradient(circle at 18% 35%, #ffffff 1.2px, transparent 1.8px),
+        radial-gradient(circle at 48% 68%, #e0e7ff 1.2px, transparent 1.8px),
+        radial-gradient(circle at 76% 30%, #f0abfc 1.3px, transparent 1.9px),
+        radial-gradient(circle at 88% 72%, #7dd3fc 1px, transparent 1.6px),
+        linear-gradient(90deg, #090d1f, #1e1b4b, #312e81, #581c87, #0284c7, #090d1f);
+      background-size: 46px 18px, 54px 18px, 38px 18px, 42px 18px, 200% 100%;
+      animation: trailFlow 2.2s linear infinite;
+      box-shadow: 0 0 14px rgba(56,189,248,0.5);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 py-5 sm:px-6 sm:py-6 space-y-5">
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="space-y-1">
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">Egg Runner</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Hatch companions, equip up to 9 beside your runner, buy luck trails, and outrun 7 bosses.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl px-3.5 py-2 flex items-center gap-3">
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-none mb-1">Coins</div>
+            <div id="stat-coins" class="text-base font-semibold font-mono tabular-nums leading-none">0</div>
+          </div>
+          <div class="h-7 w-px bg-[var(--border)]"></div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-none mb-1">Team Speed</div>
+            <div id="stat-speed" class="text-base font-semibold font-mono tabular-nums text-[var(--primary)] leading-none">15</div>
+          </div>
+          <div class="h-7 w-px bg-[var(--border)]"></div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-none mb-1">Equipped</div>
+            <div id="stat-equipped" class="text-base font-semibold font-mono tabular-nums leading-none">0/9</div>
+          </div>
+          <div class="h-7 w-px bg-[var(--border)]"></div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-none mb-1">Egg Luck</div>
+            <div id="stat-luck" class="text-base font-semibold font-mono tabular-nums text-[var(--success)] leading-none">+0%</div>
+          </div>
+        </div>
+
+        <button
+          id="btn-reset"
+          type="button"
+          class="h-10 px-3 rounded-xl border border-[var(--border)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
+        >
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Free Common Egg Banner -->
+    <div id="free-egg-banner" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl leading-none">🥚</span>
+        <div>
+          <div class="text-sm font-semibold">You have 1 Free Common Egg!</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Inspect the Common Egg and open it for free to get your first running companion.</div>
+        </div>
+      </div>
+      <button
+        id="btn-claim-free"
+        type="button"
+        class="h-9 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition cursor-pointer shrink-0"
+      >
+        Inspect Free Common Egg
+      </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-0.5" role="tablist">
+      <button id="tab-race" type="button" data-tab="race" class="tab-btn h-10 px-4 rounded-xl text-sm font-medium transition cursor-pointer">
+        Boss Race
+      </button>
+      <button id="tab-eggs" type="button" data-tab="eggs" class="tab-btn h-10 px-4 rounded-xl text-sm font-medium transition cursor-pointer">
+        Eggs (7)
+      </button>
+      <button id="tab-trails" type="button" data-tab="trails" class="tab-btn h-10 px-4 rounded-xl text-sm font-medium transition cursor-pointer flex items-center gap-2">
+        <span>Trail Shop</span>
+        <span id="tab-trail-badge" class="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)]">None</span>
+      </button>
+      <button id="tab-inventory" type="button" data-tab="inventory" class="tab-btn h-10 px-4 rounded-xl text-sm font-medium transition cursor-pointer flex items-center gap-2">
+        <span>Inventory &amp; Squad</span>
+        <span id="tab-inv-count" class="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)]">0</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: BOSS RACE -->
+    <section id="panel-race" class="space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="selected-boss-title" class="text-base font-semibold">Boss 1: Easy</h2>
+            <p id="selected-boss-meta" class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums mt-0.5"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-equip-best-race"
+              type="button"
+              class="h-10 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs sm:text-sm font-medium hover:bg-[var(--secondary)] transition cursor-pointer"
+            >
+              Equip Best for Race
+            </button>
+            <button
+              id="btn-start-race"
+              type="button"
+              class="h-10 px-5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 active:scale-[0.98] transition cursor-pointer"
+            >
+              Start Race
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated Track -->
+        <div class="relative rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 sm:p-4 overflow-hidden space-y-3">
+          <div class="pointer-events-none absolute top-0 bottom-0 right-10 sm:right-12 w-1.5 border-r-2 border-dashed border-[var(--muted-foreground)] opacity-45"></div>
+          <div class="pointer-events-none absolute top-1.5 right-2 text-xs font-mono text-[var(--muted-foreground)]">FINISH</div>
+
+          <!-- Lane 1: Player + Companions + Trail -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] pr-14">
+              <span>You + Equipped Companions (<span id="track-companion-count">0</span>/9) <span id="track-trail-label" class="ml-1"></span></span>
+              <span id="track-player-speed" class="font-mono tabular-nums font-medium text-[var(--foreground)]">15 SPD</span>
+            </div>
+            <div class="relative h-14 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center overflow-hidden">
+              <div class="track-dashes absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2"></div>
+              <!-- Active Trail Ribbon behind runner -->
+              <div id="runner-trail" class="hidden absolute top-1/2 -translate-y-1/2 h-3.5 rounded-full pointer-events-none" style="left: 0%; width: 0%;"></div>
+              <div id="runner-player" class="absolute flex items-center gap-1 select-none z-10" style="left: 2%;">
+                <div id="runner-companions" class="flex items-center -space-x-1 text-base sm:text-lg leading-none"></div>
+                <span class="text-2xl sm:text-3xl leading-none" title="Human Runner">🏃</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lane 2: Boss -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] pr-14">
+              <span id="track-boss-label">Boss 1 (Easy)</span>
+              <span id="track-boss-speed" class="font-mono tabular-nums font-medium text-[var(--foreground)]">14 SPD</span>
+            </div>
+            <div class="relative h-14 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center overflow-hidden">
+              <div class="track-dashes absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2"></div>
+              <div id="runner-boss" class="absolute flex items-center gap-1 select-none z-10" style="left: 2%;">
+                <span id="runner-boss-emoji" class="text-2xl sm:text-3xl leading-none">🥾</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Race Result Banner -->
+        <div id="race-result" class="hidden rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span id="race-result-text" class="font-medium"></span>
+          <span id="race-result-sub" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]"></span>
+        </div>
+      </div>
+
+      <!-- Boss Selection Grid -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Select a Boss to Race</h3>
+          <span class="text-xs text-[var(--muted-foreground)]">Win = Coins · Lose = No penalty</span>
+        </div>
+        <div id="boss-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EGGS -->
+    <section id="panel-eggs" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Egg Shop</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Click any egg to view the animals inside (ordered slowest to fastest) and its price, then click Open Egg.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 text-xs font-mono tabular-nums">
+          <span id="eggs-luck-pill" class="hidden px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--success)] font-semibold"></span>
+          <span id="collection-progress" class="text-[var(--muted-foreground)]">0/42 discovered</span>
+        </div>
+      </div>
+      <div id="egg-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: TRAIL EFFECT SHOP -->
+    <section id="panel-trails" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Trail Effect Shop</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Buy and equip trails to leave visual effects while racing and gain extra chance for rarer animals when opening eggs.
+          </p>
+        </div>
+        <button
+          id="btn-unequip-trail"
+          type="button"
+          class="hidden h-8 px-3 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer shrink-0"
+        >
+          Unequip Trail
+        </button>
+      </div>
+      <div id="trail-status" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-xs text-[var(--error)] font-medium"></div>
+      <div id="trail-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- TAB 4: INVENTORY & SQUAD -->
+    <section id="panel-inventory" class="hidden space-y-4">
+      <!-- Equipped Strip (Max 9) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Equipped Companions (<span id="inv-eq-count">0</span>/9)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              These animals run beside your human in boss races. Click any slot to unequip.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-equip-best-inv"
+              type="button"
+              class="h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)] transition cursor-pointer"
+            >
+              Equip Best for Race
+            </button>
+            <button
+              id="btn-clear-squad"
+              type="button"
+              class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer"
+            >
+              Unequip All
+            </button>
+          </div>
+        </div>
+        <div id="equipped-slots" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2"></div>
+      </div>
+
+      <!-- Full Inventory List -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-sm font-semibold">Your Animal Inventory</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Equip up to 9 companions or delete extra companions you no longer want.
+          </p>
+        </div>
+        <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Egg Contents & Cost Modal -->
+  <div id="contents-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="modal-egg-icon" class="w-11 h-12 shrink-0"></div>
+          <div>
+            <h2 id="modal-egg-title" class="text-base font-semibold leading-tight"></h2>
+            <p id="modal-egg-price" class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums mt-0.5"></p>
+          </div>
+        </div>
+        <button id="contents-close" type="button" class="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer" aria-label="Close">✕</button>
+      </div>
+      <div class="px-4 pt-3.5 sm:px-5 text-xs text-[var(--muted-foreground)] flex items-center justify-between gap-2">
+        <span>Possible animals (slowest → fastest)</span>
+        <span id="modal-luck-note" class="font-mono tabular-nums text-[var(--success)] font-medium"></span>
+      </div>
+      <div id="modal-contents-list" class="p-4 sm:p-5 pt-2.5 space-y-2"></div>
+      <div class="p-4 sm:p-5 border-t border-[var(--border)] space-y-2.5">
+        <p id="modal-afford-msg" class="hidden text-xs text-[var(--error)] font-medium"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="contents-cancel" type="button" class="h-10 px-4 rounded-xl border border-[var(--border)] text-sm font-medium hover:bg-[var(--secondary)] cursor-pointer">Close</button>
+          <button id="contents-open-btn" type="button" class="h-10 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 cursor-pointer">Open Egg</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hatch Reveal Modal -->
+  <div id="hatch-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-sm p-6 text-center space-y-4 shadow-xl animate-pop">
+      <div class="flex items-center justify-center gap-2">
+        <span id="hatch-egg-label" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+        <span id="hatch-new-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--success)] text-white">NEW!</span>
+      </div>
+      <div id="hatch-emoji" class="text-6xl leading-none select-none py-1"></div>
+      <div class="space-y-1">
+        <h2 id="hatch-animal-name" class="text-xl font-semibold"></h2>
+        <p id="hatch-chance-text" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]"></p>
+        <p id="hatch-speed-text" class="text-xs font-mono tabular-nums text-[var(--primary)] font-semibold"></p>
+        <p class="text-xs text-[var(--muted-foreground)] pt-1">Added to your Inventory.</p>
+      </div>
+      <div class="pt-2 flex flex-wrap items-center justify-center gap-2">
+        <button id="hatch-equip-now" type="button" class="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">Equip Now</button>
+        <button id="hatch-again" type="button" class="h-9 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">Open Another</button>
+        <button id="hatch-close" type="button" class="h-9 px-3.5 rounded-xl border border-[var(--border)] text-xs font-medium hover:bg-[var(--secondary)] cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_HUMAN_SPEED = 15;
+    const MAX_EQUIPPED = 9;
+    const STORAGE_KEY = 'egg_runner_demo_v2';
+
+    const EGGS = [
+      {
+        id: 'common',
+        name: 'Common Egg',
+        price: 100,
+        tierMult: 1,
+        shellBase: '#ffffff',
+        shellShade: '#e2e8f0',
+        spotColor: '#94a3b8',
+        pattern: 'speckles',
+        animals: [
+          { name: 'Snail',   realKmh: 0.05, speed: 1,  chance: 41, emoji: '🐌' },
+          { name: 'Chicken', realKmh: 14,   speed: 14, chance: 30, emoji: '🐔' },
+          { name: 'Cat',     realKmh: 48,   speed: 48, chance: 20, emoji: '🐱' },
+          { name: 'Dog',     realKmh: 50,   speed: 50, chance: 5,  emoji: '🐶' },
+          { name: 'Rabbit',  realKmh: 56,   speed: 56, chance: 3,  emoji: '🐰' },
+          { name: 'Horse',   realKmh: 71,   speed: 71, chance: 1,  emoji: '🐴' }
+        ]
+      },
+      {
+        id: 'uncommon',
+        name: 'Uncommon Egg',
+        price: 500,
+        tierMult: 1.6,
+        shellBase: '#bbf7d0',
+        shellShade: '#22c55e',
+        spotColor: '#15803d',
+        pattern: 'leaves',
+        animals: [
+          { name: 'Tortoise', realKmh: 0.3, speed: 2,   chance: 41, emoji: '🐢' },
+          { name: 'Rooster',  realKmh: 14,  speed: 22,  chance: 30, emoji: '🐓' },
+          { name: 'Wild Cat', realKmh: 48,  speed: 77,  chance: 20, emoji: '🐈' },
+          { name: 'Lynx',     realKmh: 65,  speed: 104, chance: 5,  emoji: '🐱' },
+          { name: 'Jaguar',   realKmh: 80,  speed: 128, chance: 3,  emoji: '🐆' },
+          { name: 'Pigeon',   realKmh: 95,  speed: 152, chance: 1,  emoji: '🕊️' }
+        ]
+      },
+      {
+        id: 'rare',
+        name: 'Rare Egg',
+        price: 2000,
+        tierMult: 2.5,
+        shellBase: '#bfdbfe',
+        shellShade: '#3b82f6',
+        spotColor: '#1d4ed8',
+        pattern: 'facets',
+        animals: [
+          { name: 'Woodpecker', realKmh: 25, speed: 63,  chance: 41, emoji: '🪶' },
+          { name: 'Sparrow',    realKmh: 38, speed: 95,  chance: 30, emoji: '🐦' },
+          { name: 'Crow',       realKmh: 50, speed: 125, chance: 20, emoji: '🐦‍⬛' },
+          { name: 'Hyena',      realKmh: 60, speed: 150, chance: 5,  emoji: '🐕' },
+          { name: 'Wolf',       realKmh: 65, speed: 163, chance: 3,  emoji: '🐺' },
+          { name: 'Tiger',      realKmh: 75, speed: 188, chance: 1,  emoji: '🐯' }
+        ]
+      },
+      {
+        id: 'epic',
+        name: 'Epic Egg',
+        price: 8000,
+        tierMult: 4,
+        shellBase: '#e9d5ff',
+        shellShade: '#9333ea',
+        spotColor: '#6b21a8',
+        pattern: 'scales',
+        animals: [
+          { name: 'Anaconda',  realKmh: 8,   speed: 32,  chance: 41.5, emoji: '🐍' },
+          { name: 'Gecko',     realKmh: 10,  speed: 40,  chance: 30,   emoji: '🦎' },
+          { name: 'Crocodile', realKmh: 32,  speed: 128, chance: 20,   emoji: '🐊' },
+          { name: 'Rhino',     realKmh: 50,  speed: 200, chance: 5,    emoji: '🦏' },
+          { name: 'Kangaroo',  realKmh: 70,  speed: 280, chance: 3,    emoji: '🦘' },
+          { name: 'Cheetah',   realKmh: 120, speed: 480, chance: 0.5,  emoji: '🐆' }
+        ]
+      },
+      {
+        id: 'legendary',
+        name: 'Legendary Egg',
+        price: 30000,
+        tierMult: 6,
+        shellBase: '#fef08a',
+        shellShade: '#eab308',
+        spotColor: '#a16207',
+        pattern: 'goldveins',
+        animals: [
+          { name: 'Spider',    realKmh: 2,   speed: 12,  chance: 41.9, emoji: '🕷️' },
+          { name: 'Mammoth',   realKmh: 25,  speed: 150, chance: 30,   emoji: '🦣' },
+          { name: 'Elephant',  realKmh: 40,  speed: 240, chance: 20,   emoji: '🐘' },
+          { name: 'Wild Boar', realKmh: 48,  speed: 288, chance: 5,    emoji: '🐗' },
+          { name: 'Bear',      realKmh: 56,  speed: 336, chance: 3,    emoji: '🐻' },
+          { name: 'Eagle',     realKmh: 160, speed: 960, chance: 0.1,  emoji: '🦅' }
+        ]
+      },
+      {
+        id: 'mythic',
+        name: 'Mythic Egg',
+        price: 120000,
+        tierMult: 9,
+        shellBase: '#fecaca',
+        shellShade: '#ef4444',
+        spotColor: '#991b1b',
+        pattern: 'swirls',
+        animals: [
+          { name: 'Sheep',   realKmh: 32, speed: 288, chance: 41.95, emoji: '🐑' },
+          { name: 'T-Rex',   realKmh: 40, speed: 360, chance: 30,    emoji: '🦖' },
+          { name: 'Fox',     realKmh: 50, speed: 450, chance: 20,    emoji: '🦊' },
+          { name: 'Deer',    realKmh: 65, speed: 585, chance: 5,     emoji: '🦌' },
+          { name: 'Lion',    realKmh: 80, speed: 720, chance: 3,     emoji: '🦁' },
+          { name: 'Gazelle', realKmh: 97, speed: 873, chance: 0.05,  emoji: '🦌' }
+        ]
+      },
+      {
+        id: 'secret',
+        name: 'Secret Egg',
+        price: 500000,
+        tierMult: 14,
+        shellBase: '#2d3748',
+        shellShade: '#111827',
+        spotColor: '#38bdf8',
+        pattern: 'sigil',
+        animals: [
+          { name: 'Goat',     realKmh: 30,  speed: 420,  chance: 41.99, emoji: '🐐' },
+          { name: 'Moose',    realKmh: 56,  speed: 784,  chance: 30,    emoji: '🫎' },
+          { name: 'Reindeer', realKmh: 80,  speed: 1120, chance: 20,    emoji: '🦌' },
+          { name: 'Antelope', realKmh: 88,  speed: 1232, chance: 5,     emoji: '🦌' },
+          { name: 'Griffin',  realKmh: 180, speed: 2520, chance: 3,     emoji: '🦅' },
+          { name: 'Dragon',   realKmh: 260, speed: 3640, chance: 0.01,  emoji: '🐉' }
+        ]
+      }
+    ];
+
+    const TRAILS = [
+      { id: 'common',    rarity: 'Common',    name: 'White Trail',   price: 150,     luckBonus: 10,  cssClass: 'trail-common' },
+      { id: 'uncommon',  rarity: 'Uncommon',  name: 'Green Trail',   price: 600,     luckBonus: 20,  cssClass: 'trail-uncommon' },
+      { id: 'rare',      rarity: 'Rare',      name: 'Blue Trail',    price: 2500,    luckBonus: 35,  cssClass: 'trail-rare' },
+      { id: 'epic',      rarity: 'Epic',      name: 'Purple Trail',  price: 10000,   luckBonus: 50,  cssClass: 'trail-epic' },
+      { id: 'legendary', rarity: 'Legendary', name: 'Yellow Trail',  price: 35000,   luckBonus: 75,  cssClass: 'trail-legendary' },
+      { id: 'mythic',    rarity: 'Mythic',    name: 'Red Trail',     price: 120000,  luckBonus: 100, cssClass: 'trail-mythic' },
+      { id: 'secret',    rarity: 'Secret',    name: 'Zebra Trail',        price: 400000,  luckBonus: 140, cssClass: 'trail-secret' },
+      { id: 'divine',    rarity: 'Divine',    name: 'Red & Black Trail',  price: 1000000, luckBonus: 200, cssClass: 'trail-divine' },
+      { id: 'eternal',   rarity: 'Eternal',   name: 'Rainbow Trail', price: 2500000, luckBonus: 300, cssClass: 'trail-eternal' },
+      { id: 'elemental', rarity: 'Elemental', name: 'Galaxy Trail',  price: 6000000, luckBonus: 500, cssClass: 'trail-elemental' }
+    ];
+
+    const BOSSES = [
+      { id: 1, name: 'Boss 1', difficulty: 'Easy',       speed: 14,   recommendedSpeed: 16,   reward: 10,    emoji: '🥾' },
+      { id: 2, name: 'Boss 2', difficulty: 'Medium',     speed: 140,  recommendedSpeed: 160,  reward: 50,    emoji: '🏃‍♂️' },
+      { id: 3, name: 'Boss 3', difficulty: 'Hard',       speed: 420,  recommendedSpeed: 460,  reward: 200,   emoji: '🚴' },
+      { id: 4, name: 'Boss 4', difficulty: 'Very Hard',  speed: 950,  recommendedSpeed: 1050, reward: 800,   emoji: '🏍️' },
+      { id: 5, name: 'Boss 5', difficulty: 'Mega Hard',  speed: 1900, recommendedSpeed: 2100, reward: 3000,  emoji: '🏎️' },
+      { id: 6, name: 'Boss 6', difficulty: 'Expert',     speed: 3600, recommendedSpeed: 4000, reward: 12000, emoji: '🚅' },
+      { id: 7, name: 'Boss 7', difficulty: 'Impossible', speed: 7500, recommendedSpeed: 8200, reward: 50000, emoji: '🚀' }
+    ];
+
+    const ANIMAL_MAP = {};
+    for (const egg of EGGS) {
+      for (const animal of egg.animals) {
+        ANIMAL_MAP[`${egg.id}:${animal.name}`] = {
+          ...animal,
+          key: `${egg.id}:${animal.name}`,
+          eggId: egg.id,
+          eggName: egg.name
+        };
+      }
+    }
+
+    let state = loadState();
+    let activeTab = 'race';
+    let inspectedEggId = null;
+    let lastHatchedKey = null;
+    let lastOpenedEggId = null;
+    let isRacing = false;
+    let raceRafId = null;
+
+    function defaultState() {
+      return {
+        coins: 0,
+        freeCommonEggs: 1,
+        inventory: {},
+        equipped: {},
+        ownedTrails: [],
+        equippedTrailId: null,
+        selectedBossId: 1,
+        beatenBosses: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('egg_runner_demo_v1');
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          coins: typeof parsed.coins === 'number' && isFinite(parsed.coins) ? parsed.coins : 0,
+          freeCommonEggs: typeof parsed.freeCommonEggs === 'number' ? parsed.freeCommonEggs : 0,
+          inventory: parsed.inventory && typeof parsed.inventory === 'object' ? parsed.inventory : {},
+          equipped: parsed.equipped && typeof parsed.equipped === 'object' ? parsed.equipped : {},
+          ownedTrails: Array.isArray(parsed.ownedTrails) ? parsed.ownedTrails : [],
+          equippedTrailId: typeof parsed.equippedTrailId === 'string' ? parsed.equippedTrailId : null,
+          selectedBossId: typeof parsed.selectedBossId === 'number' ? parsed.selectedBossId : 1,
+          beatenBosses: parsed.beatenBosses && typeof parsed.beatenBosses === 'object' ? parsed.beatenBosses : {}
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function formatNumber(n) {
+      if (n >= 1_000_000) return (n / 1_000_000).toFixed(2).replace(/\.00$/, '') + 'M';
+      if (n >= 10_000) return (n / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return Math.floor(n).toLocaleString();
+    }
+
+    function formatPct(val) {
+      if (val >= 10) return `${Number(val.toFixed(2))}%`;
+      if (val >= 1) return `${Number(val.toFixed(2))}%`;
+      return `${Number(val.toFixed(3))}%`;
+    }
+
+    function getEquippedTrail() {
+      return TRAILS.find(t => t.id === state.equippedTrailId) || null;
+    }
+
+    function getLuckBonus() {
+      const trail = getEquippedTrail();
+      return trail ? trail.luckBonus : 0;
+    }
+
+    // Compute effective drop chances for an egg with the equipped trail's luck bonus.
+    // Higher-rarity drops (indices 2..5) get boosted progressively; weights normalize to 100%.
+    function getEffectiveChances(egg) {
+      const luck = getLuckBonus() / 100; // e.g., 0.5 for +50%, 5.0 for +500%
+      if (luck <= 0) return egg.animals.map(a => a.chance);
+
+      const boostFactors = [1, 1, 1 + luck * 0.25, 1 + luck * 0.6, 1 + luck * 0.85, 1 + luck * 1.0];
+      const raw = egg.animals.map((a, idx) => a.chance * boostFactors[idx]);
+      const sum = raw.reduce((s, v) => s + v, 0);
+      return raw.map(v => (v / sum) * 100);
+    }
+
+    function rollAnimal(egg) {
+      const chances = getEffectiveChances(egg);
+      const roll = Math.random() * 100;
+      let cumulative = 0;
+      for (let i = 0; i < egg.animals.length; i++) {
+        cumulative += chances[i];
+        if (roll < cumulative) return { animal: egg.animals[i], effectiveChance: chances[i] };
+      }
+      const lastIdx = egg.animals.length - 1;
+      return { animal: egg.animals[lastIdx], effectiveChance: chances[lastIdx] };
+    }
+
+    function getTotalEquippedCount() {
+      return Object.values(state.equipped).reduce((sum, n) => sum + (n || 0), 0);
+    }
+
+    function getEquippedList() {
+      const list = [];
+      for (const [key, count] of Object.entries(state.equipped)) {
+        const meta = ANIMAL_MAP[key];
+        if (!meta) continue;
+        for (let i = 0; i < count; i++) list.push(meta);
+      }
+      list.sort((a, b) => b.speed - a.speed);
+      return list;
+    }
+
+    function getPlayerSpeed() {
+      let bonus = 0;
+      for (const [key, count] of Object.entries(state.equipped)) {
+        const meta = ANIMAL_MAP[key];
+        if (meta && count > 0) bonus += meta.speed * count;
+      }
+      return BASE_HUMAN_SPEED + bonus;
+    }
+
+    function getTotalOwnedCount() {
+      return Object.values(state.inventory).reduce((sum, n) => sum + (n || 0), 0);
+    }
+
+    function getDiscoveredCount() {
+      return Object.keys(state.inventory).filter(k => (state.inventory[k] || 0) > 0 && ANIMAL_MAP[k]).length;
+    }
+
+    function getSelectedBoss() {
+      return BOSSES.find(b => b.id === state.selectedBossId) || BOSSES[0];
+    }
+
+    function equipBestForRace() {
+      const ownedTypes = Object.entries(state.inventory)
+        .filter(([key, count]) => count > 0 && ANIMAL_MAP[key])
+        .map(([key, count]) => ({ ...ANIMAL_MAP[key], owned: count }))
+        .sort((a, b) => b.speed - a.speed);
+
+      const best = {};
+      let slotsLeft = MAX_EQUIPPED;
+      for (const item of ownedTypes) {
+        if (slotsLeft <= 0) break;
+        const take = Math.min(item.owned, slotsLeft);
+        if (take > 0) {
+          best[item.key] = take;
+          slotsLeft -= take;
+        }
+      }
+      state.equipped = best;
+      saveState();
+      renderAll();
+    }
+
+    function buildEggSVG(egg, sizeClass = 'w-24 h-28') {
+      const uid = `${egg.id}_${Math.random().toString(36).slice(2, 7)}`;
+      let patternMarkup = '';
+      if (egg.pattern === 'speckles') {
+        patternMarkup = `
+          <circle cx="36" cy="46" r="4" fill="${egg.spotColor}" opacity="0.55"/>
+          <circle cx="62" cy="58" r="5" fill="${egg.spotColor}" opacity="0.45"/>
+          <circle cx="44" cy="76" r="3.5" fill="${egg.spotColor}" opacity="0.5"/>
+          <circle cx="58" cy="36" r="2.8" fill="${egg.spotColor}" opacity="0.45"/>
+        `;
+      } else if (egg.pattern === 'leaves') {
+        patternMarkup = `
+          <path d="M30 62 Q48 48 68 62 Q48 72 30 62Z" fill="${egg.spotColor}" opacity="0.35"/>
+          <path d="M36 42 Q50 32 64 42" stroke="${egg.spotColor}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <path d="M34 80 Q50 70 66 80" stroke="${egg.spotColor}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.45"/>
+        `;
+      } else if (egg.pattern === 'facets') {
+        patternMarkup = `
+          <polygon points="50,24 66,52 50,76 34,52" fill="${egg.spotColor}" opacity="0.22"/>
+          <polyline points="26,56 50,44 74,56" stroke="${egg.spotColor}" stroke-width="2.2" fill="none" opacity="0.5"/>
+          <polyline points="32,76 50,64 68,76" stroke="${egg.spotColor}" stroke-width="2" fill="none" opacity="0.4"/>
+        `;
+      } else if (egg.pattern === 'scales') {
+        patternMarkup = `
+          <path d="M26 52 Q38 64 50 52 Q62 64 74 52" stroke="${egg.spotColor}" stroke-width="2.6" fill="none" opacity="0.5"/>
+          <path d="M24 68 Q37 80 50 68 Q63 80 76 68" stroke="${egg.spotColor}" stroke-width="2.6" fill="none" opacity="0.45"/>
+          <path d="M32 36 Q41 45 50 36 Q59 45 68 36" stroke="${egg.spotColor}" stroke-width="2.2" fill="none" opacity="0.4"/>
+        `;
+      } else if (egg.pattern === 'goldveins') {
+        patternMarkup = `
+          <polyline points="48,18 42,42 56,56 46,84" stroke="${egg.spotColor}" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+          <polyline points="56,56 72,50" stroke="${egg.spotColor}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <polyline points="42,42 28,48" stroke="${egg.spotColor}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.55"/>
+        `;
+      } else if (egg.pattern === 'swirls') {
+        patternMarkup = `
+          <path d="M30 48 C40 34, 60 34, 70 48 C60 62, 40 62, 30 74" stroke="${egg.spotColor}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.5"/>
+          <circle cx="50" cy="48" r="5" fill="${egg.spotColor}" opacity="0.45"/>
+          <circle cx="50" cy="76" r="3.5" fill="${egg.spotColor}" opacity="0.4"/>
+        `;
+      } else if (egg.pattern === 'sigil') {
+        patternMarkup = `
+          <polygon points="50,30 64,58 50,86 36,58" stroke="${egg.spotColor}" stroke-width="2.4" fill="none" opacity="0.85"/>
+          <circle cx="50" cy="58" r="6" fill="${egg.spotColor}" opacity="0.85"/>
+          <line x1="28" y1="58" x2="72" y2="58" stroke="${egg.spotColor}" stroke-width="1.8" opacity="0.6"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 100 118" class="${sizeClass} drop-shadow-sm" aria-hidden="true">
+          <defs>
+            <radialGradient id="grad_${uid}" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="${egg.shellBase}" />
+              <stop offset="100%" stop-color="${egg.shellShade}" />
+            </radialGradient>
+            <clipPath id="clip_${uid}">
+              <path d="M50 8 C26 8, 14 48, 16 74 C18 98, 32 110, 50 110 C68 110, 82 98, 84 74 C86 48, 74 8, 50 8 Z" />
+            </clipPath>
+          </defs>
+          <ellipse cx="50" cy="112" rx="24" ry="4.5" fill="currentColor" opacity="0.12" />
+          <path d="M50 8 C26 8, 14 48, 16 74 C18 98, 32 110, 50 110 C68 110, 82 98, 84 74 C86 48, 74 8, 50 8 Z"
+                fill="url(#grad_${uid})" stroke="${egg.spotColor}" stroke-opacity="0.35" stroke-width="2" />
+          <g clip-path="url(#clip_${uid})">
+            ${patternMarkup}
+            <ellipse cx="36" cy="34" rx="7" ry="15" transform="rotate(-18 36 34)" fill="#ffffff" opacity="0.32" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function setTab(tabName) {
+      activeTab = tabName;
+      for (const name of ['race', 'eggs', 'trails', 'inventory']) {
+        const panel = document.getElementById(`panel-${name}`);
+        const btn = document.getElementById(`tab-${name}`);
+        const active = name === tabName;
+        panel.classList.toggle('hidden', !active);
+        btn.className = `tab-btn h-10 px-4 rounded-xl text-sm font-medium transition cursor-pointer flex items-center gap-2 ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)]'
+        }`;
+      }
+    }
+
+    function renderHeader() {
+      const trail = getEquippedTrail();
+      const luck = getLuckBonus();
+
+      document.getElementById('stat-coins').textContent = formatNumber(state.coins);
+      document.getElementById('stat-speed').textContent = formatNumber(getPlayerSpeed());
+      document.getElementById('stat-equipped').textContent = `${getTotalEquippedCount()}/${MAX_EQUIPPED}`;
+      document.getElementById('stat-luck').textContent = `+${luck}%`;
+      document.getElementById('tab-inv-count').textContent = getTotalOwnedCount();
+      document.getElementById('tab-trail-badge').textContent = trail ? trail.rarity : 'None';
+      document.getElementById('collection-progress').textContent = `${getDiscoveredCount()}/42 discovered`;
+
+      const luckPill = document.getElementById('eggs-luck-pill');
+      if (trail) {
+        luckPill.textContent = `${trail.name}: +${luck}% Rare Luck`;
+        luckPill.classList.remove('hidden');
+      } else {
+        luckPill.classList.add('hidden');
+      }
+
+      document.getElementById('free-egg-banner').classList.toggle('hidden', state.freeCommonEggs <= 0);
+    }
+
+    function renderRacePanel() {
+      const boss = getSelectedBoss();
+      const playerSpeed = getPlayerSpeed();
+      const equipped = getEquippedList();
+      const trail = getEquippedTrail();
+
+      document.getElementById('selected-boss-title').textContent = `${boss.name}: ${boss.difficulty}`;
+      document.getElementById('selected-boss-meta').textContent =
+        `Boss Speed: ${boss.speed.toLocaleString()} · Recommended Speed: ${boss.recommendedSpeed.toLocaleString()}+ · Win Reward: +${boss.reward.toLocaleString()} coins`;
+
+      document.getElementById('track-companion-count').textContent = equipped.length;
+      document.getElementById('track-player-speed').textContent = `${playerSpeed.toLocaleString()} SPD`;
+      document.getElementById('track-boss-label').textContent = `${boss.name} (${boss.difficulty})`;
+      document.getElementById('track-boss-speed').textContent = `${boss.speed.toLocaleString()} SPD`;
+      document.getElementById('runner-boss-emoji').textContent = boss.emoji;
+
+      const trailLabel = document.getElementById('track-trail-label');
+      trailLabel.textContent = trail ? `· ${trail.name}` : '';
+
+      const trailEl = document.getElementById('runner-trail');
+      if (trail) {
+        trailEl.className = `absolute top-1/2 -translate-y-1/2 h-3.5 rounded-full pointer-events-none ${trail.cssClass}`;
+      } else {
+        trailEl.className = 'hidden absolute top-1/2 -translate-y-1/2 h-3.5 rounded-full pointer-events-none';
+      }
+
+      const compEl = document.getElementById('runner-companions');
+      compEl.innerHTML = equipped.map(a => `<span title="${a.name} (+${a.speed} SPD)">${a.emoji}</span>`).join('');
+
+      const bestBtn = document.getElementById('btn-equip-best-race');
+      const hasAny = getTotalOwnedCount() > 0;
+      bestBtn.disabled = !hasAny;
+      bestBtn.className = `h-10 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs sm:text-sm font-medium transition ${
+        hasAny ? 'hover:bg-[var(--secondary)] cursor-pointer' : 'opacity-45 cursor-not-allowed'
+      }`;
+
+      const grid = document.getElementById('boss-grid');
+      grid.innerHTML = BOSSES.map(b => {
+        const selected = b.id === state.selectedBossId;
+        const beaten = !!state.beatenBosses[b.id];
+        const ready = playerSpeed >= b.recommendedSpeed;
+        return `
+          <button
+            type="button"
+            data-select-boss="${b.id}"
+            class="text-left rounded-2xl p-3.5 border transition cursor-pointer space-y-2 ${
+              selected
+                ? 'bg-[var(--card)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+                : 'bg-[var(--card)] border-[var(--border)] hover:bg-[var(--secondary)]'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl leading-none">${b.emoji}</span>
+                <div>
+                  <div class="text-sm font-semibold leading-tight">${b.name}: ${b.difficulty}</div>
+                  <div class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">Speed ${b.speed.toLocaleString()}</div>
+                </div>
+              </div>
+              ${beaten ? '<span class="text-xs font-medium px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--success)]">Beaten</span>' : ''}
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono tabular-nums pt-1 border-t border-[var(--border)]">
+              <span class="${ready ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">Rec: ${b.recommendedSpeed.toLocaleString()}+</span>
+              <span class="font-semibold">+${formatNumber(b.reward)} coins</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderEggs() {
+      const grid = document.getElementById('egg-grid');
+      grid.innerHTML = '';
+
+      for (const egg of EGGS) {
+        const isFree = egg.id === 'common' && state.freeCommonEggs > 0;
+        const canAfford = isFree || state.coins >= egg.price;
+        const discovered = egg.animals.filter(a => (state.inventory[`${egg.id}:${a.name}`] || 0) > 0).length;
+
+        const card = document.createElement('article');
+        card.className = 'egg-card bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between gap-3.5 transition';
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold leading-tight">${egg.name}</h3>
+              <p class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums mt-0.5">${discovered}/6 found</p>
+            </div>
+            <span class="text-xs font-mono tabular-nums px-2 py-0.5 rounded-md ${
+              isFree
+                ? 'bg-[var(--success)] text-white font-semibold'
+                : 'bg-[var(--background)] border border-[var(--border)]'
+            }">
+              ${isFree ? 'FREE ×1' : `${formatNumber(egg.price)} coins`}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-center py-1.5">
+            <button
+              type="button"
+              data-inspect-egg="${egg.id}"
+              title="Click to see animals and price for ${egg.name}"
+              class="egg-svg-wrap cursor-pointer focus:outline-none rounded-2xl p-1"
+            >
+              ${buildEggSVG(egg, 'w-24 h-28')}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-inspect-egg="${egg.id}"
+            class="w-full h-10 rounded-xl text-sm font-medium transition cursor-pointer ${
+              canAfford
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.98]'
+                : 'bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)] hover:opacity-90'
+            }"
+          >
+            View Animals &amp; Open
+          </button>
+        `;
+
+        grid.appendChild(card);
+      }
+    }
+
+    function renderTrails() {
+      const unequipBtn = document.getElementById('btn-unequip-trail');
+      unequipBtn.classList.toggle('hidden', !state.equippedTrailId);
+
+      const grid = document.getElementById('trail-grid');
+      grid.innerHTML = TRAILS.map(trail => {
+        const owned = state.ownedTrails.includes(trail.id);
+        const equipped = state.equippedTrailId === trail.id;
+        const canAfford = state.coins >= trail.price;
+
+        let actionBtn = '';
+        if (equipped) {
+          actionBtn = `<button type="button" disabled class="w-full h-9 rounded-xl bg-[var(--secondary)] text-[var(--success)] border border-[var(--border)] text-xs font-semibold cursor-default">Equipped</button>`;
+        } else if (owned) {
+          actionBtn = `<button type="button" data-equip-trail="${trail.id}" class="w-full h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition cursor-pointer">Equip Trail</button>`;
+        } else {
+          actionBtn = `<button type="button" data-buy-trail="${trail.id}" class="w-full h-9 rounded-xl text-xs font-medium transition cursor-pointer ${
+            canAfford
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90'
+              : 'bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)] hover:opacity-90'
+          }">Buy (${formatNumber(trail.price)} coins)</button>`;
+        }
+
+        return `
+          <article class="bg-[var(--card)] border ${equipped ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'border-[var(--border)]'} rounded-2xl p-4 flex flex-col justify-between gap-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-medium text-[var(--muted-foreground)]">${trail.rarity}</div>
+                <h3 class="text-sm font-semibold leading-tight mt-0.5">${trail.name}</h3>
+              </div>
+              <span class="text-xs font-mono tabular-nums px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--success)] font-medium">
+                +${trail.luckBonus}% Rare Luck
+              </span>
+            </div>
+
+            <!-- Live Trail Preview Strip -->
+            <div class="h-10 rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 flex items-center justify-end gap-1.5 overflow-hidden">
+              <div class="h-3.5 flex-1 rounded-full ${trail.cssClass}"></div>
+              <span class="text-lg leading-none select-none">🏃</span>
+            </div>
+
+            ${actionBtn}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderInventory() {
+      const equippedList = getEquippedList();
+      document.getElementById('inv-eq-count').textContent = equippedList.length;
+
+      const bestBtn = document.getElementById('btn-equip-best-inv');
+      const hasAny = getTotalOwnedCount() > 0;
+      bestBtn.disabled = !hasAny;
+      bestBtn.className = `h-8 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium transition ${
+        hasAny ? 'hover:bg-[var(--secondary)] cursor-pointer' : 'opacity-45 cursor-not-allowed'
+      }`;
+
+      const slotsEl = document.getElementById('equipped-slots');
+      let slotsHtml = '';
+      for (let i = 0; i < MAX_EQUIPPED; i++) {
+        const animal = equippedList[i];
+        if (animal) {
+          slotsHtml += `
+            <button
+              type="button"
+              data-unequip-one="${animal.key}"
+              title="Click to unequip ${animal.name}"
+              class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2 text-center hover:bg-[var(--secondary)] transition cursor-pointer"
+            >
+              <div class="text-2xl leading-none">${animal.emoji}</div>
+              <div class="text-xs font-medium truncate mt-1">${animal.name}</div>
+              <div class="text-xs font-mono tabular-nums text-[var(--primary)]">+${animal.speed}</div>
+            </button>
+          `;
+        } else {
+          slotsHtml += `
+            <div class="rounded-xl border border-dashed border-[var(--border)] p-2 text-center flex flex-col items-center justify-center min-h-[74px] text-xs text-[var(--muted-foreground)]">
+              Slot ${i + 1}
+            </div>
+          `;
+        }
+      }
+      slotsEl.innerHTML = slotsHtml;
+
+      const ownedEntries = Object.entries(state.inventory)
+        .filter(([key, count]) => count > 0 && ANIMAL_MAP[key])
+        .map(([key, count]) => ({ ...ANIMAL_MAP[key], owned: count, eq: state.equipped[key] || 0 }))
+        .sort((a, b) => b.speed - a.speed);
+
+      const invGrid = document.getElementById('inventory-grid');
+      if (ownedEntries.length === 0) {
+        invGrid.innerHTML = `
+          <div class="col-span-full text-sm text-[var(--muted-foreground)] py-4 text-center">
+            Your inventory is empty. Open your free Common Egg in the Eggs tab to get started!
+          </div>
+        `;
+        return;
+      }
+
+      const totalEq = getTotalEquippedCount();
+      invGrid.innerHTML = ownedEntries.map(item => {
+        const canEquipMore = item.eq < item.owned && totalEq < MAX_EQUIPPED;
+        return `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-3xl leading-none">${item.emoji}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold truncate">${item.name}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${item.eggName} · ${item.realKmh} km/h</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-mono tabular-nums font-semibold text-[var(--primary)]">+${item.speed} SPD</div>
+                <div class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">Owned: ${item.owned}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+              <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">Equipped: ${item.eq}/${item.owned}</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-delete-one="${item.key}"
+                  title="Delete 1 ${item.name}"
+                  class="h-8 px-2.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--error)] hover:bg-[var(--secondary)] transition cursor-pointer"
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  data-unequip-one="${item.key}"
+                  ${item.eq <= 0 ? 'disabled' : ''}
+                  class="h-8 px-2.5 rounded-lg border border-[var(--border)] text-xs font-medium transition ${
+                    item.eq > 0 ? 'hover:bg-[var(--secondary)] cursor-pointer' : 'opacity-40 cursor-not-allowed'
+                  }"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  data-equip-one="${item.key}"
+                  ${!canEquipMore ? 'disabled' : ''}
+                  class="h-8 px-3 rounded-lg text-xs font-medium transition ${
+                    canEquipMore
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer'
+                      : 'bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-50 cursor-not-allowed'
+                  }"
+                >
+                  + Equip
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderRacePanel();
+      renderEggs();
+      renderTrails();
+      renderInventory();
+    }
+
+    // Egg Inspection Modal
+    function openContentsModal(eggId) {
+      const egg = EGGS.find(e => e.id === eggId);
+      if (!egg) return;
+      inspectedEggId = eggId;
+
+      const isFree = egg.id === 'common' && state.freeCommonEggs > 0;
+      const trail = getEquippedTrail();
+      const effectiveChances = getEffectiveChances(egg);
+
+      document.getElementById('modal-egg-icon').innerHTML = buildEggSVG(egg, 'w-11 h-12');
+      document.getElementById('modal-egg-title').textContent = egg.name;
+      document.getElementById('modal-egg-price').textContent = isFree
+        ? `Cost: FREE (1 starter egg remaining) · Normal: ${egg.price.toLocaleString()} coins`
+        : `Cost: ${egg.price.toLocaleString()} coins`;
+      document.getElementById('modal-luck-note').textContent = trail
+        ? `${trail.name} (+${trail.luckBonus}% luck)`
+        : `${egg.tierMult}× speed tier`;
+      document.getElementById('modal-afford-msg').classList.add('hidden');
+
+      const list = document.getElementById('modal-contents-list');
+      list.innerHTML = egg.animals.map((animal, idx) => {
+        const owned = state.inventory[`${egg.id}:${animal.name}`] || 0;
+        const effChance = effectiveChances[idx];
+        const boosted = trail && effChance > animal.chance + 0.0001;
+        const barWidth = Math.max(2, Math.min(100, effChance));
+        return `
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg leading-none">${animal.emoji}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-medium truncate">${animal.name}</span>
+                    ${owned > 0 ? `<span class="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--secondary)]">×${owned}</span>` : ''}
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums">${animal.realKmh} km/h → +${animal.speed} SPD</div>
+                </div>
+              </div>
+              <span class="text-xs font-mono tabular-nums font-semibold shrink-0 ${boosted ? 'text-[var(--success)]' : ''}">
+                ${formatPct(effChance)}
+              </span>
+            </div>
+            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded-full bg-[var(--primary)]" style="width: ${barWidth}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const canAfford = isFree || state.coins >= egg.price;
+      const openBtn = document.getElementById('contents-open-btn');
+      openBtn.textContent = isFree ? 'Open Free Egg' : `Open Egg (${formatNumber(egg.price)} coins)`;
+      openBtn.className = `h-10 px-4 rounded-xl text-sm font-medium transition cursor-pointer ${
+        canAfford
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.98]'
+          : 'bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]'
+      }`;
+
+      const modal = document.getElementById('contents-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeContentsModal() {
+      const modal = document.getElementById('contents-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      inspectedEggId = null;
+    }
+
+    function attemptOpenEgg(eggId) {
+      const egg = EGGS.find(e => e.id === eggId);
+      if (!egg) return;
+
+      const isFree = egg.id === 'common' && state.freeCommonEggs > 0;
+      if (!isFree && state.coins < egg.price) {
+        const needed = egg.price - Math.floor(state.coins);
+        const msg = document.getElementById('modal-afford-msg');
+        msg.textContent = `Need ${needed.toLocaleString()} more coins. Win boss races to earn currency!`;
+        msg.classList.remove('hidden');
+        const btn = document.getElementById('contents-open-btn');
+        btn.classList.remove('animate-shake');
+        void btn.offsetWidth;
+        btn.classList.add('animate-shake');
+        return;
+      }
+
+      if (isFree) state.freeCommonEggs -= 1;
+      else state.coins -= egg.price;
+
+      closeContentsModal();
+      lastOpenedEggId = egg.id;
+
+      const { animal, effectiveChance } = rollAnimal(egg);
+      const key = `${egg.id}:${animal.name}`;
+      const isNew = !state.inventory[key];
+      state.inventory[key] = (state.inventory[key] || 0) + 1;
+      lastHatchedKey = key;
+
+      saveState();
+      renderAll();
+
+      document.getElementById('hatch-egg-label').textContent = egg.name;
+      document.getElementById('hatch-new-badge').classList.toggle('hidden', !isNew);
+      document.getElementById('hatch-emoji').textContent = animal.emoji;
+      document.getElementById('hatch-animal-name').textContent = animal.name;
+      document.getElementById('hatch-chance-text').textContent = `Drop chance: ${formatPct(effectiveChance)} · Real speed: ${animal.realKmh} km/h`;
+      document.getElementById('hatch-speed-text').textContent = `+${animal.speed} Running Speed`;
+
+      const equipNowBtn = document.getElementById('hatch-equip-now');
+      const canEquip = getTotalEquippedCount() < MAX_EQUIPPED;
+      equipNowBtn.disabled = !canEquip;
+      equipNowBtn.textContent = canEquip ? 'Equip Now' : 'Squad Full (9/9)';
+      equipNowBtn.className = `h-9 px-3.5 rounded-xl border border-[var(--border)] text-xs font-medium ${
+        canEquip ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 cursor-pointer' : 'opacity-50 cursor-not-allowed'
+      }`;
+
+      const nextIsFree = egg.id === 'common' && state.freeCommonEggs > 0;
+      document.getElementById('hatch-again').textContent = nextIsFree
+        ? 'Open Another (FREE)'
+        : `Open Another (${formatNumber(egg.price)})`;
+
+      const modal = document.getElementById('hatch-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHatchModal() {
+      const modal = document.getElementById('hatch-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function equipOne(key) {
+      if (!ANIMAL_MAP[key]) return;
+      const owned = state.inventory[key] || 0;
+      const eq = state.equipped[key] || 0;
+      if (eq >= owned || getTotalEquippedCount() >= MAX_EQUIPPED) return;
+      state.equipped[key] = eq + 1;
+      saveState();
+      renderAll();
+    }
+
+    function unequipOne(key) {
+      const eq = state.equipped[key] || 0;
+      if (eq <= 0) return;
+      if (eq === 1) delete state.equipped[key];
+      else state.equipped[key] = eq - 1;
+      saveState();
+      renderAll();
+    }
+
+    function deleteOneCompanion(key) {
+      const owned = state.inventory[key] || 0;
+      if (owned <= 0) return;
+      const nextOwned = owned - 1;
+      if (nextOwned <= 0) {
+        delete state.inventory[key];
+        delete state.equipped[key];
+      } else {
+        state.inventory[key] = nextOwned;
+        if ((state.equipped[key] || 0) > nextOwned) {
+          state.equipped[key] = nextOwned;
+        }
+      }
+      saveState();
+      renderAll();
+    }
+
+    function clearSquad() {
+      state.equipped = {};
+      saveState();
+      renderAll();
+    }
+
+    function buyTrail(trailId) {
+      const trail = TRAILS.find(t => t.id === trailId);
+      if (!trail || state.ownedTrails.includes(trail.id)) return;
+      const statusEl = document.getElementById('trail-status');
+      if (state.coins < trail.price) {
+        const needed = trail.price - Math.floor(state.coins);
+        statusEl.textContent = `Need ${needed.toLocaleString()} more coins to buy ${trail.name}.`;
+        statusEl.classList.remove('hidden');
+        return;
+      }
+      statusEl.classList.add('hidden');
+      state.coins -= trail.price;
+      state.ownedTrails.push(trail.id);
+      state.equippedTrailId = trail.id;
+      saveState();
+      renderAll();
+    }
+
+    function equipTrail(trailId) {
+      if (trailId !== null && !state.ownedTrails.includes(trailId)) return;
+      document.getElementById('trail-status').classList.add('hidden');
+      state.equippedTrailId = trailId;
+      saveState();
+      renderAll();
+    }
+
+    // Running Competition Simulation
+    function startRace() {
+      if (isRacing) return;
+      const boss = getSelectedBoss();
+      const playerSpeed = getPlayerSpeed();
+      const trail = getEquippedTrail();
+      isRacing = true;
+
+      const startBtn = document.getElementById('btn-start-race');
+      startBtn.disabled = true;
+      startBtn.textContent = 'Racing...';
+
+      document.getElementById('race-result').classList.add('hidden');
+
+      const playerEl = document.getElementById('runner-player');
+      const bossEl = document.getElementById('runner-boss');
+      const trailEl = document.getElementById('runner-trail');
+      playerEl.classList.add('running-bob');
+      bossEl.classList.add('running-bob');
+
+      const finishPct = 82;
+      const maxSpeed = Math.max(playerSpeed, boss.speed, 1);
+      const durationMs = 2600;
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        const ease = 1 - Math.pow(1 - progress, 1.35);
+
+        const playerPct = Math.min(finishPct, 2 + (finishPct - 2) * ease * (playerSpeed / maxSpeed));
+        const bossPct = Math.min(finishPct, 2 + (finishPct - 2) * ease * (boss.speed / maxSpeed));
+
+        playerEl.style.left = `${playerPct}%`;
+        bossEl.style.left = `${bossPct}%`;
+
+        if (trail) {
+          const trailWidth = Math.max(0, Math.min(28, playerPct - 2));
+          trailEl.style.left = `${Math.max(1, playerPct - trailWidth)}%`;
+          trailEl.style.width = `${trailWidth}%`;
+        }
+
+        if (progress < 1) {
+          raceRafId = requestAnimationFrame(step);
+        } else {
+          finishRace(boss, playerSpeed);
+        }
+      }
+
+      raceRafId = requestAnimationFrame(step);
+    }
+
+    function finishRace(boss, playerSpeed) {
+      isRacing = false;
+      const playerEl = document.getElementById('runner-player');
+      const bossEl = document.getElementById('runner-boss');
+      playerEl.classList.remove('running-bob');
+      bossEl.classList.remove('running-bob');
+
+      const startBtn = document.getElementById('btn-start-race');
+      startBtn.disabled = false;
+      startBtn.textContent = 'Race Again';
+
+      const won = playerSpeed > boss.speed;
+      const resultBox = document.getElementById('race-result');
+      const resultText = document.getElementById('race-result-text');
+      const resultSub = document.getElementById('race-result-sub');
+
+      resultBox.classList.remove('hidden');
+      if (won) {
+        state.coins += boss.reward;
+        state.beatenBosses[boss.id] = true;
+        saveState();
+        resultText.textContent = `Victory! You outran ${boss.name} (${boss.difficulty}) and earned +${boss.reward.toLocaleString()} coins!`;
+        resultText.className = 'font-medium text-[var(--success)]';
+        resultSub.textContent = `${playerSpeed.toLocaleString()} vs ${boss.speed.toLocaleString()} SPD`;
+      } else {
+        resultText.textContent = `You lost to ${boss.name} (${boss.difficulty}). No coins gained — try equipping faster animals!`;
+        resultText.className = 'font-medium text-[var(--muted-foreground)]';
+        resultSub.textContent = `${playerSpeed.toLocaleString()} vs ${boss.speed.toLocaleString()} SPD (Need > ${boss.speed.toLocaleString()})`;
+      }
+
+      renderAll();
+    }
+
+    function resetTrackPositions() {
+      if (raceRafId) cancelAnimationFrame(raceRafId);
+      isRacing = false;
+      const playerEl = document.getElementById('runner-player');
+      const bossEl = document.getElementById('runner-boss');
+      const trailEl = document.getElementById('runner-trail');
+      playerEl.classList.remove('running-bob');
+      bossEl.classList.remove('running-bob');
+      playerEl.style.left = '2%';
+      bossEl.style.left = '2%';
+      trailEl.style.width = '0%';
+      const startBtn = document.getElementById('btn-start-race');
+      startBtn.disabled = false;
+      startBtn.textContent = 'Start Race';
+      document.getElementById('race-result').classList.add('hidden');
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.getAttribute('data-tab')));
+    });
+
+    document.getElementById('btn-claim-free').addEventListener('click', () => {
+      setTab('eggs');
+      openContentsModal('common');
+    });
+
+    document.getElementById('btn-start-race').addEventListener('click', startRace);
+    document.getElementById('btn-equip-best-race').addEventListener('click', equipBestForRace);
+    document.getElementById('btn-equip-best-inv').addEventListener('click', equipBestForRace);
+    document.getElementById('btn-clear-squad').addEventListener('click', clearSquad);
+
+    document.getElementById('boss-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-select-boss]');
+      if (!btn || isRacing) return;
+      state.selectedBossId = Number(btn.getAttribute('data-select-boss'));
+      saveState();
+      resetTrackPositions();
+      renderAll();
+    });
+
+    document.getElementById('egg-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-inspect-egg]');
+      if (btn) openContentsModal(btn.getAttribute('data-inspect-egg'));
+    });
+
+    document.getElementById('trail-grid').addEventListener('click', (e) => {
+      const buyBtn = e.target.closest('[data-buy-trail]');
+      if (buyBtn) {
+        buyTrail(buyBtn.getAttribute('data-buy-trail'));
+        return;
+      }
+      const eqBtn = e.target.closest('[data-equip-trail]');
+      if (eqBtn) {
+        equipTrail(eqBtn.getAttribute('data-equip-trail'));
+      }
+    });
+
+    document.getElementById('btn-unequip-trail').addEventListener('click', () => equipTrail(null));
+
+    document.getElementById('panel-inventory').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-delete-one]');
+      if (delBtn) {
+        deleteOneCompanion(delBtn.getAttribute('data-delete-one'));
+        return;
+      }
+      const eqBtn = e.target.closest('[data-equip-one]');
+      if (eqBtn) {
+        equipOne(eqBtn.getAttribute('data-equip-one'));
+        return;
+      }
+      const uneqBtn = e.target.closest('[data-unequip-one]');
+      if (uneqBtn) {
+        unequipOne(uneqBtn.getAttribute('data-unequip-one'));
+      }
+    });
+
+    document.getElementById('contents-close').addEventListener('click', closeContentsModal);
+    document.getElementById('contents-cancel').addEventListener('click', closeContentsModal);
+    document.getElementById('contents-open-btn').addEventListener('click', () => {
+      if (inspectedEggId) attemptOpenEgg(inspectedEggId);
+    });
+    document.getElementById('contents-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'contents-modal') closeContentsModal();
+    });
+
+    document.getElementById('hatch-close').addEventListener('click', closeHatchModal);
+    document.getElementById('hatch-equip-now').addEventListener('click', () => {
+      if (lastHatchedKey) {
+        equipOne(lastHatchedKey);
+        closeHatchModal();
+      }
+    });
+    document.getElementById('hatch-again').addEventListener('click', () => {
+      if (!lastOpenedEggId) return;
+      closeHatchModal();
+      openContentsModal(lastOpenedEggId);
+    });
+    document.getElementById('hatch-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'hatch-modal') closeHatchModal();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (!confirm('Reset all coins, companions, trails, and boss progress?')) return;
+      resetTrackPositions();
+      state = defaultState();
+      saveState();
+      renderAll();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeContentsModal();
+        closeHatchModal();
+      }
+    });
+
+    setTab('race');
+    renderAll();
+  </script>
+</body>
+</html>
