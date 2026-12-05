@@ -265,7 +265,7 @@
               <div id="runner-trail" class="hidden absolute top-1/2 -translate-y-1/2 h-3.5 rounded-full pointer-events-none" style="left: 0%; width: 0%;"></div>
               <div id="runner-player" class="absolute flex items-center gap-1 select-none z-10" style="left: 2%;">
                 <div id="runner-companions" class="flex items-center -space-x-1 text-base sm:text-lg leading-none"></div>
-                <span class="text-2xl sm:text-3xl leading-none" title="Human Runner">🏃</span>
+                <span class="inline-block -scale-x-100 text-2xl sm:text-3xl leading-none" title="Human Runner">🏃</span>
               </div>
             </div>
           </div>
@@ -279,7 +279,7 @@
             <div class="relative h-14 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center overflow-hidden">
               <div class="track-dashes absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2"></div>
               <div id="runner-boss" class="absolute flex items-center gap-1 select-none z-10" style="left: 2%;">
-                <span id="runner-boss-emoji" class="text-2xl sm:text-3xl leading-none">🥾</span>
+                <span id="runner-boss-emoji" class="inline-block text-2xl sm:text-3xl leading-none">🥾</span>
               </div>
             </div>
           </div>
@@ -876,7 +876,10 @@
       document.getElementById('track-player-speed').textContent = `${playerSpeed.toLocaleString()} SPD`;
       document.getElementById('track-boss-label').textContent = `${boss.name} (${boss.difficulty})`;
       document.getElementById('track-boss-speed').textContent = `${boss.speed.toLocaleString()} SPD`;
-      document.getElementById('runner-boss-emoji').textContent = boss.emoji;
+      const bossEmojiEl = document.getElementById('runner-boss-emoji');
+      bossEmojiEl.textContent = boss.emoji;
+      const flipBoss = ['🏃‍♂️', '🚴', '🏍️', '🏎️', '🚅'].includes(boss.emoji);
+      bossEmojiEl.className = `inline-block ${flipBoss ? '-scale-x-100 ' : ''}text-2xl sm:text-3xl leading-none`;
 
       const trailLabel = document.getElementById('track-trail-label');
       trailLabel.textContent = trail ? `· ${trail.name}` : '';
@@ -889,7 +892,7 @@
       }
 
       const compEl = document.getElementById('runner-companions');
-      compEl.innerHTML = equipped.map(a => `<span title="${a.name} (+${a.speed} SPD)">${a.emoji}</span>`).join('');
+      compEl.innerHTML = equipped.map(a => `<span class="inline-block -scale-x-100" title="${a.name} (+${a.speed} SPD)">${a.emoji}</span>`).join('');
 
       const bestBtn = document.getElementById('btn-equip-best-race');
       const hasAny = getTotalOwnedCount() > 0;
@@ -1025,7 +1028,7 @@
             <!-- Live Trail Preview Strip -->
             <div class="h-10 rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 flex items-center justify-end gap-1.5 overflow-hidden">
               <div class="h-3.5 flex-1 rounded-full ${trail.cssClass}"></div>
-              <span class="text-lg leading-none select-none">🏃</span>
+              <span class="inline-block -scale-x-100 text-lg leading-none select-none">🏃</span>
             </div>
 
             ${actionBtn}
