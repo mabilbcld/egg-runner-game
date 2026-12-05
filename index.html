@@ -308,7 +308,7 @@
         <div>
           <h2 class="text-sm font-semibold">Egg Shop</h2>
           <p class="text-xs text-[var(--muted-foreground)]">
-            Click any egg to view the animals inside (ordered slowest to fastest) and its price, then click Open Egg.
+            Click any egg to view the animals inside and its price, then click Open Egg.
           </p>
         </div>
         <div class="flex items-center gap-3 shrink-0 text-xs font-mono tabular-nums">
@@ -398,7 +398,7 @@
         <button id="contents-close" type="button" class="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer" aria-label="Close">✕</button>
       </div>
       <div class="px-4 pt-3.5 sm:px-5 text-xs text-[var(--muted-foreground)] flex items-center justify-between gap-2">
-        <span>Possible animals (slowest → fastest)</span>
+        <span>Possible animals inside this egg</span>
         <span id="modal-luck-note" class="font-mono tabular-nums text-[var(--success)] font-medium"></span>
       </div>
       <div id="modal-contents-list" class="p-4 sm:p-5 pt-2.5 space-y-2"></div>
@@ -468,12 +468,12 @@
         spotColor: '#15803d',
         pattern: 'leaves',
         animals: [
-          { name: 'Tortoise', realKmh: 0.3, speed: 2,   chance: 41, emoji: '🐢' },
-          { name: 'Rooster',  realKmh: 14,  speed: 22,  chance: 30, emoji: '🐓' },
-          { name: 'Wild Cat', realKmh: 48,  speed: 77,  chance: 20, emoji: '🐈' },
-          { name: 'Lynx',     realKmh: 65,  speed: 104, chance: 5,  emoji: '🐱' },
-          { name: 'Jaguar',   realKmh: 80,  speed: 128, chance: 3,  emoji: '🐆' },
-          { name: 'Pigeon',   realKmh: 95,  speed: 152, chance: 1,  emoji: '🕊️' }
+          { name: 'Rooster',  realKmh: 14,  speed: 22,  chance: 41, emoji: '🐓' },
+          { name: 'Tortoise', realKmh: 0.3, speed: 2,   chance: 30, emoji: '🐢' },
+          { name: 'Pigeon',   realKmh: 95,  speed: 152, chance: 20, emoji: '🕊️' },
+          { name: 'Wild Cat', realKmh: 48,  speed: 77,  chance: 5,  emoji: '🐈' },
+          { name: 'Lynx',     realKmh: 65,  speed: 104, chance: 3,  emoji: '🐱' },
+          { name: 'Jaguar',   realKmh: 80,  speed: 128, chance: 1,  emoji: '🐆' }
         ]
       },
       {
@@ -486,8 +486,8 @@
         spotColor: '#1d4ed8',
         pattern: 'facets',
         animals: [
-          { name: 'Woodpecker', realKmh: 25, speed: 63,  chance: 41, emoji: '🪶' },
-          { name: 'Sparrow',    realKmh: 38, speed: 95,  chance: 30, emoji: '🐦' },
+          { name: 'Sparrow',    realKmh: 38, speed: 95,  chance: 41, emoji: '🐦' },
+          { name: 'Woodpecker', realKmh: 25, speed: 63,  chance: 30, emoji: '🪶' },
           { name: 'Crow',       realKmh: 50, speed: 125, chance: 20, emoji: '🐦‍⬛' },
           { name: 'Hyena',      realKmh: 60, speed: 150, chance: 5,  emoji: '🐕' },
           { name: 'Wolf',       realKmh: 65, speed: 163, chance: 3,  emoji: '🐺' },
@@ -504,11 +504,11 @@
         spotColor: '#6b21a8',
         pattern: 'scales',
         animals: [
-          { name: 'Anaconda',  realKmh: 8,   speed: 32,  chance: 41.5, emoji: '🐍' },
-          { name: 'Gecko',     realKmh: 10,  speed: 40,  chance: 30,   emoji: '🦎' },
-          { name: 'Crocodile', realKmh: 32,  speed: 128, chance: 20,   emoji: '🐊' },
-          { name: 'Rhino',     realKmh: 50,  speed: 200, chance: 5,    emoji: '🦏' },
-          { name: 'Kangaroo',  realKmh: 70,  speed: 280, chance: 3,    emoji: '🦘' },
+          { name: 'Gecko',     realKmh: 10,  speed: 40,  chance: 41.5, emoji: '🦎' },
+          { name: 'Crocodile', realKmh: 32,  speed: 128, chance: 30,   emoji: '🐊' },
+          { name: 'Rhino',     realKmh: 50,  speed: 200, chance: 20,   emoji: '🦏' },
+          { name: 'Kangaroo',  realKmh: 70,  speed: 280, chance: 5,    emoji: '🦘' },
+          { name: 'Anaconda',  realKmh: 8,   speed: 32,  chance: 3,    emoji: '🐍' },
           { name: 'Cheetah',   realKmh: 120, speed: 480, chance: 0.5,  emoji: '🐆' }
         ]
       },
@@ -523,10 +523,10 @@
         pattern: 'goldveins',
         animals: [
           { name: 'Spider',    realKmh: 2,   speed: 12,  chance: 41.9, emoji: '🕷️' },
-          { name: 'Mammoth',   realKmh: 25,  speed: 150, chance: 30,   emoji: '🦣' },
-          { name: 'Elephant',  realKmh: 40,  speed: 240, chance: 20,   emoji: '🐘' },
-          { name: 'Wild Boar', realKmh: 48,  speed: 288, chance: 5,    emoji: '🐗' },
-          { name: 'Bear',      realKmh: 56,  speed: 336, chance: 3,    emoji: '🐻' },
+          { name: 'Wild Boar', realKmh: 48,  speed: 288, chance: 30,   emoji: '🐗' },
+          { name: 'Bear',      realKmh: 56,  speed: 336, chance: 20,   emoji: '🐻' },
+          { name: 'Elephant',  realKmh: 40,  speed: 240, chance: 5,    emoji: '🐘' },
+          { name: 'Mammoth',   realKmh: 25,  speed: 150, chance: 3,    emoji: '🦣' },
           { name: 'Eagle',     realKmh: 160, speed: 960, chance: 0.1,  emoji: '🦅' }
         ]
       },
@@ -541,11 +541,11 @@
         pattern: 'swirls',
         animals: [
           { name: 'Sheep',   realKmh: 32, speed: 288, chance: 41.95, emoji: '🐑' },
-          { name: 'T-Rex',   realKmh: 40, speed: 360, chance: 30,    emoji: '🦖' },
-          { name: 'Fox',     realKmh: 50, speed: 450, chance: 20,    emoji: '🦊' },
-          { name: 'Deer',    realKmh: 65, speed: 585, chance: 5,     emoji: '🦌' },
+          { name: 'Fox',     realKmh: 50, speed: 450, chance: 30,    emoji: '🦊' },
+          { name: 'Deer',    realKmh: 65, speed: 585, chance: 20,    emoji: '🦌' },
+          { name: 'Gazelle', realKmh: 97, speed: 873, chance: 5,     emoji: '🦌' },
           { name: 'Lion',    realKmh: 80, speed: 720, chance: 3,     emoji: '🦁' },
-          { name: 'Gazelle', realKmh: 97, speed: 873, chance: 0.05,  emoji: '🦌' }
+          { name: 'T-Rex',   realKmh: 40, speed: 360, chance: 0.05,  emoji: '🦖' }
         ]
       },
       {
