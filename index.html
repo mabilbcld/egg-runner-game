@@ -250,7 +250,7 @@
 
         <!-- Animated Track -->
         <div class="relative rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 sm:p-4 overflow-hidden space-y-3">
-          <div class="pointer-events-none absolute top-0 bottom-0 right-10 sm:right-12 w-1.5 border-r-2 border-dashed border-[var(--muted-foreground)] opacity-45"></div>
+          <div id="finish-line" class="pointer-events-none absolute top-0 bottom-0 right-10 sm:right-12 w-1.5 border-r-2 border-dashed border-[var(--muted-foreground)] opacity-45"></div>
           <div class="pointer-events-none absolute top-1.5 right-2 text-xs font-mono text-[var(--muted-foreground)]">FINISH</div>
 
           <!-- Lane 1: Player + Companions + Trail -->
@@ -259,13 +259,13 @@
               <span>You + Equipped Companions (<span id="track-companion-count">0</span>/9) <span id="track-trail-label" class="ml-1"></span></span>
               <span id="track-player-speed" class="font-mono tabular-nums font-medium text-[var(--foreground)]">15 SPD</span>
             </div>
-            <div class="relative h-14 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center overflow-hidden">
+            <div id="lane-player" class="relative h-14 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center overflow-hidden">
               <div class="track-dashes absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2"></div>
               <!-- Active Trail Ribbon behind runner -->
-              <div id="runner-trail" class="hidden absolute top-1/2 -translate-y-1/2 h-3.5 rounded-full pointer-events-none" style="left: 0%; width: 0%;"></div>
-              <div id="runner-player" class="absolute flex items-center gap-1 select-none z-10" style="left: 2%;">
+              <div id="runner-trail" class="hidden absolute top-1/2 -translate-y-1/2 h-3.5 rounded-full pointer-events-none" style="left: 0px; width: 0px;"></div>
+              <div id="runner-player" class="absolute flex items-center gap-1 select-none z-10" style="left: 16px;">
                 <div id="runner-companions" class="flex items-center -space-x-1 text-base sm:text-lg leading-none"></div>
-                <span class="inline-block -scale-x-100 text-2xl sm:text-3xl leading-none" title="Human Runner">🏃</span>
+                <span id="human-runner" class="inline-block -scale-x-100 text-2xl sm:text-3xl leading-none" title="Human Runner">🏃</span>
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@
             </div>
             <div class="relative h-14 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center overflow-hidden">
               <div class="track-dashes absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2"></div>
-              <div id="runner-boss" class="absolute flex items-center gap-1 select-none z-10" style="left: 2%;">
+              <div id="runner-boss" class="absolute flex items-center gap-1 select-none z-10" style="left: 16px;">
                 <span id="runner-boss-emoji" class="inline-block text-2xl sm:text-3xl leading-none">🥾</span>
               </div>
             </div>
@@ -1359,7 +1359,28 @@
       renderAll();
     }
 
-    // Running Competition Simulation
+    function getTrackMetrics() {
+      const laneEl = document.getElementById('lane-player');
+      const finishEl = document.getElementById('finish-line');
+      const laneWidth = laneEl ? laneEl.clientWidth : 600;
+      let finishX = laneWidth - 44;
+      if (laneEl && finishEl) {
+        const laneRect = laneEl.getBoundingClientRect();
+        const finishRect = finishEl.getBoundingClientRect();
+        if (laneRect.width > 0) {
+          finishX = (finishRect.left - laneRect.left) + finishRect.width;
+        }
+      }
+      const startX = 48;
+      return { laneWidth, startX, finishX };
+    }
+
+    function setRunnerFrontX(el, frontX) {
+      if (!el) return;
+      el.style.left = `${frontX - el.offsetWidth}px`;
+    }
+
+    // Running Competition Simulation: winner is decided when the human player passes the finish line
     function startRace() {
       if (isRacing) return;
       const boss = getSelectedBoss();
@@ -1379,39 +1400,49 @@
       playerEl.classList.add('running-bob');
       bossEl.classList.add('running-bob');
 
-      const finishPct = 82;
+      const { laneWidth, startX, finishX } = getTrackMetrics();
+      const crossTargetX = finishX + 8; // human must pass past the finish line
+      const raceDistance = Math.max(80, crossTargetX - startX);
       const maxSpeed = Math.max(playerSpeed, boss.speed, 1);
       const durationMs = 2600;
       const startTime = performance.now();
+
+      setRunnerFrontX(playerEl, startX);
+      setRunnerFrontX(bossEl, startX);
 
       function step(now) {
         const elapsed = now - startTime;
         const progress = Math.min(1, elapsed / durationMs);
         const ease = 1 - Math.pow(1 - progress, 1.35);
 
-        const playerPct = Math.min(finishPct, 2 + (finishPct - 2) * ease * (playerSpeed / maxSpeed));
-        const bossPct = Math.min(finishPct, 2 + (finishPct - 2) * ease * (boss.speed / maxSpeed));
+        const humanFrontX = startX + raceDistance * ease * (playerSpeed / maxSpeed);
+        const bossFrontX = startX + raceDistance * ease * (boss.speed / maxSpeed);
 
-        playerEl.style.left = `${playerPct}%`;
-        bossEl.style.left = `${bossPct}%`;
+        setRunnerFrontX(playerEl, humanFrontX);
+        setRunnerFrontX(bossEl, bossFrontX);
 
         if (trail) {
-          const trailWidth = Math.max(0, Math.min(28, playerPct - 2));
-          trailEl.style.left = `${Math.max(1, playerPct - trailWidth)}%`;
-          trailEl.style.width = `${trailWidth}%`;
+          const trailRight = Math.max(0, humanFrontX - 18);
+          const trailWidth = Math.max(0, Math.min(laneWidth * 0.28, trailRight - 4));
+          trailEl.style.left = `${Math.max(0, trailRight - trailWidth)}px`;
+          trailEl.style.width = `${trailWidth}px`;
         }
 
-        if (progress < 1) {
+        const humanPassed = humanFrontX >= crossTargetX;
+        const bossPassed = bossFrontX >= crossTargetX;
+
+        if (!humanPassed && !bossPassed && progress < 1) {
           raceRafId = requestAnimationFrame(step);
         } else {
-          finishRace(boss, playerSpeed);
+          const won = humanPassed && humanFrontX > bossFrontX;
+          finishRace(boss, playerSpeed, won);
         }
       }
 
       raceRafId = requestAnimationFrame(step);
     }
 
-    function finishRace(boss, playerSpeed) {
+    function finishRace(boss, playerSpeed, won) {
       isRacing = false;
       const playerEl = document.getElementById('runner-player');
       const bossEl = document.getElementById('runner-boss');
@@ -1422,7 +1453,6 @@
       startBtn.disabled = false;
       startBtn.textContent = 'Race Again';
 
-      const won = playerSpeed > boss.speed;
       const resultBox = document.getElementById('race-result');
       const resultText = document.getElementById('race-result-text');
       const resultSub = document.getElementById('race-result-sub');
@@ -1432,7 +1462,7 @@
         state.coins += boss.reward;
         state.beatenBosses[boss.id] = true;
         saveState();
-        resultText.textContent = `Victory! You outran ${boss.name} (${boss.difficulty}) and earned +${boss.reward.toLocaleString()} coins!`;
+        resultText.textContent = `Victory! You crossed the finish line ahead of ${boss.name} (${boss.difficulty}) and earned +${boss.reward.toLocaleString()} coins!`;
         resultText.className = 'font-medium text-[var(--success)]';
         resultSub.textContent = `${playerSpeed.toLocaleString()} vs ${boss.speed.toLocaleString()} SPD`;
       } else {
@@ -1452,9 +1482,10 @@
       const trailEl = document.getElementById('runner-trail');
       playerEl.classList.remove('running-bob');
       bossEl.classList.remove('running-bob');
-      playerEl.style.left = '2%';
-      bossEl.style.left = '2%';
-      trailEl.style.width = '0%';
+      const { startX } = getTrackMetrics();
+      setRunnerFrontX(playerEl, startX);
+      setRunnerFrontX(bossEl, startX);
+      trailEl.style.width = '0px';
       const startBtn = document.getElementById('btn-start-race');
       startBtn.disabled = false;
       startBtn.textContent = 'Start Race';
@@ -1563,6 +1594,7 @@
 
     setTab('race');
     renderAll();
+    resetTrackPositions();
   </script>
 </body>
 </html>
