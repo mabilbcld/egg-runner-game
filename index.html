@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <title>Egg Runner — Companion Racing, Eggs &amp; Trails Demo</title>
   <meta name="description" content="Hatch companion animals from 7 egg tiers, equip up to 9 beside your runner, buy luck-boosting trail effects, and race 7 difficulty-tiered bosses." />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1182,7 +1184,7 @@
         const owned = state.inventory[`${egg.id}:${animal.name}`] || 0;
         const effChance = effectiveChances[idx];
         const boosted = trail && effChance > animal.chance + 0.0001;
-        const barWidth = Math.max(2, Math.min(100, effChance));
+        const barWidth = Math.max(2, Math.min(100, animal.chance));
         return `
           <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-2.5 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -1196,9 +1198,10 @@
                   <div class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums">${animal.realKmh} km/h → +${animal.speed} SPD</div>
                 </div>
               </div>
-              <span class="text-xs font-mono tabular-nums font-semibold shrink-0 ${boosted ? 'text-[var(--success)]' : ''}">
-                ${formatPct(effChance)}
-              </span>
+              <div class="text-right shrink-0 font-mono tabular-nums">
+                <span class="text-xs font-semibold">${animal.chance}%</span>
+                ${boosted ? `<div class="text-xs text-[var(--success)]">→ ${formatPct(effChance)} w/ trail</div>` : ''}
+              </div>
             </div>
             <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div class="h-full rounded-full bg-[var(--primary)]" style="width: ${barWidth}%"></div>
