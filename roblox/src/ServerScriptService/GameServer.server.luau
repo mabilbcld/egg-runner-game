@@ -218,6 +218,121 @@ local function makeSign(parent: BasePart, text: string, offsetY: number, width: 
 	lbl.Parent = bb
 end
 
+-- Custom Gold Coin Icon (in-game Coins currency, NOT Robux)
+local function createCoinIcon(parent: Instance, sizePx: number): Frame
+	local coin = Instance.new("Frame")
+	coin.Name = "CoinIcon"
+	coin.Size = UDim2.fromOffset(sizePx, sizePx)
+	coin.BackgroundColor3 = Color3.new(1, 1, 1)
+	coin.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = coin
+
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 45
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.0, Color3.fromRGB(254, 240, 138)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(250, 204, 21)),
+		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(202, 138, 4)),
+	})
+	grad.Parent = coin
+
+	local rim = Instance.new("UIStroke")
+	rim.Color = Color3.fromRGB(146, 64, 14)
+	rim.Thickness = math.max(1.5, math.floor(sizePx * 0.09))
+	rim.Parent = coin
+
+	local inner = Instance.new("Frame")
+	inner.Size = UDim2.fromScale(0.74, 0.74)
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.BackgroundColor3 = Color3.fromRGB(234, 179, 8)
+	inner.Parent = coin
+
+	local innerCorner = Instance.new("UICorner")
+	innerCorner.CornerRadius = UDim.new(1, 0)
+	innerCorner.Parent = inner
+
+	local innerRim = Instance.new("UIStroke")
+	innerRim.Color = Color3.fromRGB(254, 249, 195)
+	innerRim.Thickness = 1
+	innerRim.Parent = inner
+
+	local glint = Instance.new("Frame")
+	glint.Size = UDim2.fromScale(0.24, 0.24)
+	glint.Position = UDim2.fromScale(0.16, 0.14)
+	glint.BackgroundColor3 = Color3.new(1, 1, 1)
+	glint.BackgroundTransparency = 0.25
+	glint.Parent = coin
+
+	local glintCorner = Instance.new("UICorner")
+	glintCorner.CornerRadius = UDim.new(1, 0)
+	glintCorner.Parent = glint
+
+	local mark = Instance.new("TextLabel")
+	mark.Size = UDim2.fromScale(0.9, 0.9)
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Position = UDim2.fromScale(0.5, 0.5)
+	mark.BackgroundTransparency = 1
+	mark.Font = Enum.Font.GothamBlack
+	mark.Text = "C"
+	mark.TextScaled = true
+	mark.TextColor3 = Color3.fromRGB(254, 249, 195)
+	mark.TextStrokeColor3 = Color3.fromRGB(120, 53, 15)
+	mark.TextStrokeTransparency = 0.15
+	mark.Parent = inner
+
+	return coin
+end
+
+-- 3D BillboardGui displaying a top header plus a centered Gold Coin icon + amount row
+local function makeCurrencySign(parent: BasePart, topText: string, coinAmountText: string, offsetY: number, width: number, topHeight: number, totalHeight: number)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(width, totalHeight)
+	bb.StudsOffset = Vector3.new(0, offsetY, 0)
+	bb.Parent = parent
+
+	local topLbl = Instance.new("TextLabel")
+	topLbl.Size = UDim2.new(1, 0, 0, topHeight)
+	topLbl.Position = UDim2.fromOffset(0, 0)
+	topLbl.BackgroundTransparency = 1
+	topLbl.Text = topText
+	topLbl.TextColor3 = Color3.new(1, 1, 1)
+	topLbl.TextStrokeTransparency = 0.2
+	topLbl.Font = Enum.Font.GothamBold
+	topLbl.TextScaled = true
+	topLbl.Parent = bb
+
+	local coinRow = Instance.new("Frame")
+	coinRow.Size = UDim2.new(1, 0, 0, totalHeight - topHeight)
+	coinRow.Position = UDim2.fromOffset(0, topHeight)
+	coinRow.BackgroundTransparency = 1
+	coinRow.Parent = bb
+
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowLayout.Padding = UDim.new(0, 6)
+	rowLayout.Parent = coinRow
+
+	createCoinIcon(coinRow, 22)
+
+	local amtLbl = Instance.new("TextLabel")
+	amtLbl.Size = UDim2.fromOffset(0, totalHeight - topHeight)
+	amtLbl.AutomaticSize = Enum.AutomaticSize.X
+	amtLbl.BackgroundTransparency = 1
+	amtLbl.Font = Enum.Font.GothamBlack
+	amtLbl.TextSize = 20
+	amtLbl.Text = coinAmountText
+	amtLbl.TextColor3 = Color3.fromRGB(254, 240, 138)
+	amtLbl.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+	amtLbl.TextStrokeTransparency = 0.15
+	amtLbl.Parent = coinRow
+end
+
 local function weldParts(parentPart: BasePart, childPart: BasePart, offset: CFrame)
 	childPart.CFrame = parentPart.CFrame * offset
 	local weld = Instance.new("WeldConstraint")
@@ -525,12 +640,14 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 	end
 
 	if showTag then
-		makeSign(
+		makeCurrencySign(
 			signAnchor,
 			string.format("%s %s\n⚡ %d  |  🎯 %d+", boss.icon or "🏁", boss.difficulty, boss.speed, boss.recommendedSpeed),
-			signHeight,
-			230,
-			62
+			"+" .. formatShort(boss.reward),
+			signHeight + 0.4,
+			240,
+			56,
+			88
 		)
 	end
 
@@ -859,7 +976,7 @@ local function buildBossLineup(world: Folder)
 
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText = "🏁 Race"
-		pp.ObjectText = string.format("%s %s · ⚡%d · 🎯%d+", boss.icon or "🏁", boss.difficulty, boss.speed, boss.recommendedSpeed)
+		pp.ObjectText = string.format("%s %s · ⚡%d · 🎯%d+ · +%s Coins", boss.icon or "🏁", boss.difficulty, boss.speed, boss.recommendedSpeed, formatShort(boss.reward))
 		pp.MaxActivationDistance = 19
 		pp.HoldDuration = 0
 		pp.RequiresLineOfSight = false
@@ -929,8 +1046,31 @@ local function buildTrailTraderShop(world: Folder)
 		)
 	end
 
-	local signBoard = addPart("ShopSign", Vector3.new(9.2, 2.0, 0.45), CFrame.new(0, 11.4, -3.5), woodDark, Enum.Material.Wood)
-	makeSign(signBoard, "✨ TRAILS", 1.8, 190, 54, Color3.fromRGB(254, 240, 138))
+	-- Wooden Trail Shop signboard with "Trail Shop" painted directly ON the wood board itself
+	addPart("ShopSignFrame", Vector3.new(9.8, 2.5, 0.36), CFrame.new(0, 11.4, -3.45), woodLight, Enum.Material.Wood)
+	local signBoard = addPart("ShopSign", Vector3.new(9.2, 2.0, 0.5), CFrame.new(0, 11.4, -3.5), woodDark, Enum.Material.Wood)
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "TrailShopSurface_" .. face.Name
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 50
+		sg.LightInfluence = 0.25
+		sg.Parent = signBoard
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(0.94, 0.84)
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Position = UDim2.fromScale(0.5, 0.5)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.Text = "Trail Shop"
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(254, 243, 199)
+		lbl.TextStrokeColor3 = Color3.fromRGB(69, 39, 14)
+		lbl.TextStrokeTransparency = 0.1
+		lbl.Parent = sg
+	end
 
 	local vialColors = {
 		Color3.fromRGB(255, 255, 255),
@@ -965,8 +1105,8 @@ local function buildTrailTraderShop(world: Folder)
 	local openTrails = function(player: Player)
 		OpenTabRE:FireClient(player, "trails")
 	end
-	addWorldTrigger(trigger, "✨ Shop", "Trails", openTrails, Enum.KeyCode.ButtonX)
-	addWorldTrigger(counter, "✨ Shop", "Trails", openTrails, Enum.KeyCode.ButtonX)
+	addWorldTrigger(trigger, "Open", "Trail Shop", openTrails, Enum.KeyCode.ButtonX)
+	addWorldTrigger(counter, "Open", "Trail Shop", openTrails, Enum.KeyCode.ButtonX)
 end
 
 -- Build a spectacular Grand Prix 3D Stadium Hyper-Track!
@@ -1419,9 +1559,9 @@ local function buildWorld()
 			end
 		end
 
-		makeSign(eggPart, "🥚 " .. shortName .. "\n🪙 " .. formatShort(egg.price), 4.6, 150, 56)
+		makeCurrencySign(eggPart, shortName, formatShort(egg.price), 4.7, 175, 34, 68)
 
-		addWorldTrigger(eggPart, "🥚 Open", "🪙 " .. formatShort(egg.price), function(player)
+		addWorldTrigger(eggPart, "🥚 Open", formatShort(egg.price) .. " Coins", function(player)
 			InspectEggPromptRE:FireClient(player, egg.id)
 		end, Enum.KeyCode.ButtonX)
 	end
