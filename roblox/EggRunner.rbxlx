@@ -2974,7 +2974,7 @@ nearbyBestBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
 nearbyBestBtn.TextColor3 = Color3.new(1, 1, 1)
 nearbyBestBtn.Font = Enum.Font.GothamBold
 nearbyBestBtn.TextSize = 13
-nearbyBestBtn.Text = "⚡ Best [Y]"
+nearbyBestBtn.Text = "⚡ Equip Best [Y]"
 nearbyBestBtn.ZIndex = 13
 nearbyBestBtn.Parent = nearbyCard
 addCorner(nearbyBestBtn, 8)
@@ -3494,7 +3494,7 @@ renderContent = function()
 			bestBtn.TextColor3 = Color3.new(1, 1, 1)
 			bestBtn.Font = Enum.Font.GothamBold
 			bestBtn.TextSize = 13
-			bestBtn.Text = "⚡ Best"
+			bestBtn.Text = "⚡ Equip Best"
 			bestBtn.Parent = detailCard
 			addCorner(bestBtn, 8)
 			bestBtn.MouseButton1Click:Connect(function()
@@ -3753,31 +3753,32 @@ renderContent = function()
 
 	elseif activeTab == "inventory" then
 		local topRow = Instance.new("Frame")
-		topRow.Size = UDim2.new(1, 0, 0, 36)
+		topRow.Size = UDim2.new(1, 0, 0, 40)
 		topRow.BackgroundTransparency = 1
 		topRow.Parent = contentScroll
 
 		local bestBtn = Instance.new("TextButton")
-		bestBtn.Size = UDim2.new(0.48, 0, 1, 0)
-		bestBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
+		bestBtn.Size = UDim2.new(0.56, 0, 1, 0)
+		bestBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 		bestBtn.TextColor3 = Color3.new(1, 1, 1)
 		bestBtn.Font = Enum.Font.GothamBold
-		bestBtn.TextSize = 13
-		bestBtn.Text = "⚡ Best"
+		bestBtn.TextSize = 14
+		bestBtn.Text = "⚡ Equip Best"
 		bestBtn.Parent = topRow
 		addCorner(bestBtn, 8)
 		bestBtn.MouseButton1Click:Connect(function()
 			ActionRF:InvokeServer("EquipBest")
+			showResultToast("⚡ Best pets equipped!", Color3.fromRGB(147, 197, 253), false)
 		end)
 
 		local clearBtn = Instance.new("TextButton")
-		clearBtn.Size = UDim2.new(0.48, 0, 1, 0)
-		clearBtn.Position = UDim2.new(0.52, 0, 0, 0)
+		clearBtn.Size = UDim2.new(0.41, 0, 1, 0)
+		clearBtn.Position = UDim2.new(0.59, 0, 0, 0)
 		clearBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
 		clearBtn.TextColor3 = Color3.new(1, 1, 1)
 		clearBtn.Font = Enum.Font.GothamBold
 		clearBtn.TextSize = 13
-		clearBtn.Text = "✕ Clear"
+		clearBtn.Text = "✕ Unequip All"
 		clearBtn.Parent = topRow
 		addCorner(clearBtn, 8)
 		clearBtn.MouseButton1Click:Connect(function()
