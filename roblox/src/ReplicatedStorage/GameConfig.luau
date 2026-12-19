@@ -238,7 +238,7 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 16,
 		reward = 10,
 		scale = 1.0,
-		platformColor = Color3.fromRGB(248, 250, 252), -- 1st: White (matches Running Boot)
+		platformColor = Color3.fromRGB(248, 250, 252), -- 1st: White
 		color = Color3.fromRGB(248, 250, 252),
 		accent = Color3.fromRGB(239, 68, 68),
 	},
@@ -254,8 +254,8 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 160,
 		reward = 50,
 		scale = 1.05,
-		platformColor = Color3.fromRGB(22, 163, 74), -- 2nd: Emerald Green (matches Scooter)
-		color = Color3.fromRGB(22, 163, 74),
+		platformColor = Color3.fromRGB(34, 197, 94), -- 2nd: Green
+		color = Color3.fromRGB(34, 197, 94),
 		accent = Color3.fromRGB(134, 239, 172),
 	},
 	{
@@ -270,8 +270,8 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 460,
 		reward = 200,
 		scale = 1.1,
-		platformColor = Color3.fromRGB(37, 99, 235), -- 3rd: Cobalt Blue (matches Cyber-Cycle)
-		color = Color3.fromRGB(37, 99, 235),
+		platformColor = Color3.fromRGB(59, 130, 246), -- 3rd: Blue
+		color = Color3.fromRGB(59, 130, 246),
 		accent = Color3.fromRGB(56, 189, 248),
 	},
 	{
@@ -286,8 +286,8 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 1050,
 		reward = 800,
 		scale = 1.16,
-		platformColor = Color3.fromRGB(126, 34, 206), -- 4th: Royal Purple (matches Chopper)
-		color = Color3.fromRGB(126, 34, 206),
+		platformColor = Color3.fromRGB(147, 51, 234), -- 4th: Purple
+		color = Color3.fromRGB(147, 51, 234),
 		accent = Color3.fromRGB(216, 180, 254),
 	},
 	{
@@ -302,8 +302,8 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 2100,
 		reward = 3000,
 		scale = 1.2,
-		platformColor = Color3.fromRGB(217, 155, 6), -- 5th: Solar Gold (matches Chariot)
-		color = Color3.fromRGB(217, 155, 6),
+		platformColor = Color3.fromRGB(234, 179, 8), -- 5th: Yellow
+		color = Color3.fromRGB(234, 179, 8),
 		accent = Color3.fromRGB(254, 240, 138),
 	},
 	{
@@ -318,8 +318,8 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 4000,
 		reward = 12000,
 		scale = 1.24,
-		platformColor = Color3.fromRGB(205, 28, 28), -- 6th: Crimson Red (matches Hypercar)
-		color = Color3.fromRGB(205, 28, 28),
+		platformColor = Color3.fromRGB(220, 38, 38), -- 6th: Red
+		color = Color3.fromRGB(220, 38, 38),
 		accent = Color3.fromRGB(251, 146, 60),
 	},
 	{
@@ -334,7 +334,7 @@ GameConfig.BOSSES = {
 		recommendedSpeed = 8200,
 		reward = 50000,
 		scale = 1.3,
-		platformColor = Color3.fromRGB(17, 17, 20), -- 7th: Black & White (matches Warp-Jet)
+		platformColor = Color3.fromRGB(17, 17, 20), -- 7th: Zebra (50% Black / 50% White)
 		color = Color3.fromRGB(17, 17, 20),
 		accent = Color3.fromRGB(248, 250, 252),
 		isBlackAndWhite = true,

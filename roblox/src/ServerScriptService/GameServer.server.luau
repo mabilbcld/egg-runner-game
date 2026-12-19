@@ -910,39 +910,41 @@ local function buildBossLineup(world: Folder)
 		local pedCenter = Vector3.new(rowX, 0, zPos)
 		local pedCF = CFrame.lookAt(pedCenter, Vector3.new(0, 0, zPos))
 
-		-- Tone-matched Boss Platform (1: White, 2: Green, 3: Blue, 4: Purple, 5: Gold/Yellow, 6: Red, 7: Black & White)
+		-- Single-color Boss Platforms (1: White, 2: Green, 3: Blue, 4: Purple, 5: Yellow, 6: Red; 7: Zebra 50/50)
 		local base = Instance.new("Part")
 		base.Name = "BossPedestal_" .. tostring(boss.id)
-		base.Size = Vector3.new(11.5, 1.4, 12.0)
-		base.CFrame = pedCF * CFrame.new(0, 0.7, 0)
+		base.Size = Vector3.new(12.0, 1.6, 12.0)
+		base.CFrame = pedCF * CFrame.new(0, 0.8, 0)
 		base.Anchored = true
-		base.Color = boss.color
 		base.Material = Enum.Material.SmoothPlastic
 		base:SetAttribute("BossId", boss.id)
 		base.Parent = lineupFolder
 
-		local topRing = Instance.new("Part")
-		topRing.Name = "BossRing_" .. tostring(boss.id)
-		topRing.Size = Vector3.new(11.9, 0.24, 12.4)
-		topRing.CFrame = pedCF * CFrame.new(0, 1.48, 0)
-		topRing.Anchored = true
-		topRing.Color = boss.id == 1 and boss.color or boss.accent
-		topRing.Material = Enum.Material.Neon
-		topRing.Parent = lineupFolder
-
-		-- Crisp Black & White stripes across Boss 7's platform so it matches the Black & White Warp-Jet
 		if boss.isBlackAndWhite then
-			for _, sx in ipairs({ -3.2, 0, 3.2 }) do
-				local whiteBand = Instance.new("Part")
-				whiteBand.Name = "Boss7WhiteStripe"
-				whiteBand.Size = Vector3.new(1.5, 0.12, 11.4)
-				whiteBand.CFrame = pedCF * CFrame.new(sx, 1.62, 0)
-				whiteBand.Anchored = true
-				whiteBand.CanCollide = false
-				whiteBand.Color = Color3.fromRGB(248, 250, 252)
-				whiteBand.Material = Enum.Material.SmoothPlastic
-				whiteBand.Parent = lineupFolder
+			-- Boss 7: 50% Black / 50% White Zebra Platform (6 equal-width alternating planks)
+			base.Transparency = 1
+			local numStripes = 6
+			local stripeW = 12.0 / numStripes
+			for sIdx = 1, numStripes do
+				local isWhite = (sIdx % 2 == 0)
+				local sx = -6.0 + stripeW * (sIdx - 0.5)
+				local plank = Instance.new("Part")
+				plank.Name = "Boss7ZebraPlank_" .. tostring(sIdx)
+				plank.Size = Vector3.new(stripeW, 1.6, 12.0)
+				plank.CFrame = pedCF * CFrame.new(sx, 0.8, 0)
+				plank.Anchored = true
+				plank.CanCollide = false
+				plank.Color = isWhite and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(17, 17, 20)
+				plank.Material = Enum.Material.SmoothPlastic
+				plank.TopSurface = Enum.SurfaceType.Smooth
+				plank.BottomSurface = Enum.SurfaceType.Smooth
+				plank.Parent = lineupFolder
 			end
+		else
+			-- Pure single color platform for Bosses 1-6
+			base.Color = boss.platformColor
+			base.TopSurface = Enum.SurfaceType.Smooth
+			base.BottomSurface = Enum.SurfaceType.Smooth
 		end
 
 		-- Spawn standalone transportation Boss directly on its platform
@@ -1507,7 +1509,7 @@ local function buildWorld()
 		base.Size = Vector3.new(7.5, 2, 7.5)
 		base.Position = Vector3.new(eggRowX, 1, zPos)
 		base.Anchored = true
-		base.Color = egg.isBlackAndWhite and Color3.fromRGB(17, 17, 20) or Color3.fromRGB(51, 65, 85)
+		base.Color = Color3.fromRGB(51, 65, 85)
 		base.Material = Enum.Material.Metal
 		base.Parent = world
 
@@ -1520,43 +1522,54 @@ local function buildWorld()
 		eggPart.Material = Enum.Material.SmoothPlastic
 		eggPart.Parent = world
 
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere
-		mesh.Scale = Vector3.new(1, 1.3, 1)
-		mesh.Parent = eggPart
-
-		-- Black & White Secret Egg: crisp pure white sculpted shell bands & white pedestal rim
 		if egg.isBlackAndWhite then
-			local pedTrim = Instance.new("Part")
-			pedTrim.Name = "PedestalTrim_secret"
-			pedTrim.Size = Vector3.new(7.8, 0.28, 7.8)
-			pedTrim.Position = Vector3.new(eggRowX, 2.08, zPos)
-			pedTrim.Anchored = true
-			pedTrim.Color = Color3.fromRGB(248, 250, 252)
-			pedTrim.Material = Enum.Material.Neon
-			pedTrim.Parent = world
-
-			local bandSpecs = {
-				{ dy = -1.55, d = 3.92, h = 0.62 },
-				{ dy = 0.0,   d = 4.34, h = 0.74 },
-				{ dy = 1.55,  d = 3.92, h = 0.62 },
-				{ dy = 3.12,  d = 2.08, h = 0.45 },
-			}
-			for bIdx, spec in ipairs(bandSpecs) do
-				local band = Instance.new("Part")
-				band.Name = "SecretEggWhiteBand_" .. tostring(bIdx)
-				band.Size = Vector3.new(spec.d, spec.h, spec.d)
-				band.Position = Vector3.new(eggRowX, 5.0 + spec.dy, zPos)
-				band.Anchored = true
-				band.CanCollide = false
-				band.Color = Color3.fromRGB(248, 250, 252)
-				band.Material = Enum.Material.SmoothPlastic
-				band.Parent = world
-
-				local bMesh = Instance.new("SpecialMesh")
-				bMesh.MeshType = Enum.MeshType.Sphere
-				bMesh.Parent = band
+			-- 50% White / 50% Black Zebra Secret Egg & Zebra Pedestal
+			base.Transparency = 1
+			local pStripes = 6
+			local pW = 7.5 / pStripes
+			for pIdx = 1, pStripes do
+				local pPart = Instance.new("Part")
+				pPart.Name = "SecretPedZebra_" .. tostring(pIdx)
+				pPart.Size = Vector3.new(pW, 2, 7.5)
+				pPart.Position = Vector3.new(eggRowX - 3.75 + pW * (pIdx - 0.5), 1, zPos)
+				pPart.Anchored = true
+				pPart.CanCollide = false
+				pPart.Color = (pIdx % 2 == 0) and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(17, 17, 20)
+				pPart.Material = Enum.Material.SmoothPlastic
+				pPart.Parent = world
 			end
+
+			-- Invisible hitbox anchor; visual egg is 24 smooth horizontal ellipsoid slices (6 equal zebra bands = exact 50% white / 50% black)
+			eggPart.Transparency = 1
+			local numSlices = 24
+			local radiusXZ = 2.15
+			local radiusY = 3.55
+			local sliceH = (radiusY * 2) / numSlices
+			for sIdx = 1, numSlices do
+				local normY = -1 + (sIdx - 0.5) * (2 / numSlices)
+				local dy = normY * radiusY
+				local r = radiusXZ * math.sqrt(math.max(0.03, 1 - normY * normY))
+				local bandIdx = math.floor((sIdx - 1) / 4) -- 0..5: 3 black bands + 3 white bands symmetrically = 50% / 50%
+				local isWhite = (bandIdx % 2 == 1)
+
+				local slice = Instance.new("Part")
+				slice.Name = "SecretEggZebra_" .. tostring(sIdx)
+				slice.Shape = Enum.PartType.Cylinder
+				slice.Size = Vector3.new(sliceH, r * 2, r * 2)
+				slice.CFrame = CFrame.new(eggRowX, 5.0 + dy, zPos) * CFrame.Angles(0, 0, math.rad(90))
+				slice.Anchored = true
+				slice.CanCollide = false
+				slice.Color = isWhite and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(17, 17, 20)
+				slice.Material = Enum.Material.SmoothPlastic
+				slice.TopSurface = Enum.SurfaceType.Smooth
+				slice.BottomSurface = Enum.SurfaceType.Smooth
+				slice.Parent = world
+			end
+		else
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Scale = Vector3.new(1, 1.3, 1)
+			mesh.Parent = eggPart
 		end
 
 		makeCurrencySign(eggPart, shortName, formatShort(egg.price), 4.7, 175, 34, 68)
