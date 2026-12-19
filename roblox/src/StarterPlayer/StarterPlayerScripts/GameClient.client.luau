@@ -16,6 +16,7 @@ local Remotes = ReplicatedStorage:WaitForChild("EggRunnerRemotes")
 local ActionRF = Remotes:WaitForChild("Action") :: RemoteFunction
 local StateSyncRE = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local InspectEggPromptRE = Remotes:WaitForChild("InspectEggPrompt") :: RemoteEvent
+local SelectBossPromptRE = Remotes:WaitForChild("SelectBossPrompt") :: RemoteEvent
 local OpenTabRE = Remotes:WaitForChild("OpenTab") :: RemoteEvent
 local RaceStateRE = Remotes:WaitForChild("RaceState") :: RemoteEvent
 
@@ -34,7 +35,7 @@ local activeTab = "race"
 local inspectedEggId: string? = nil
 local lastHatchedKey: string? = nil
 local lastOpenedEggId: string? = nil
-local panelOpen = true
+local panelOpen = false
 
 local function formatNumber(n: number): string
 	if n >= 1000000 then
@@ -132,7 +133,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
 toggleBtn.TextColor3 = Color3.new(1, 1, 1)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 13
-toggleBtn.Text = "Hide Menu"
+toggleBtn.Text = "Open Menu"
 toggleBtn.Parent = topBar
 addCorner(toggleBtn, 8)
 
@@ -154,6 +155,7 @@ local mainFrame = Instance.new("Frame")
 mainFrame.Size = UDim2.new(0, 660, 0, 460)
 mainFrame.Position = UDim2.new(0.5, -330, 0, 74)
 mainFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+mainFrame.Visible = false
 mainFrame.Parent = screenGui
 addCorner(mainFrame, 14)
 addStroke(mainFrame, Color3.fromRGB(51, 65, 85), 1)
@@ -934,11 +936,28 @@ InspectEggPromptRE.OnClientEvent:Connect(function(eggId: string)
 	openInspectModal(eggId)
 end)
 
+SelectBossPromptRE.OnClientEvent:Connect(function(bossId: number)
+	local boss = GameConfig.FindBoss(bossId)
+	if not boss then
+		return
+	end
+	selectedBossId = bossId
+	activeTab = "race"
+	panelOpen = true
+	mainFrame.Visible = true
+	toggleBtn.Text = "Hide Menu"
+	statusLabel.Text = string.format("%s (%s) — %s | Speed: %d SPD. Click Race to challenge!", boss.name, boss.title, boss.difficulty, boss.speed)
+	renderContent()
+end)
+
 OpenTabRE.OnClientEvent:Connect(function(tabId: string)
 	activeTab = tabId
 	panelOpen = true
 	mainFrame.Visible = true
 	toggleBtn.Text = "Hide Menu"
+	if tabId == "trails" then
+		statusLabel.Text = "Trader Sam: Welcome to the Trail Shop! Equip a trail to boost your rare egg luck!"
+	end
 	renderContent()
 end)
 

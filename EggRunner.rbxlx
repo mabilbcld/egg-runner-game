@@ -258,105 +258,105 @@ GameConfig.BOSSES = {
 		name = "Boss 1",
 		title = "Rookie Jogger",
 		difficulty = "Easy",
-		description = "A relaxed warm-up runner in a tracksuit. Great for earning your first coins.",
+		description = "Relaxed tracksuit runner with a baseball cap & headphones. Great warm-up!",
 		speed = 14,
 		recommendedSpeed = 16,
 		reward = 10,
 		scale = 1.0,
 		color = Color3.fromRGB(100, 116, 139),
-		accent = Color3.fromRGB(248, 250, 252),
+		accent = Color3.fromRGB(239, 68, 68),
 		skin = Color3.fromRGB(241, 194, 155),
-		style = "headband",
+		style = "jogger",
 	},
 	{
 		id = 2,
 		name = "Boss 2",
-		title = "Forest Sprinter",
+		title = "Forest Ranger",
 		difficulty = "Medium",
-		description = "A nimble trail athlete with emerald running gear and a sharp pace.",
+		description = "Hooded woodland scout with a leaf mantle, bow & quiver across its back.",
 		speed = 140,
 		recommendedSpeed = 160,
 		reward = 50,
-		scale = 1.05,
+		scale = 1.06,
 		color = Color3.fromRGB(22, 163, 74),
 		accent = Color3.fromRGB(134, 239, 172),
 		skin = Color3.fromRGB(224, 172, 130),
-		style = "visor",
+		style = "ranger",
 	},
 	{
 		id = 3,
 		name = "Boss 3",
-		title = "Cobalt Racer",
+		title = "Turbo Mecha-Cyclist",
 		difficulty = "Hard",
-		description = "Armored speedster with a sleek aero helmet and glowing cobalt visor.",
+		description = "Aerodynamic cyber-sprinter with teardrop aero helmet, back spoiler & ankle fins.",
 		speed = 420,
 		recommendedSpeed = 460,
 		reward = 200,
-		scale = 1.1,
+		scale = 1.12,
 		color = Color3.fromRGB(37, 99, 235),
 		accent = Color3.fromRGB(56, 189, 248),
 		skin = Color3.fromRGB(235, 190, 155),
-		style = "helmet",
+		style = "cyber_cyclist",
 	},
 	{
 		id = 4,
 		name = "Boss 4",
-		title = "Phantom Rider",
+		title = "Shadow Knight",
 		difficulty = "Very Hard",
-		description = "High-voltage violet racer equipped with shoulder armor and a turbo pack.",
+		description = "Broad-shouldered horned knight carrying a glowing violet greatsword on its back.",
 		speed = 950,
 		recommendedSpeed = 1050,
 		reward = 800,
-		scale = 1.16,
-		color = Color3.fromRGB(126, 34, 206),
+		scale = 1.2,
+		color = Color3.fromRGB(88, 28, 135),
 		accent = Color3.fromRGB(216, 180, 254),
 		skin = Color3.fromRGB(30, 27, 46),
-		style = "pauldrons",
+		style = "shadow_knight",
 	},
 	{
 		id = 5,
 		name = "Boss 5",
-		title = "Golden Champion",
+		title = "Sun Pharaoh",
 		difficulty = "Mega Hard",
-		description = "Crowned arena legend clad in gilded armor with a flowing royal cape.",
+		description = "Regal golden sovereign with striped Nemes headdress, glowing sun staff & royal cape.",
 		speed = 1900,
 		recommendedSpeed = 2100,
 		reward = 3000,
-		scale = 1.24,
+		scale = 1.28,
 		color = Color3.fromRGB(202, 138, 4),
 		accent = Color3.fromRGB(254, 240, 138),
-		skin = Color3.fromRGB(245, 200, 160),
-		style = "crown_cape",
+		skin = Color3.fromRGB(228, 178, 135),
+		style = "pharaoh",
 	},
 	{
 		id = 6,
 		name = "Boss 6",
-		title = "Inferno Striker",
+		title = "Inferno Mech-Demon",
 		difficulty = "Expert",
-		description = "Blazing crimson cyber-sprinter powered by twin back thrusters and a molten core.",
+		description = "Hulking horned volcanic brute with massive gauntlets, magma core & twin jet thrusters.",
 		speed = 3600,
 		recommendedSpeed = 4000,
 		reward = 12000,
-		scale = 1.32,
-		color = Color3.fromRGB(185, 28, 28),
+		scale = 1.38,
+		color = Color3.fromRGB(153, 27, 27),
 		accent = Color3.fromRGB(251, 146, 60),
 		skin = Color3.fromRGB(24, 24, 27),
-		style = "jetpack",
+		style = "inferno_demon",
 	},
 	{
 		id = 7,
 		name = "Boss 7",
-		title = "Cosmic Overlord",
+		title = "Cosmic Celestial",
 		difficulty = "Impossible",
-		description = "Towering celestial titan with glowing energy wings and a floating halo.",
+		description = "Hovering starlight titan with six sweeping energy wings, spiked crown & cosmic halo.",
 		speed = 7500,
 		recommendedSpeed = 8200,
 		reward = 50000,
-		scale = 1.44,
+		scale = 1.48,
 		color = Color3.fromRGB(15, 23, 42),
 		accent = Color3.fromRGB(56, 189, 248),
 		skin = Color3.fromRGB(15, 23, 42),
-		style = "wings_halo",
+		style = "celestial",
 	},
 }
 
@@ -461,9 +461,11 @@ return GameConfig
         <bool name="Disabled">false</bool>
         <ProtectedString name="Source"><![CDATA[--!strict
 -- Authoritative server script for Egg Runner (Roblox)
--- Builds the 3D Hub, 7 colored 3D Eggs, gamy Boss Race Portal with Boss Showcase Statue,
--- Trail Shop Kiosk, 3D Race Track with Finish Arch, articulated 3D Boss Characters with
--- animated running limbs, up to 9 following 3D companions, 3D Trails, and DataStore persistence.
+-- Builds the 3D Hub with:
+--  * All 7 creative-silhouette Bosses lined up in a row so you can walk up to the one you want to race
+--  * All 7 colored 3D Eggs lined up across the hub
+--  * A cozy "Grow a Garden" Seed-Shop-style Trail Shop stall with an animated Human Trader NPC
+--  * 3D Race Track with Finish Arch, up to 9 following 3D companions, 3D Trails & DataStore persistence
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -502,6 +504,10 @@ local InspectEggPromptRE = Instance.new("RemoteEvent")
 InspectEggPromptRE.Name = "InspectEggPrompt"
 InspectEggPromptRE.Parent = Remotes
 
+local SelectBossPromptRE = Instance.new("RemoteEvent")
+SelectBossPromptRE.Name = "SelectBossPrompt"
+SelectBossPromptRE.Parent = Remotes
+
 local OpenTabRE = Instance.new("RemoteEvent")
 OpenTabRE.Name = "OpenTab"
 OpenTabRE.Parent = Remotes
@@ -534,14 +540,23 @@ type BossRig = {
 	baseLHC0: CFrame,
 	baseRHC0: CFrame,
 	groundOffset: number,
+	isHovering: boolean,
+}
+
+type IdleActor = {
+	rig: BossRig,
+	baseCF: CFrame,
+	mode: string, -- "boss_idle" | "boss_hover" | "trader_wave"
+	phaseOffset: number,
 }
 
 local playerStates: { [Player]: PlayerState } = {}
 local activeRaces: { [Player]: boolean } = {}
 local companionModels: { [Player]: { BasePart } } = {}
+local idleActors: { IdleActor } = {}
 
-local TRACK_START_Z = -48
-local TRACK_END_Z = -348
+local TRACK_START_Z = -56
+local TRACK_END_Z = -356
 local TRACK_LENGTH = math.abs(TRACK_END_Z - TRACK_START_Z)
 
 local function defaultState(): PlayerState
@@ -638,7 +653,7 @@ local function updateLeaderstats(player: Player)
 	end
 end
 
-local function makeSign(parent: BasePart, text: string, offsetY: number, width: number, height: number)
+local function makeSign(parent: BasePart, text: string, offsetY: number, width: number, height: number, textColor: Color3?)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(width, height)
 	bb.StudsOffset = Vector3.new(0, offsetY, 0)
@@ -648,7 +663,7 @@ local function makeSign(parent: BasePart, text: string, offsetY: number, width: 
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = text
-	lbl.TextColor3 = Color3.new(1, 1, 1)
+	lbl.TextColor3 = textColor or Color3.new(1, 1, 1)
 	lbl.TextStrokeTransparency = 0.25
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextScaled = true
@@ -663,12 +678,15 @@ local function weldParts(parentPart: BasePart, childPart: BasePart, offset: CFra
 	weld.Parent = childPart
 end
 
-local function makeRigPart(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
+local function makeRigPart(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
 	p.Anchored = false
 	p.CanCollide = false
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -677,9 +695,28 @@ local function makeRigPart(model: Model, name: string, size: Vector3, color: Col
 	return p
 end
 
--- Build a realistic, articulated 3D humanoid character rig for any Boss tier (with limbs, face, gear & stride joints)
-local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instance, showTag: boolean): BossRig
+local function addWorldTrigger(part: BasePart, actionText: string, objectText: string, onTrigger: (Player) -> ())
+	local cd = Instance.new("ClickDetector")
+	cd.MaxActivationDistance = 52
+	cd.Parent = part
+	cd.MouseClick:Connect(onTrigger)
+
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = actionText
+	pp.ObjectText = objectText
+	pp.MaxActivationDistance = 15
+	pp.HoldDuration = 0
+	pp.Parent = part
+	pp.Triggered:Connect(onTrigger)
+end
+
+-- Build a creative, articulated 3D character rig with distinct silhouettes for each of the 7 Bosses
+local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instance, showTag: boolean, addTrail: boolean): BossRig
 	local s = boss.scale or 1.0
+	local style = boss.style or "jogger"
+	local isBulky = (style == "shadow_knight" or style == "inferno_demon")
+	local isHovering = (style == "celestial")
+
 	local model = Instance.new("Model")
 	model.Name = "BossChar_" .. tostring(boss.id)
 	model.Parent = parent
@@ -694,7 +731,9 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 	hrp.Parent = model
 	model.PrimaryPart = hrp
 
-	local torso = makeRigPart(model, "Torso", Vector3.new(2.0 * s, 2.0 * s, 1.05 * s), boss.color, Enum.Material.SmoothPlastic)
+	local torsoWidth = isBulky and (2.45 * s) or (1.95 * s)
+	local torsoDepth = isBulky and (1.3 * s) or (1.0 * s)
+	local torso = makeRigPart(model, "Torso", Vector3.new(torsoWidth, 2.05 * s, torsoDepth), boss.color, isBulky and Enum.Material.Metal or Enum.Material.SmoothPlastic)
 	torso.CFrame = hrp.CFrame
 	local baseRootC0 = CFrame.new(0, 0, 0)
 	local rootJoint = Instance.new("Motor6D")
@@ -704,39 +743,38 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 	rootJoint.C0 = baseRootC0
 	rootJoint.Parent = hrp
 
-	-- Chest stripe / armor plate
-	local chestAccent = makeRigPart(model, "ChestAccent", Vector3.new(1.5 * s, 0.55 * s, 1.12 * s), boss.accent, Enum.Material.Neon)
-	weldParts(torso, chestAccent, CFrame.new(0, 0.25 * s, 0))
-
-	local belt = makeRigPart(model, "Belt", Vector3.new(2.06 * s, 0.28 * s, 1.1 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+	-- Belt / Waist trim
+	local belt = makeRigPart(model, "Belt", Vector3.new(torsoWidth + 0.08 * s, 0.28 * s, torsoDepth + 0.08 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
 	weldParts(torso, belt, CFrame.new(0, -0.82 * s, 0))
 
 	-- Head
-	local head = makeRigPart(model, "Head", Vector3.new(1.25 * s, 1.25 * s, 1.25 * s), boss.skin, Enum.Material.SmoothPlastic)
+	local head = makeRigPart(model, "Head", Vector3.new(1.22 * s, 1.22 * s, 1.22 * s), boss.skin, Enum.Material.SmoothPlastic)
 	local headMesh = Instance.new("SpecialMesh")
 	headMesh.MeshType = Enum.MeshType.Head
 	headMesh.Scale = Vector3.new(1.25, 1.25, 1.25)
 	headMesh.Parent = head
 	weldParts(torso, head, CFrame.new(0, 1.62 * s, 0))
 
-	-- Eyes on front face (-Z is forward!)
+	-- Eyes (-Z is forward)
 	local eyeColor = (boss.id >= 4) and boss.accent or Color3.fromRGB(15, 23, 42)
 	local eyeMat = (boss.id >= 4) and Enum.Material.Neon or Enum.Material.SmoothPlastic
-	for _, ex in ipairs({ -0.26 * s, 0.26 * s }) do
+	for _, ex in ipairs({ -0.25 * s, 0.25 * s }) do
 		local eye = makeRigPart(model, "Eye", Vector3.new(0.2 * s, 0.22 * s, 0.14 * s), eyeColor, eyeMat)
-		weldParts(head, eye, CFrame.new(ex, 0.12 * s, -0.62 * s))
+		weldParts(head, eye, CFrame.new(ex, 0.12 * s, -0.6 * s))
 	end
 
-	-- Articulated Arms + Gloves
-	local leftArm = makeRigPart(model, "LeftArm", Vector3.new(0.8 * s, 1.9 * s, 0.8 * s), boss.color)
-	local rightArm = makeRigPart(model, "RightArm", Vector3.new(0.8 * s, 1.9 * s, 0.8 * s), boss.color)
+	-- Articulated Arms
+	local armW = isBulky and (0.98 * s) or (0.76 * s)
+	local armOffX = torsoWidth * 0.5 + armW * 0.5 + 0.06 * s
+	local leftArm = makeRigPart(model, "LeftArm", Vector3.new(armW, 1.92 * s, armW), boss.color)
+	local rightArm = makeRigPart(model, "RightArm", Vector3.new(armW, 1.92 * s, armW), boss.color)
 
-	local leftHand = makeRigPart(model, "LeftHand", Vector3.new(0.84 * s, 0.42 * s, 0.84 * s), boss.skin)
+	local leftHand = makeRigPart(model, "LeftHand", Vector3.new(armW * 1.05, 0.42 * s, armW * 1.05), boss.skin)
 	weldParts(leftArm, leftHand, CFrame.new(0, -0.82 * s, 0))
-	local rightHand = makeRigPart(model, "RightHand", Vector3.new(0.84 * s, 0.42 * s, 0.84 * s), boss.skin)
+	local rightHand = makeRigPart(model, "RightHand", Vector3.new(armW * 1.05, 0.42 * s, armW * 1.05), boss.skin)
 	weldParts(rightArm, rightHand, CFrame.new(0, -0.82 * s, 0))
 
-	local baseLSC0 = CFrame.new(-1.42 * s, 0.72 * s, 0)
+	local baseLSC0 = CFrame.new(-armOffX, 0.72 * s, 0)
 	local leftShoulder = Instance.new("Motor6D")
 	leftShoulder.Name = "LeftShoulder"
 	leftShoulder.Part0 = torso
@@ -745,7 +783,7 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 	leftShoulder.C1 = CFrame.new(0, 0.72 * s, 0)
 	leftShoulder.Parent = torso
 
-	local baseRSC0 = CFrame.new(1.42 * s, 0.72 * s, 0)
+	local baseRSC0 = CFrame.new(armOffX, 0.72 * s, 0)
 	local rightShoulder = Instance.new("Motor6D")
 	rightShoulder.Name = "RightShoulder"
 	rightShoulder.Part0 = torso
@@ -754,17 +792,18 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 	rightShoulder.C1 = CFrame.new(0, 0.72 * s, 0)
 	rightShoulder.Parent = torso
 
-	-- Articulated Legs + Running Boots
-	local pantsColor = Color3.fromRGB(30, 41, 59)
-	local leftLeg = makeRigPart(model, "LeftLeg", Vector3.new(0.88 * s, 2.0 * s, 0.88 * s), pantsColor)
-	local rightLeg = makeRigPart(model, "RightLeg", Vector3.new(0.88 * s, 2.0 * s, 0.88 * s), pantsColor)
+	-- Articulated Legs & Boots
+	local pantsColor = (style == "pharaoh") and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(30, 41, 59)
+	local legW = isBulky and (0.98 * s) or (0.84 * s)
+	local leftLeg = makeRigPart(model, "LeftLeg", Vector3.new(legW, 2.0 * s, legW), pantsColor)
+	local rightLeg = makeRigPart(model, "RightLeg", Vector3.new(legW, 2.0 * s, legW), pantsColor)
 
-	local leftShoe = makeRigPart(model, "LeftShoe", Vector3.new(0.94 * s, 0.46 * s, 1.2 * s), boss.accent)
+	local leftShoe = makeRigPart(model, "LeftShoe", Vector3.new(legW * 1.08, 0.46 * s, 1.24 * s), boss.accent)
 	weldParts(leftLeg, leftShoe, CFrame.new(0, -0.82 * s, -0.14 * s))
-	local rightShoe = makeRigPart(model, "RightShoe", Vector3.new(0.94 * s, 0.46 * s, 1.2 * s), boss.accent)
+	local rightShoe = makeRigPart(model, "RightShoe", Vector3.new(legW * 1.08, 0.46 * s, 1.24 * s), boss.accent)
 	weldParts(rightLeg, rightShoe, CFrame.new(0, -0.82 * s, -0.14 * s))
 
-	local baseLHC0 = CFrame.new(-0.5 * s, -1.0 * s, 0)
+	local baseLHC0 = CFrame.new(-0.52 * s, -1.0 * s, 0)
 	local leftHip = Instance.new("Motor6D")
 	leftHip.Name = "LeftHip"
 	leftHip.Part0 = torso
@@ -773,7 +812,7 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 	leftHip.C1 = CFrame.new(0, 0.95 * s, 0)
 	leftHip.Parent = torso
 
-	local baseRHC0 = CFrame.new(0.5 * s, -1.0 * s, 0)
+	local baseRHC0 = CFrame.new(0.52 * s, -1.0 * s, 0)
 	local rightHip = Instance.new("Motor6D")
 	rightHip.Name = "RightHip"
 	rightHip.Part0 = torso
@@ -782,66 +821,143 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 	rightHip.C1 = CFrame.new(0, 0.95 * s, 0)
 	rightHip.Parent = torso
 
-	-- Boss-Specific Character Gear & Silhouette
-	local style = boss.style
-	if style == "headband" then
-		local band = makeRigPart(model, "Headband", Vector3.new(1.38 * s, 0.25 * s, 1.38 * s), Color3.fromRGB(239, 68, 68))
-		weldParts(head, band, CFrame.new(0, 0.36 * s, 0))
-	elseif style == "visor" then
-		local visor = makeRigPart(model, "Visor", Vector3.new(1.38 * s, 0.32 * s, 0.55 * s), boss.accent, Enum.Material.Neon)
-		weldParts(head, visor, CFrame.new(0, 0.14 * s, -0.52 * s))
-	elseif style == "helmet" then
-		local dome = makeRigPart(model, "Helmet", Vector3.new(1.48 * s, 0.8 * s, 1.55 * s), boss.color, Enum.Material.Metal)
-		weldParts(head, dome, CFrame.new(0, 0.35 * s, 0.05 * s))
-		local visor = makeRigPart(model, "AeroVisor", Vector3.new(1.42 * s, 0.35 * s, 0.5 * s), boss.accent, Enum.Material.Neon)
-		weldParts(head, visor, CFrame.new(0, 0.12 * s, -0.56 * s))
-	elseif style == "pauldrons" then
-		local helmet = makeRigPart(model, "BikerHelm", Vector3.new(1.46 * s, 1.32 * s, 1.48 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
-		weldParts(head, helmet, CFrame.new(0, 0.08 * s, 0.04 * s))
-		local visor = makeRigPart(model, "NeonVisor", Vector3.new(1.34 * s, 0.32 * s, 0.25 * s), boss.accent, Enum.Material.Neon)
-		weldParts(head, visor, CFrame.new(0, 0.12 * s, -0.68 * s))
-		for _, sx in ipairs({ -1.55 * s, 1.55 * s }) do
-			local pad = makeRigPart(model, "Pauldron", Vector3.new(1.15 * s, 0.65 * s, 1.15 * s), boss.accent, Enum.Material.Neon)
-			weldParts(torso, pad, CFrame.new(sx, 0.95 * s, 0))
+	-- === CREATIVE UNIQUE SILHOUETTE PER BOSS ===
+	if style == "jogger" then
+		-- Boss 1: Baseball cap with front brim, headphones around neck, sporty chest stripe
+		local capCrown = makeRigPart(model, "CapCrown", Vector3.new(1.36 * s, 0.56 * s, 1.38 * s), boss.accent)
+		weldParts(head, capCrown, CFrame.new(0, 0.52 * s, 0.02 * s))
+		local capBrim = makeRigPart(model, "CapBrim", Vector3.new(1.26 * s, 0.14 * s, 0.85 * s), boss.accent)
+		weldParts(head, capBrim, CFrame.new(0, 0.34 * s, -0.82 * s) * CFrame.Angles(math.rad(-8), 0, 0))
+		for _, hx in ipairs({ -0.68 * s, 0.68 * s }) do
+			local earcup = makeRigPart(model, "Headphone", Vector3.new(0.32 * s, 0.5 * s, 0.48 * s), Color3.fromRGB(15, 23, 42))
+			weldParts(torso, earcup, CFrame.new(hx, 0.92 * s, -0.25 * s))
 		end
-	elseif style == "crown_cape" then
-		local crownBase = makeRigPart(model, "CrownBase", Vector3.new(1.4 * s, 0.32 * s, 1.4 * s), boss.accent, Enum.Material.Neon)
-		weldParts(head, crownBase, CFrame.new(0, 0.72 * s, 0))
-		for _, cx in ipairs({ -0.45 * s, 0, 0.45 * s }) do
-			local spike = makeRigPart(model, "CrownSpike", Vector3.new(0.24 * s, 0.46 * s, 0.24 * s), boss.accent, Enum.Material.Neon)
-			weldParts(head, spike, CFrame.new(cx, 1.02 * s, -0.5 * s))
+		local stripe = makeRigPart(model, "TrackStripe", Vector3.new(1.98 * s, 0.32 * s, 1.06 * s), Color3.fromRGB(248, 250, 252))
+		weldParts(torso, stripe, CFrame.new(0, 0.3 * s, 0))
+
+	elseif style == "ranger" then
+		-- Boss 2: Pointed woodland hood, leaf mantle cloak, wooden bow & arrow quiver on back
+		local hoodBack = makeRigPart(model, "Hood", Vector3.new(1.52 * s, 1.42 * s, 1.32 * s), Color3.fromRGB(21, 128, 61), Enum.Material.Fabric)
+		weldParts(head, hoodBack, CFrame.new(0, 0.14 * s, 0.24 * s))
+		local hoodTip = makeRigPart(model, "HoodTip", Vector3.new(0.95 * s, 0.65 * s, 1.2 * s), Color3.fromRGB(21, 128, 61), Enum.Material.Fabric)
+		weldParts(head, hoodTip, CFrame.new(0, 0.72 * s, 0.78 * s) * CFrame.Angles(math.rad(-28), 0, 0))
+		local mantle = makeRigPart(model, "LeafMantle", Vector3.new(2.7 * s, 0.55 * s, 1.45 * s), Color3.fromRGB(22, 163, 74), Enum.Material.Fabric)
+		weldParts(torso, mantle, CFrame.new(0, 0.85 * s, 0.1 * s))
+		local quiver = makeRigPart(model, "Quiver", Vector3.new(0.55 * s, 1.85 * s, 0.55 * s), Color3.fromRGB(120, 72, 36), Enum.Material.Wood)
+		weldParts(torso, quiver, CFrame.new(0.45 * s, 0.25 * s, 0.76 * s) * CFrame.Angles(0, 0, math.rad(-22)))
+		local bowArc = makeRigPart(model, "WoodBow", Vector3.new(0.24 * s, 3.1 * s, 0.32 * s), Color3.fromRGB(146, 94, 48), Enum.Material.Wood)
+		weldParts(torso, bowArc, CFrame.new(-0.3 * s, 0.2 * s, 0.85 * s) * CFrame.Angles(0, 0, math.rad(28)))
+
+	elseif style == "cyber_cyclist" then
+		-- Boss 3: Elongated teardrop aero helmet, glowing visor, angled aero back spoiler & calf fins
+		local aeroHelm = makeRigPart(model, "AeroHelmet", Vector3.new(1.38 * s, 0.9 * s, 2.4 * s), boss.color, Enum.Material.Metal)
+		weldParts(head, aeroHelm, CFrame.new(0, 0.38 * s, 0.42 * s) * CFrame.Angles(math.rad(-8), 0, 0))
+		local visor = makeRigPart(model, "CyanVisor", Vector3.new(1.36 * s, 0.36 * s, 0.55 * s), boss.accent, Enum.Material.Neon)
+		weldParts(head, visor, CFrame.new(0, 0.14 * s, -0.58 * s))
+		local spoiler = makeRigPart(model, "AeroSpoiler", Vector3.new(0.26 * s, 1.9 * s, 1.35 * s), boss.accent, Enum.Material.Neon)
+		weldParts(torso, spoiler, CFrame.new(0, 0.65 * s, 1.02 * s) * CFrame.Angles(math.rad(-32), 0, 0))
+		for _, leg in ipairs({ leftLeg, rightLeg }) do
+			local fin = makeRigPart(model, "AnkleFin", Vector3.new(0.18 * s, 0.95 * s, 0.85 * s), boss.accent, Enum.Material.Neon)
+			weldParts(leg, fin, CFrame.new(0, -0.4 * s, 0.65 * s) * CFrame.Angles(math.rad(-25), 0, 0))
 		end
-		local cape = makeRigPart(model, "RoyalCape", Vector3.new(2.2 * s, 3.0 * s, 0.18 * s), Color3.fromRGB(185, 28, 28), Enum.Material.Fabric)
-		weldParts(torso, cape, CFrame.new(0, -0.45 * s, 0.78 * s) * CFrame.Angles(math.rad(14), 0, 0))
-	elseif style == "jetpack" then
-		local helm = makeRigPart(model, "CyberHelm", Vector3.new(1.46 * s, 1.32 * s, 1.46 * s), Color3.fromRGB(24, 24, 27), Enum.Material.Metal)
-		weldParts(head, helm, CFrame.new(0, 0.08 * s, 0.04 * s))
-		for _, hx in ipairs({ -0.58 * s, 0.58 * s }) do
-			local horn = makeRigPart(model, "Horn", Vector3.new(0.24 * s, 0.85 * s, 0.24 * s), boss.accent, Enum.Material.Neon)
-			weldParts(head, horn, CFrame.new(hx, 0.85 * s, -0.1 * s) * CFrame.Angles(math.rad(-20), 0, hx < 0 and math.rad(18) or math.rad(-18)))
-		end
-		for _, tx in ipairs({ -0.52 * s, 0.52 * s }) do
-			local pod = makeRigPart(model, "Thruster", Vector3.new(0.65 * s, 1.65 * s, 0.65 * s), Color3.fromRGB(51, 65, 85), Enum.Material.Metal)
-			weldParts(torso, pod, CFrame.new(tx, 0.15 * s, 0.85 * s))
-			local flame = makeRigPart(model, "Flame", Vector3.new(0.45 * s, 0.7 * s, 0.45 * s), boss.accent, Enum.Material.Neon)
-			weldParts(pod, flame, CFrame.new(0, -1.05 * s, 0))
-		end
-	elseif style == "wings_halo" then
-		local halo = makeRigPart(model, "Halo", Vector3.new(1.8 * s, 0.18 * s, 1.8 * s), boss.accent, Enum.Material.Neon)
-		weldParts(head, halo, CFrame.new(0, 1.15 * s, 0))
+
+	elseif style == "shadow_knight" then
+		-- Boss 4: Greathelm with tall curved horns, asymmetrical spiked pauldrons, giant neon violet greatsword on back
+		local helm = makeRigPart(model, "GreatHelm", Vector3.new(1.52 * s, 1.46 * s, 1.52 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+		weldParts(head, helm, CFrame.new(0, 0.08 * s, 0))
+		local slit = makeRigPart(model, "VisorSlit", Vector3.new(1.2 * s, 0.24 * s, 0.2 * s), boss.accent, Enum.Material.Neon)
+		weldParts(head, slit, CFrame.new(0, 0.14 * s, -0.74 * s))
 		for _, side in ipairs({ -1, 1 }) do
-			local wing = makeRigPart(model, "EnergyWing", Vector3.new(2.8 * s, 1.5 * s, 0.18 * s), boss.accent, Enum.Material.Neon)
-			wing.Transparency = 0.2
-			weldParts(
-				torso,
-				wing,
-				CFrame.new(side * 1.9 * s, 0.55 * s, 0.72 * s) * CFrame.Angles(0, side * math.rad(-25), side * math.rad(16))
-			)
+			local horn = makeRigPart(model, "KnightHorn", Vector3.new(0.28 * s, 1.35 * s, 0.28 * s), boss.accent, Enum.Material.Neon)
+			weldParts(head, horn, CFrame.new(side * 0.72 * s, 0.96 * s, -0.1 * s) * CFrame.Angles(math.rad(-18), 0, side * math.rad(-26)))
+			local pauldron = makeRigPart(model, "SpikedPauldron", Vector3.new(1.35 * s, 0.82 * s, 1.35 * s), Color3.fromRGB(30, 27, 46), Enum.Material.Metal)
+			weldParts(torso, pauldron, CFrame.new(side * 1.75 * s, 0.98 * s, 0) * CFrame.Angles(0, 0, side * math.rad(-14)))
+			local spike = makeRigPart(model, "PauldronSpike", Vector3.new(0.32 * s, 0.95 * s, 0.32 * s), boss.accent, Enum.Material.Neon)
+			weldParts(pauldron, spike, CFrame.new(side * 0.3 * s, 0.72 * s, 0) * CFrame.Angles(0, 0, side * math.rad(-20)))
+		end
+		-- Giant diagonal greatsword across back
+		local blade = makeRigPart(model, "ShadowBlade", Vector3.new(0.58 * s, 4.6 * s, 0.2 * s), boss.accent, Enum.Material.Neon)
+		weldParts(torso, blade, CFrame.new(0, 0.4 * s, 0.88 * s) * CFrame.Angles(0, 0, math.rad(34)))
+		local guard = makeRigPart(model, "SwordGuard", Vector3.new(1.7 * s, 0.32 * s, 0.34 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+		weldParts(blade, guard, CFrame.new(0, 1.55 * s, 0))
+
+	elseif style == "pharaoh" then
+		-- Boss 5: Wide golden Nemes headdress + cobra crest, wide jeweled collar, glowing sun staff in hand, royal cape
+		local nemesTop = makeRigPart(model, "NemesTop", Vector3.new(2.45 * s, 1.05 * s, 1.5 * s), boss.color, Enum.Material.Metal)
+		weldParts(head, nemesTop, CFrame.new(0, 0.38 * s, 0.14 * s))
+		for _, side in ipairs({ -1, 1 }) do
+			local flap = makeRigPart(model, "NemesFlap", Vector3.new(0.68 * s, 1.65 * s, 0.55 * s), boss.accent, Enum.Material.Neon)
+			weldParts(head, flap, CFrame.new(side * 1.02 * s, -0.35 * s, -0.15 * s) * CFrame.Angles(0, 0, side * math.rad(-10)))
+		end
+		local crest = makeRigPart(model, "CobraCrest", Vector3.new(0.32 * s, 0.85 * s, 0.32 * s), boss.accent, Enum.Material.Neon)
+		weldParts(head, crest, CFrame.new(0, 0.96 * s, -0.68 * s))
+		local collar = makeRigPart(model, "GoldCollar", Vector3.new(2.55 * s, 0.46 * s, 1.38 * s), boss.accent, Enum.Material.Neon)
+		weldParts(torso, collar, CFrame.new(0, 0.88 * s, 0))
+		local cape = makeRigPart(model, "RoyalCape", Vector3.new(2.4 * s, 3.2 * s, 0.16 * s), Color3.fromRGB(185, 28, 28), Enum.Material.Fabric)
+		weldParts(torso, cape, CFrame.new(0, -0.45 * s, 0.78 * s) * CFrame.Angles(math.rad(14), 0, 0))
+		-- Sun Staff held in right hand
+		local staff = makeRigPart(model, "SunStaff", Vector3.new(0.24 * s, 5.2 * s, 0.24 * s), boss.color, Enum.Material.Metal)
+		weldParts(rightHand, staff, CFrame.new(0, 0.4 * s, -0.45 * s) * CFrame.Angles(math.rad(15), 0, 0))
+		local sunOrb = makeRigPart(model, "SunOrb", Vector3.new(0.95 * s, 0.95 * s, 0.95 * s), boss.accent, Enum.Material.Neon, Enum.PartType.Ball)
+		weldParts(staff, sunOrb, CFrame.new(0, 2.75 * s, 0))
+
+	elseif style == "inferno_demon" then
+		-- Boss 6: Hulking horned volcanic silhouette, glowing magma core, huge clawed gauntlets, twin flame thrusters
+		local core = makeRigPart(model, "MagmaCore", Vector3.new(1.35 * s, 1.15 * s, 1.38 * s), boss.accent, Enum.Material.Neon)
+		weldParts(torso, core, CFrame.new(0, 0.15 * s, 0))
+		for _, side in ipairs({ -1, 1 }) do
+			local horn1 = makeRigPart(model, "DemonHorn", Vector3.new(0.36 * s, 1.55 * s, 0.36 * s), Color3.fromRGB(24, 24, 27), Enum.Material.Metal)
+			weldParts(head, horn1, CFrame.new(side * 0.82 * s, 0.72 * s, 0) * CFrame.Angles(math.rad(12), 0, side * math.rad(-42)))
+			local hornTip = makeRigPart(model, "HornTip", Vector3.new(0.28 * s, 1.1 * s, 0.28 * s), boss.accent, Enum.Material.Neon)
+			weldParts(horn1, hornTip, CFrame.new(side * 0.18 * s, 0.95 * s, -0.22 * s) * CFrame.Angles(math.rad(-35), 0, side * math.rad(28)))
+			-- Twin volcanic back thrusters
+			local pod = makeRigPart(model, "JetPod", Vector3.new(0.82 * s, 2.0 * s, 0.82 * s), Color3.fromRGB(39, 39, 42), Enum.Material.Metal)
+			weldParts(torso, pod, CFrame.new(side * 0.75 * s, 0.3 * s, 1.05 * s) * CFrame.Angles(math.rad(-14), 0, side * math.rad(-8)))
+			local flame = makeRigPart(model, "JetFlame", Vector3.new(0.58 * s, 1.25 * s, 0.58 * s), boss.accent, Enum.Material.Neon)
+			weldParts(pod, flame, CFrame.new(0, -1.45 * s, 0))
+		end
+		-- Oversized clawed gauntlets
+		for _, hand in ipairs({ leftHand, rightHand }) do
+			local gauntlet = makeRigPart(model, "Gauntlet", Vector3.new(1.35 * s, 0.95 * s, 1.35 * s), Color3.fromRGB(39, 39, 42), Enum.Material.Metal)
+			weldParts(hand, gauntlet, CFrame.new(0, -0.1 * s, 0))
+			local claw = makeRigPart(model, "ClawGlow", Vector3.new(1.1 * s, 0.45 * s, 0.45 * s), boss.accent, Enum.Material.Neon)
+			weldParts(gauntlet, claw, CFrame.new(0, -0.62 * s, -0.35 * s))
+		end
+
+	elseif style == "celestial" then
+		-- Boss 7: Hovering Cosmic Titan with spiked crown, tilted floating halo ring, and 6 sweeping energy wings!
+		local starCore = makeRigPart(model, "StarCore", Vector3.new(1.1 * s, 1.1 * s, 1.1 * s), boss.accent, Enum.Material.Neon, Enum.PartType.Ball)
+		weldParts(torso, starCore, CFrame.new(0, 0.2 * s, -0.25 * s))
+		-- Spiked celestial crown
+		for _, angleDeg in ipairs({ -40, 0, 40 }) do
+			local spike = makeRigPart(model, "CrownRay", Vector3.new(0.24 * s, 1.15 * s, 0.24 * s), Color3.fromRGB(250, 204, 21), Enum.Material.Neon)
+			weldParts(head, spike, CFrame.new(math.sin(math.rad(angleDeg)) * 0.65 * s, 0.95 * s, -0.1 * s) * CFrame.Angles(0, 0, math.rad(-angleDeg * 0.6)))
+		end
+		-- Tilted floating halo behind head
+		local halo = makeRigPart(model, "CosmicHalo", Vector3.new(3.2 * s, 0.24 * s, 3.2 * s), Color3.fromRGB(250, 204, 21), Enum.Material.Neon)
+		weldParts(head, halo, CFrame.new(0, 0.9 * s, 0.75 * s) * CFrame.Angles(math.rad(68), 0, 0))
+		-- Six sweeping tiered energy wings (3 pairs!)
+		local wingSpecs = {
+			{ y = 1.15, w = 4.2, h = 0.85, pitch = 24, yaw = -24, col = Color3.fromRGB(56, 189, 248) },
+			{ y = 0.35, w = 3.5, h = 0.72, pitch = 4,  yaw = -28, col = Color3.fromRGB(168, 85, 247) },
+			{ y = -0.45, w = 2.6, h = 0.62, pitch = -18, yaw = -32, col = Color3.fromRGB(250, 204, 21) },
+		}
+		for _, ws in ipairs(wingSpecs) do
+			for _, side in ipairs({ -1, 1 }) do
+				local wing = makeRigPart(model, "CelestialWing", Vector3.new(ws.w * s, ws.h * s, 0.16 * s), ws.col, Enum.Material.Neon)
+				wing.Transparency = 0.18
+				weldParts(
+					torso,
+					wing,
+					CFrame.new(side * (ws.w * 0.55 + 0.7) * s, ws.y * s, 0.85 * s)
+						* CFrame.Angles(0, side * math.rad(ws.yaw), side * math.rad(ws.pitch))
+				)
+			end
 		end
 	end
 
-	-- Add a glowing trail to Boss 3+ while racing
-	if boss.id >= 3 then
+	-- Optional glowing race trail (used when racing on the track)
+	if addTrail and boss.id >= 3 then
 		local tAtt0 = Instance.new("Attachment")
 		tAtt0.Position = Vector3.new(0, 0.8 * s, 0.55 * s)
 		tAtt0.Parent = torso
@@ -861,9 +977,9 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 		makeSign(
 			head,
 			boss.name .. ": " .. boss.title .. "\n" .. boss.difficulty .. " · " .. tostring(boss.speed) .. " SPD",
-			2.4 * s,
-			210,
-			64
+			2.7 * s,
+			225,
+			66
 		)
 	end
 
@@ -880,7 +996,8 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 		baseRSC0 = baseRSC0,
 		baseLHC0 = baseLHC0,
 		baseRHC0 = baseRHC0,
-		groundOffset = 3.05 * s,
+		groundOffset = (isHovering and 4.1 or 3.05) * s,
+		isHovering = isHovering,
 	}
 end
 
@@ -892,6 +1009,130 @@ local function animateBossStride(rig: BossRig, phase: number)
 	rig.leftShoulder.C0 = rig.baseLSC0 * CFrame.Angles(-armSwing, 0, 0)
 	rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(armSwing, 0, 0)
 	rig.rootJoint.C0 = rig.baseRootC0 * CFrame.Angles(math.rad(-10), 0, 0)
+end
+
+-- Build a friendly Human Shopkeeper NPC for the "Grow a Garden" Seed-Shop-style Trail Shop
+local function buildHumanTrader(spawnCFrame: CFrame, parent: Instance): BossRig
+	local model = Instance.new("Model")
+	model.Name = "TrailTraderNPC"
+	model.Parent = parent
+
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Size = Vector3.new(2, 2, 1)
+	hrp.Transparency = 1
+	hrp.Anchored = true
+	hrp.CanCollide = false
+	hrp.CFrame = spawnCFrame
+	hrp.Parent = model
+	model.PrimaryPart = hrp
+
+	local shirtColor = Color3.fromRGB(254, 243, 199) -- warm cream shirt
+	local apronColor = Color3.fromRGB(22, 163, 74)   -- Grow-a-Garden style green shopkeeper apron!
+	local skinColor = Color3.fromRGB(241, 194, 155)
+	local pantsColor = Color3.fromRGB(92, 64, 51)
+	local hatColor = Color3.fromRGB(217, 169, 86)    -- straw sun hat
+
+	local torso = makeRigPart(model, "Torso", Vector3.new(1.95, 2.0, 1.0), shirtColor)
+	torso.CFrame = hrp.CFrame
+	local baseRootC0 = CFrame.new(0, 0, 0)
+	local rootJoint = Instance.new("Motor6D")
+	rootJoint.Name = "RootJoint"
+	rootJoint.Part0 = hrp
+	rootJoint.Part1 = torso
+	rootJoint.C0 = baseRootC0
+	rootJoint.Parent = hrp
+
+	-- Green Trader Apron + Front Pocket
+	local apronFront = makeRigPart(model, "Apron", Vector3.new(1.65, 1.85, 0.16), apronColor, Enum.Material.Fabric)
+	weldParts(torso, apronFront, CFrame.new(0, -0.15, -0.52))
+	local pocket = makeRigPart(model, "ApronPocket", Vector3.new(0.95, 0.55, 0.12), Color3.fromRGB(21, 128, 61), Enum.Material.Fabric)
+	weldParts(apronFront, pocket, CFrame.new(0, -0.32, -0.08))
+	local apronStrap = makeRigPart(model, "ApronStrap", Vector3.new(1.2, 0.22, 1.06), apronColor, Enum.Material.Fabric)
+	weldParts(torso, apronStrap, CFrame.new(0, 0.82, 0))
+
+	-- Head with friendly eyes, rosy cheeks, smile & straw trader hat
+	local head = makeRigPart(model, "Head", Vector3.new(1.25, 1.25, 1.25), skinColor)
+	local headMesh = Instance.new("SpecialMesh")
+	headMesh.MeshType = Enum.MeshType.Head
+	headMesh.Scale = Vector3.new(1.25, 1.25, 1.25)
+	headMesh.Parent = head
+	weldParts(torso, head, CFrame.new(0, 1.62, 0))
+
+	for _, ex in ipairs({ -0.24, 0.24 }) do
+		local eye = makeRigPart(model, "Eye", Vector3.new(0.16, 0.2, 0.1), Color3.fromRGB(15, 23, 42))
+		weldParts(head, eye, CFrame.new(ex, 0.12, -0.62))
+		local blush = makeRigPart(model, "Blush", Vector3.new(0.18, 0.1, 0.08), Color3.fromRGB(244, 114, 182))
+		weldParts(head, blush, CFrame.new(ex * 1.45, -0.06, -0.6))
+	end
+	local smile = makeRigPart(model, "Smile", Vector3.new(0.42, 0.09, 0.08), Color3.fromRGB(127, 29, 29))
+	weldParts(head, smile, CFrame.new(0, -0.22, -0.62))
+
+	-- Wide-brimmed Straw Trader Hat with green ribbon
+	local hatBrim = makeRigPart(model, "HatBrim", Vector3.new(2.55, 0.16, 2.55), hatColor, Enum.Material.Fabric)
+	weldParts(head, hatBrim, CFrame.new(0, 0.56, 0))
+	local hatCrown = makeRigPart(model, "HatCrown", Vector3.new(1.42, 0.72, 1.42), hatColor, Enum.Material.Fabric)
+	weldParts(head, hatCrown, CFrame.new(0, 0.94, 0))
+	local hatBand = makeRigPart(model, "HatBand", Vector3.new(1.46, 0.2, 1.46), apronColor, Enum.Material.Fabric)
+	weldParts(head, hatBand, CFrame.new(0, 0.7, 0))
+
+	-- Arms & Legs
+	local leftArm = makeRigPart(model, "LeftArm", Vector3.new(0.75, 1.85, 0.75), shirtColor)
+	local rightArm = makeRigPart(model, "RightArm", Vector3.new(0.75, 1.85, 0.75), shirtColor)
+	weldParts(leftArm, makeRigPart(model, "LeftHand", Vector3.new(0.78, 0.4, 0.78), skinColor), CFrame.new(0, -0.78, 0))
+	weldParts(rightArm, makeRigPart(model, "RightHand", Vector3.new(0.78, 0.4, 0.78), skinColor), CFrame.new(0, -0.78, 0))
+
+	local baseLSC0 = CFrame.new(-1.38, 0.7, 0)
+	local leftShoulder = Instance.new("Motor6D")
+	leftShoulder.Part0 = torso
+	leftShoulder.Part1 = leftArm
+	leftShoulder.C0 = baseLSC0
+	leftShoulder.C1 = CFrame.new(0, 0.7, 0)
+	leftShoulder.Parent = torso
+
+	local baseRSC0 = CFrame.new(1.38, 0.7, 0)
+	local rightShoulder = Instance.new("Motor6D")
+	rightShoulder.Part0 = torso
+	rightShoulder.Part1 = rightArm
+	rightShoulder.C0 = baseRSC0
+	rightShoulder.C1 = CFrame.new(0, 0.7, 0)
+	rightShoulder.Parent = torso
+
+	local leftLeg = makeRigPart(model, "LeftLeg", Vector3.new(0.84, 2.0, 0.84), pantsColor)
+	local rightLeg = makeRigPart(model, "RightLeg", Vector3.new(0.84, 2.0, 0.84), pantsColor)
+	local baseLHC0 = CFrame.new(-0.5, -1.0, 0)
+	local leftHip = Instance.new("Motor6D")
+	leftHip.Part0 = torso
+	leftHip.Part1 = leftLeg
+	leftHip.C0 = baseLHC0
+	leftHip.C1 = CFrame.new(0, 0.95, 0)
+	leftHip.Parent = torso
+	local baseRHC0 = CFrame.new(0.5, -1.0, 0)
+	local rightHip = Instance.new("Motor6D")
+	rightHip.Part0 = torso
+	rightHip.Part1 = rightLeg
+	rightHip.C0 = baseRHC0
+	rightHip.C1 = CFrame.new(0, 0.95, 0)
+	rightHip.Parent = torso
+
+	makeSign(head, "Trader Sam\nTrail Shop", 2.4, 170, 56, Color3.fromRGB(254, 240, 138))
+
+	return {
+		model = model,
+		hrp = hrp,
+		rootJoint = rootJoint,
+		leftShoulder = leftShoulder,
+		rightShoulder = rightShoulder,
+		leftHip = leftHip,
+		rightHip = rightHip,
+		baseRootC0 = baseRootC0,
+		baseLSC0 = baseLSC0,
+		baseRSC0 = baseRSC0,
+		baseLHC0 = baseLHC0,
+		baseRHC0 = baseRHC0,
+		groundOffset = 3.05,
+		isHovering = false,
+	}
 end
 
 -- Attach or update Roblox 3D Trail on the player's HumanoidRootPart
@@ -1030,34 +1271,98 @@ local function syncPlayer(player: Player)
 	StateSyncRE:FireClient(player, state)
 end
 
--- Helper to wire ClickDetector + ProximityPrompt on any part
-local function addWorldTrigger(part: BasePart, actionText: string, objectText: string, onTrigger: (Player) -> ())
-	local cd = Instance.new("ClickDetector")
-	cd.MaxActivationDistance = 48
-	cd.Parent = part
-	cd.MouseClick:Connect(onTrigger)
+-- Build all 7 Bosses lined up in a row on the left side of the Hub so you can walk up to whichever one you want to race!
+local function buildBossLineup(world: Folder)
+	local lineupFolder = Instance.new("Folder")
+	lineupFolder.Name = "BossLineup"
+	lineupFolder.Parent = world
 
-	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText = actionText
-	pp.ObjectText = objectText
-	pp.MaxActivationDistance = 16
-	pp.HoldDuration = 0
-	pp.Parent = part
-	pp.Triggered:Connect(onTrigger)
+	local startZ = 30
+	local spacingZ = -12
+	local rowX = -44
+
+	for i, boss in ipairs(GameConfig.BOSSES) do
+		local zPos = startZ + (i - 1) * spacingZ
+		local pedCenter = Vector3.new(rowX, 0, zPos)
+		-- Face inward (+X) toward the central hub promenade!
+		local pedCF = CFrame.lookAt(pedCenter, Vector3.new(0, 0, zPos))
+
+		-- Tiered Arena Challenge Pedestal
+		local base = Instance.new("Part")
+		base.Name = "BossPedestal_" .. tostring(boss.id)
+		base.Size = Vector3.new(9.5, 1.4, 9.5)
+		base.CFrame = pedCF * CFrame.new(0, 0.7, 0)
+		base.Anchored = true
+		base.Color = Color3.fromRGB(30, 41, 59)
+		base.Material = Enum.Material.Metal
+		base.Parent = lineupFolder
+
+		local topRing = Instance.new("Part")
+		topRing.Name = "BossRing_" .. tostring(boss.id)
+		topRing.Size = Vector3.new(9.9, 0.25, 9.9)
+		topRing.CFrame = pedCF * CFrame.new(0, 1.48, 0)
+		topRing.Anchored = true
+		topRing.Color = boss.accent
+		topRing.Material = Enum.Material.Neon
+		topRing.Parent = lineupFolder
+
+		-- Glowing challenge pad in front of the pedestal
+		local pad = Instance.new("Part")
+		pad.Name = "ChallengePad_" .. tostring(boss.id)
+		pad.Size = Vector3.new(5.5, 0.14, 3.0)
+		pad.CFrame = pedCF * CFrame.new(0, 0.08, -6.5)
+		pad.Anchored = true
+		pad.CanCollide = false
+		pad.Color = boss.color
+		pad.Material = Enum.Material.Neon
+		pad.Transparency = 0.25
+		pad.Parent = lineupFolder
+
+		-- Spawn the Boss's unique 3D character right on its pedestal facing the player
+		local groundY = 1.55 + (boss.style == "celestial" and 4.1 or 3.05) * (boss.scale or 1)
+		local bossCF = pedCF * CFrame.new(0, groundY, 0)
+		local rig = buildBossCharacter(boss, bossCF, lineupFolder, true, false)
+
+		table.insert(idleActors, {
+			rig = rig,
+			baseCF = bossCF,
+			mode = (boss.style == "celestial") and "boss_hover" or "boss_idle",
+			phaseOffset = i * 0.9,
+		})
+
+		-- Invisible trigger volume over the Boss + Pedestal so clicking or pressing E selects this exact boss!
+		local trigger = Instance.new("Part")
+		trigger.Name = "BossTrigger_" .. tostring(boss.id)
+		trigger.Size = Vector3.new(9.5, 10.5, 9.5)
+		trigger.CFrame = pedCF * CFrame.new(0, 5.5, 0)
+		trigger.Anchored = true
+		trigger.CanCollide = false
+		trigger.Transparency = 1
+		trigger.Parent = lineupFolder
+
+		local bossId = boss.id
+		addWorldTrigger(
+			trigger,
+			"Inspect & Race",
+			boss.name .. ": " .. boss.title .. " (" .. boss.difficulty .. ")",
+			function(player)
+				SelectBossPromptRE:FireClient(player, bossId)
+			end
+		)
+	end
 end
 
--- Build a "gamy" 3D Boss Race Arena Portal (stepped podium, glowing arch, energy barrier,
--- trophy pillars, runway chevrons, and a realistic 3D Champion Boss showcase rig!)
-local function buildBossRacePortal(world: Folder)
-	local portalFolder = Instance.new("Folder")
-	portalFolder.Name = "BossRacePortal"
-	portalFolder.Parent = world
+-- Build a cozy "Grow a Garden" Seed-Shop-style Wooden Market Stall with a Human Trader NPC for the Trail Shop!
+local function buildTrailTraderShop(world: Folder)
+	local shopFolder = Instance.new("Folder")
+	shopFolder.Name = "TrailTraderShop"
+	shopFolder.Parent = world
 
-	local center = Vector3.new(-44, 0, 14)
-	-- Face inward toward spawn
-	local baseCF = CFrame.lookAt(center, Vector3.new(0, 0, 22))
+	local center = Vector3.new(22, 0, 42)
+	-- Angle gently toward Spawn (0, 0, 42) so the Trader greets you right away!
+	local baseCF = CFrame.lookAt(center, Vector3.new(0, 0, 38))
 
-	local function addPart(name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, transparency: number?, canCollide: boolean?): Part
+	local function addPart(name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, canCollide: boolean?, transparency: number?): Part
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Size = size
@@ -1067,144 +1372,107 @@ local function buildBossRacePortal(world: Folder)
 		p.Color = color
 		p.Material = material
 		p.Transparency = transparency or 0
-		p.Parent = portalFolder
-		return p
-	end
-
-	-- Stepped Arena Podium (-Z faces Spawn)
-	addPart("PodiumStep1", Vector3.new(18, 1.0, 11), CFrame.new(0, 0.5, 0), Color3.fromRGB(30, 41, 59), Enum.Material.Metal)
-	addPart("PodiumStep2", Vector3.new(15, 1.0, 8.5), CFrame.new(0, 1.5, 0.4), Color3.fromRGB(51, 65, 85), Enum.Material.Metal)
-	addPart("NeonTrim", Vector3.new(15.4, 0.25, 8.9), CFrame.new(0, 2.02, 0.4), Color3.fromRGB(34, 197, 94), Enum.Material.Neon)
-
-	-- Twin Angled Stadium Pillars (at back edge +Z)
-	for _, side in ipairs({ -1, 1 }) do
-		addPart(
-			"ArchPillar",
-			Vector3.new(2.2, 13.5, 2.4),
-			CFrame.new(side * 6.4, 8.2, 1.6) * CFrame.Angles(0, 0, side * math.rad(7)),
-			Color3.fromRGB(15, 23, 42),
-			Enum.Material.Metal
-		)
-		addPart(
-			"PillarNeonStrip",
-			Vector3.new(0.45, 12.2, 2.55),
-			CFrame.new(side * 5.4, 8.2, 1.6) * CFrame.Angles(0, 0, side * math.rad(7)),
-			Color3.fromRGB(34, 197, 94),
-			Enum.Material.Neon
-		)
-		local orb = addPart(
-			"TrophyOrb",
-			Vector3.new(2.0, 2.0, 2.0),
-			CFrame.new(side * 5.6, 15.6, 1.6),
-			Color3.fromRGB(250, 204, 21),
-			Enum.Material.Neon
-		)
-		orb.Shape = Enum.PartType.Ball
-	end
-
-	-- Overhead Stadium Marquee Arch
-	local marquee = addPart(
-		"ArenaMarquee",
-		Vector3.new(15.5, 2.6, 2.8),
-		CFrame.new(0, 14.8, 1.6),
-		Color3.fromRGB(15, 23, 42),
-		Enum.Material.Metal
-	)
-	addPart("MarqueeTrim", Vector3.new(15.9, 0.35, 3.0), CFrame.new(0, 16.15, 1.6), Color3.fromRGB(250, 204, 21), Enum.Material.Neon)
-	makeSign(marquee, "BOSS RACE ARENA\nChoose Your Boss!", 3.2, 240, 74)
-
-	-- Glowing Translucent Race Portal Barrier behind the showcase statue
-	local portalCore = addPart(
-		"PortalEnergy",
-		Vector3.new(10.6, 11.4, 0.7),
-		CFrame.new(0, 7.8, 1.6),
-		Color3.fromRGB(34, 197, 94),
-		Enum.Material.Neon,
-		0.45,
-		false
-	)
-
-	-- Glowing Runway Chevrons on the floor in front (-Z) leading into the portal
-	for step = 1, 3 do
-		addPart(
-			"RunwayChevron",
-			Vector3.new(4.2 - step * 0.4, 0.14, 0.6),
-			CFrame.new(0, 0.12, -6.2 - step * 1.9),
-			Color3.fromRGB(74, 222, 128),
-			Enum.Material.Neon,
-			0.1,
-			false
-		)
-	end
-
-	-- Realistic 3D Showcase Boss Character standing heroically in front of the glowing portal facing Spawn!
-	local showcaseBoss = GameConfig.BOSSES[5] -- Golden Champion showcase statue
-	local statueCF = baseCF * CFrame.new(0, 2.0 + 3.05 * showcaseBoss.scale, -1.2)
-	buildBossCharacter(showcaseBoss, statueCF, portalFolder, false)
-
-	-- Interactive invisible trigger volume covering the whole portal for effortless clicking/E-prompt
-	local trigger = addPart(
-		"PortalTrigger",
-		Vector3.new(14, 13, 8),
-		CFrame.new(0, 7, 0),
-		Color3.new(1, 1, 1),
-		Enum.Material.SmoothPlastic,
-		1,
-		false
-	)
-	local openRace = function(player: Player)
-		OpenTabRE:FireClient(player, "race")
-	end
-	addWorldTrigger(trigger, "Choose Boss Race", "Boss Race Arena", openRace)
-	addWorldTrigger(portalCore, "Choose Boss Race", "Boss Race Arena", openRace)
-end
-
--- Build a styled 3D Trail Effect Shop Kiosk (right side of hub)
-local function buildTrailShopKiosk(world: Folder)
-	local shopFolder = Instance.new("Folder")
-	shopFolder.Name = "TrailShopKiosk"
-	shopFolder.Parent = world
-
-	local center = Vector3.new(44, 0, 14)
-	local baseCF = CFrame.lookAt(center, Vector3.new(0, 0, 22))
-
-	local function addPart(name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, transparency: number?): Part
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size
-		p.CFrame = baseCF * offset
-		p.Anchored = true
-		p.Color = color
-		p.Material = material
-		p.Transparency = transparency or 0
 		p.Parent = shopFolder
 		return p
 	end
 
-	addPart("ShopFloor", Vector3.new(15, 0.8, 9), CFrame.new(0, 0.4, 0), Color3.fromRGB(30, 41, 59), Enum.Material.Metal)
-	local counter = addPart("ShopCounter", Vector3.new(11, 3.2, 3.4), CFrame.new(0, 2.4, -1.2), Color3.fromRGB(51, 65, 85), Enum.Material.SmoothPlastic)
-	addPart("CounterNeon", Vector3.new(11.3, 0.35, 3.6), CFrame.new(0, 4.05, -1.2), Color3.fromRGB(168, 85, 247), Enum.Material.Neon)
+	local woodDark = Color3.fromRGB(101, 67, 33)
+	local woodWarm = Color3.fromRGB(156, 102, 54)
+	local woodLight = Color3.fromRGB(196, 148, 96)
 
-	for _, side in ipairs({ -1, 1 }) do
-		addPart("ShopPost", Vector3.new(1.1, 9.5, 1.1), CFrame.new(side * 5.2, 5.5, 1.6), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
-		addPart("PostGlow", Vector3.new(0.35, 8.6, 1.25), CFrame.new(side * 4.7, 5.5, 1.6), Color3.fromRGB(236, 72, 153), Enum.Material.Neon)
+	-- Cozy wooden deck floor
+	addPart("DeckFloor", Vector3.new(15, 0.7, 10), CFrame.new(0, 0.35, 0), woodWarm, Enum.Material.WoodPlanks)
+
+	-- Wooden Market Counter (front = -Z)
+	local counter = addPart("ShopCounter", Vector3.new(11.5, 3.2, 2.8), CFrame.new(0, 2.3, -2.0), woodWarm, Enum.Material.WoodPlanks)
+	addPart("CounterTop", Vector3.new(12.2, 0.36, 3.4), CFrame.new(0, 4.05, -2.0), woodLight, Enum.Material.Wood)
+
+	-- 4 Wooden Corner Posts
+	for _, px in ipairs({ -5.4, 5.4 }) do
+		for _, pz in ipairs({ -2.8, 2.6 }) do
+			addPart("StallPost", Vector3.new(0.75, 9.2, 0.75), CFrame.new(px, 5.2, pz), woodDark, Enum.Material.Wood)
+		end
 	end
 
-	local roof = addPart("ShopCanopy", Vector3.new(13, 1.8, 5.6), CFrame.new(0, 10.6, 0.2), Color3.fromRGB(126, 34, 206), Enum.Material.SmoothPlastic)
-	makeSign(roof, "TRAIL EFFECT SHOP\nBoost Rare Egg Luck!", 2.8, 220, 66)
+	-- Striped Fabric Market Awning Roof (classic Grow-a-Garden Seed Shop charm: alternating green & cream stripes!)
+	local stripeColors = {
+		Color3.fromRGB(22, 163, 74),
+		Color3.fromRGB(254, 249, 195),
+		Color3.fromRGB(22, 163, 74),
+		Color3.fromRGB(254, 249, 195),
+		Color3.fromRGB(22, 163, 74),
+		Color3.fromRGB(254, 249, 195),
+		Color3.fromRGB(22, 163, 74),
+	}
+	for idx, col in ipairs(stripeColors) do
+		local xOff = -6.0 + (idx - 1) * 2.0
+		addPart(
+			"AwningStripe_" .. tostring(idx),
+			Vector3.new(2.02, 0.55, 8.2),
+			CFrame.new(xOff, 10.1, -0.3) * CFrame.Angles(math.rad(-14), 0, 0),
+			col,
+			Enum.Material.Fabric
+		)
+	end
 
+	-- Hanging Wooden Signboard above the awning
+	local signBoard = addPart("ShopSign", Vector3.new(9.2, 2.0, 0.45), CFrame.new(0, 11.4, -3.5), woodDark, Enum.Material.Wood)
+	makeSign(signBoard, "TRAIL SHOP\nTalk to Trader Sam!", 1.8, 220, 62, Color3.fromRGB(254, 240, 138))
+
+	-- Glowing Trail Vials displayed along the wooden counter!
+	local vialColors = {
+		Color3.fromRGB(255, 255, 255),
+		Color3.fromRGB(34, 197, 94),
+		Color3.fromRGB(59, 130, 246),
+		Color3.fromRGB(147, 51, 234),
+		Color3.fromRGB(234, 179, 8),
+		Color3.fromRGB(239, 68, 68),
+	}
+	for idx, col in ipairs(vialColors) do
+		local vx = -4.2 + (idx - 1) * 1.65
+		local vial = addPart("TrailVial_" .. tostring(idx), Vector3.new(0.65, 1.05, 0.65), CFrame.new(vx, 4.75, -2.1), col, Enum.Material.Neon)
+		vial.Transparency = 0.12
+		addPart("VialCork_" .. tostring(idx), Vector3.new(0.42, 0.22, 0.42), CFrame.new(vx, 5.36, -2.1), woodDark, Enum.Material.Wood)
+	end
+
+	-- Decorative wooden crates & warm hanging lanterns on the stall sides
+	addPart("CrateLeft", Vector3.new(2.2, 2.2, 2.2), CFrame.new(-7.0, 1.8, -0.4), woodWarm, Enum.Material.WoodPlanks)
+	addPart("CrateRight", Vector3.new(2.0, 2.0, 2.0), CFrame.new(7.0, 1.7, -0.6), woodWarm, Enum.Material.WoodPlanks)
+	for _, lx in ipairs({ -5.4, 5.4 }) do
+		local lantern = addPart("Lantern", Vector3.new(0.8, 1.1, 0.8), CFrame.new(lx, 8.2, -3.5), Color3.fromRGB(253, 224, 71), Enum.Material.Neon, false)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(254, 240, 138)
+		light.Range = 20
+		light.Brightness = 1.4
+		light.Parent = lantern
+	end
+
+	-- Friendly Human Trader NPC standing behind the wooden counter waving at players!
+	local traderCF = baseCF * CFrame.new(0, 0.7 + 3.05, 0.6)
+	local traderRig = buildHumanTrader(traderCF, shopFolder)
+	table.insert(idleActors, {
+		rig = traderRig,
+		baseCF = traderCF,
+		mode = "trader_wave",
+		phaseOffset = 0,
+	})
+
+	-- Interactive trigger covering the trader & counter
+	local trigger = addPart("TraderTrigger", Vector3.new(12, 8.5, 6), CFrame.new(0, 4.6, -0.8), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
 	local openTrails = function(player: Player)
 		OpenTabRE:FireClient(player, "trails")
 	end
-	addWorldTrigger(counter, "Open Trail Shop", "Trail Effect Shop", openTrails)
+	addWorldTrigger(trigger, "Talk to Trader Sam", "Trail Shop", openTrails)
+	addWorldTrigger(counter, "Talk to Trader Sam", "Trail Shop", openTrails)
 end
 
--- Build 3D World: Hub + 7 Colored 3D Egg Pedestals + Boss Race Portal + Trail Shop Kiosk + 3D Race Track
+-- Build 3D World: Hub + 7 Bosses in a line + 7 Colored Eggs in a line + Human Trader Trail Shop + 3D Race Track
 local function buildWorld()
 	local existing = Workspace:FindFirstChild("EggRunnerWorld")
 	if existing then
 		existing:Destroy()
 	end
+	table.clear(idleActors)
 
 	local baseplate = Workspace:FindFirstChild("Baseplate")
 	if baseplate and baseplate:IsA("BasePart") then
@@ -1215,36 +1483,51 @@ local function buildWorld()
 	world.Name = "EggRunnerWorld"
 	world.Parent = Workspace
 
-	-- Hub Floor
+	-- Hub Floor (X: -65..+65, Z: -52..+56)
 	local hub = Instance.new("Part")
 	hub.Name = "HubPlatform"
-	hub.Size = Vector3.new(140, 2, 78)
+	hub.Size = Vector3.new(130, 2, 108)
 	hub.Position = Vector3.new(0, -1, 2)
 	hub.Anchored = true
 	hub.Material = Enum.Material.SmoothPlastic
 	hub.Color = Color3.fromRGB(30, 41, 59)
 	hub.Parent = world
 
+	-- Center Walkway Runner Carpet leading toward the Race Track
+	local walkway = Instance.new("Part")
+	walkway.Name = "CenterWalkway"
+	walkway.Size = Vector3.new(14, 0.14, 92)
+	walkway.Position = Vector3.new(0, 0.08, -4)
+	walkway.Anchored = true
+	walkway.CanCollide = false
+	walkway.Color = Color3.fromRGB(51, 65, 85)
+	walkway.Material = Enum.Material.SmoothPlastic
+	walkway.Parent = world
+
 	-- Spawn Location
 	local spawnLoc = Instance.new("SpawnLocation")
 	spawnLoc.Name = "HubSpawn"
 	spawnLoc.Size = Vector3.new(12, 1, 12)
-	spawnLoc.Position = Vector3.new(0, 0.5, 22)
+	spawnLoc.Position = Vector3.new(0, 0.5, 42)
 	spawnLoc.Anchored = true
 	spawnLoc.Transparency = 0.35
 	spawnLoc.Color = Color3.fromRGB(59, 130, 246)
 	spawnLoc.Parent = world
 
-	-- 7 Colored 3D Egg Pedestals
-	local startX = -45
-	local spacing = 15
+	-- LEFT LINE: All 7 Creative-Silhouette Bosses standing in a line!
+	buildBossLineup(world)
+
+	-- RIGHT LINE: All 7 Colored 3D Egg Pedestals in a line!
+	local eggStartZ = 30
+	local eggSpacingZ = -12
+	local eggRowX = 44
 	for i, egg in ipairs(GameConfig.EGGS) do
-		local xPos = startX + (i - 1) * spacing
+		local zPos = eggStartZ + (i - 1) * eggSpacingZ
 
 		local base = Instance.new("Part")
 		base.Name = "Pedestal_" .. egg.id
 		base.Size = Vector3.new(7.5, 2, 7.5)
-		base.Position = Vector3.new(xPos, 1, -8)
+		base.Position = Vector3.new(eggRowX, 1, zPos)
 		base.Anchored = true
 		base.Color = Color3.fromRGB(51, 65, 85)
 		base.Material = Enum.Material.Metal
@@ -1253,7 +1536,7 @@ local function buildWorld()
 		local eggPart = Instance.new("Part")
 		eggPart.Name = "Egg_" .. egg.id
 		eggPart.Size = Vector3.new(4.2, 5.5, 4.2)
-		eggPart.Position = Vector3.new(xPos, 5.0, -8)
+		eggPart.Position = Vector3.new(eggRowX, 5.0, zPos)
 		eggPart.Anchored = true
 		eggPart.Color = egg.color
 		eggPart.Material = Enum.Material.SmoothPlastic
@@ -1271,11 +1554,10 @@ local function buildWorld()
 		end)
 	end
 
-	-- Gamy Boss Race Portal & Trail Shop Kiosk
-	buildBossRacePortal(world)
-	buildTrailShopKiosk(world)
+	-- Cozy "Grow a Garden" Seed-Shop-style Trail Shop with Human Trader NPC
+	buildTrailTraderShop(world)
 
-	-- 3D Boss Race Track extending along -Z
+	-- 3D Boss Race Track extending straight north (-Z) from the Hub
 	local track = Instance.new("Part")
 	track.Name = "RaceTrack"
 	track.Size = Vector3.new(36, 2, TRACK_LENGTH + 40)
@@ -1334,7 +1616,7 @@ local function buildWorld()
 	makeSign(archTop, "FINISH", 3.2, 180, 56)
 end
 
--- 3D Running Competition against an articulated 3D Boss Character
+-- 3D Running Competition against the chosen Boss's creative 3D character
 local function runBossRace(player: Player, bossId: number)
 	if activeRaces[player] then
 		return { ok = false, message = "Race already in progress." }
@@ -1358,12 +1640,12 @@ local function runBossRace(player: Player, bossId: number)
 	local playerSpeed = getPlayerSpeed(state)
 	local maxSpeed = math.max(playerSpeed, boss.speed, 1)
 
-	-- Spawn realistic articulated 3D Boss Character on right lane (x = +9) facing forward (-Z)
+	local startY = (boss.style == "celestial" and 4.1 or 3.05) * (boss.scale or 1)
 	local bossStartCF = CFrame.lookAt(
-		Vector3.new(9, 3.05 * (boss.scale or 1), TRACK_START_Z),
-		Vector3.new(9, 3.05 * (boss.scale or 1), TRACK_END_Z)
+		Vector3.new(9, startY, TRACK_START_Z),
+		Vector3.new(9, startY, TRACK_END_Z)
 	)
-	local bossRig = buildBossCharacter(boss, bossStartCF, Workspace, true)
+	local bossRig = buildBossCharacter(boss, bossStartCF, Workspace, true, true)
 
 	local originalAnchored = hrp.Anchored
 	hrp.Anchored = true
@@ -1395,10 +1677,11 @@ local function runBossRace(player: Player, bossId: number)
 
 		local stridePhase = elapsed * 16
 		local bobY = math.abs(math.sin(stridePhase)) * 0.42
-		local pPos = Vector3.new(-9, 3.5 + bobY, finalHumanZ)
-		local bPos = Vector3.new(9, bossRig.groundOffset + bobY, finalBossZ)
+		local bossBob = bossRig.isHovering and (math.sin(elapsed * 5) * 0.65) or bobY
 
-		-- Always face forward toward -Z throughout the entire race
+		local pPos = Vector3.new(-9, 3.5 + bobY, finalHumanZ)
+		local bPos = Vector3.new(9, bossRig.groundOffset + bossBob, finalBossZ)
+
 		hrp.CFrame = CFrame.lookAt(pPos, pPos + Vector3.new(0, 0, -1))
 		bossRig.hrp.CFrame = CFrame.lookAt(bPos, bPos + Vector3.new(0, 0, -1))
 		animateBossStride(bossRig, stridePhase)
@@ -1413,11 +1696,10 @@ local function runBossRace(player: Player, bossId: number)
 	end
 	if hrp.Parent then
 		hrp.Anchored = originalAnchored
-		hrp.CFrame = CFrame.lookAt(Vector3.new(0, 4, 20), Vector3.new(0, 4, -8))
+		hrp.CFrame = CFrame.lookAt(Vector3.new(0, 4, 38), Vector3.new(0, 4, 0))
 	end
 	activeRaces[player] = nil
 
-	-- Winner is strictly when the human runner passes the finish line ahead of the boss
 	local won = humanPassed and (finalHumanZ < finalBossZ)
 	if won then
 		state.coins += boss.reward
@@ -1626,7 +1908,7 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 	return { ok = false, message = "Unknown action." }
 end
 
--- Position up to 9 companions beside/behind each human (always trailing so human crosses finish first)
+-- Heartbeat: update up to 9 following companions + subtle idle animations for lined-up Bosses & Human Trader Sam
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
 	for player, parts in pairs(companionModels) do
@@ -1641,6 +1923,29 @@ RunService.Heartbeat:Connect(function()
 					local targetCFrame = hrp.CFrame * CFrame.new(offset)
 					pet.CFrame = pet.CFrame:Lerp(targetCFrame, 0.28)
 				end
+			end
+		end
+	end
+
+	for _, actor in ipairs(idleActors) do
+		local rig = actor.rig
+		if rig.hrp and rig.hrp.Parent then
+			local phase = t * 2.4 + actor.phaseOffset
+			if actor.mode == "trader_wave" then
+				-- Friendly wave with right arm & gentle breathing
+				local wave = math.rad(132) + math.sin(t * 4.2) * math.rad(16)
+				rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(0, 0, wave)
+				rig.leftShoulder.C0 = rig.baseLSC0 * CFrame.Angles(math.sin(phase) * math.rad(5), 0, 0)
+				rig.rootJoint.C0 = rig.baseRootC0 * CFrame.new(0, math.sin(phase) * 0.05, 0)
+			elseif actor.mode == "boss_hover" then
+				rig.hrp.CFrame = actor.baseCF * CFrame.new(0, math.sin(t * 2.6) * 0.55, 0)
+				rig.leftShoulder.C0 = rig.baseLSC0 * CFrame.Angles(0, 0, math.rad(-14) + math.sin(phase) * math.rad(5))
+				rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(0, 0, math.rad(14) - math.sin(phase) * math.rad(5))
+			else
+				-- Confident breathing idle stance on pedestal
+				rig.rootJoint.C0 = rig.baseRootC0 * CFrame.new(0, math.sin(phase) * 0.06, 0)
+				rig.leftShoulder.C0 = rig.baseLSC0 * CFrame.Angles(math.sin(phase) * math.rad(6), 0, math.rad(-5))
+				rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(-math.sin(phase) * math.rad(6), 0, math.rad(5))
 			end
 		end
 	end
@@ -1749,6 +2054,7 @@ local Remotes = ReplicatedStorage:WaitForChild("EggRunnerRemotes")
 local ActionRF = Remotes:WaitForChild("Action") :: RemoteFunction
 local StateSyncRE = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local InspectEggPromptRE = Remotes:WaitForChild("InspectEggPrompt") :: RemoteEvent
+local SelectBossPromptRE = Remotes:WaitForChild("SelectBossPrompt") :: RemoteEvent
 local OpenTabRE = Remotes:WaitForChild("OpenTab") :: RemoteEvent
 local RaceStateRE = Remotes:WaitForChild("RaceState") :: RemoteEvent
 
@@ -1767,7 +2073,7 @@ local activeTab = "race"
 local inspectedEggId: string? = nil
 local lastHatchedKey: string? = nil
 local lastOpenedEggId: string? = nil
-local panelOpen = true
+local panelOpen = false
 
 local function formatNumber(n: number): string
 	if n >= 1000000 then
@@ -1865,7 +2171,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
 toggleBtn.TextColor3 = Color3.new(1, 1, 1)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 13
-toggleBtn.Text = "Hide Menu"
+toggleBtn.Text = "Open Menu"
 toggleBtn.Parent = topBar
 addCorner(toggleBtn, 8)
 
@@ -1887,6 +2193,7 @@ local mainFrame = Instance.new("Frame")
 mainFrame.Size = UDim2.new(0, 660, 0, 460)
 mainFrame.Position = UDim2.new(0.5, -330, 0, 74)
 mainFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+mainFrame.Visible = false
 mainFrame.Parent = screenGui
 addCorner(mainFrame, 14)
 addStroke(mainFrame, Color3.fromRGB(51, 65, 85), 1)
@@ -2667,11 +2974,28 @@ InspectEggPromptRE.OnClientEvent:Connect(function(eggId: string)
 	openInspectModal(eggId)
 end)
 
+SelectBossPromptRE.OnClientEvent:Connect(function(bossId: number)
+	local boss = GameConfig.FindBoss(bossId)
+	if not boss then
+		return
+	end
+	selectedBossId = bossId
+	activeTab = "race"
+	panelOpen = true
+	mainFrame.Visible = true
+	toggleBtn.Text = "Hide Menu"
+	statusLabel.Text = string.format("%s (%s) — %s | Speed: %d SPD. Click Race to challenge!", boss.name, boss.title, boss.difficulty, boss.speed)
+	renderContent()
+end)
+
 OpenTabRE.OnClientEvent:Connect(function(tabId: string)
 	activeTab = tabId
 	panelOpen = true
 	mainFrame.Visible = true
 	toggleBtn.Text = "Hide Menu"
+	if tabId == "trails" then
+		statusLabel.Text = "Trader Sam: Welcome to the Trail Shop! Equip a trail to boost your rare egg luck!"
+	end
 	renderContent()
 end)
 
