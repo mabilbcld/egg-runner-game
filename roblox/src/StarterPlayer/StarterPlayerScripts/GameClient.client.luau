@@ -522,7 +522,7 @@ local function updateNearbyCard()
 		return
 	end
 	local playerSpeed = getPlayerSpeed()
-	local ready = playerSpeed > boss.speed
+	local ready = playerSpeed >= boss.recommendedSpeed
 
 	nearbyStroke.Color = boss.isBlackAndWhite and Color3.fromRGB(248, 250, 252) or boss.platformColor
 	nearbyIconBox.Text = boss.icon or "🏁"
@@ -533,7 +533,7 @@ local function updateNearbyCard()
 	nearbyDiffBadge.TextColor3 = (boss.id == 1 or boss.id == 5) and Color3.fromRGB(15, 23, 42) or Color3.new(1, 1, 1)
 
 	nearbyInfo.TextColor3 = ready and Color3.fromRGB(74, 222, 128) or Color3.fromRGB(251, 191, 36)
-	nearbyInfo.Text = string.format("⚡ %d   🪙 +%s", boss.speed, formatNumber(boss.reward))
+	nearbyInfo.Text = string.format("⚡ %d   🎯 Rec %d+   🪙 +%s", boss.speed, boss.recommendedSpeed, formatNumber(boss.reward))
 	nearbyCard.Visible = true
 end
 
@@ -678,7 +678,7 @@ renderContent = function()
 				addStroke(diffBadge, Color3.fromRGB(248, 250, 252), 1)
 			end
 
-			local ready = playerSpeed > chosenBoss.speed
+			local ready = playerSpeed >= chosenBoss.recommendedSpeed
 			local statsInfo = Instance.new("TextLabel")
 			statsInfo.Size = UDim2.new(1, -90, 0, 22)
 			statsInfo.Position = UDim2.fromOffset(76, 40)
@@ -687,7 +687,7 @@ renderContent = function()
 			statsInfo.Font = Enum.Font.GothamBold
 			statsInfo.TextSize = 14
 			statsInfo.TextColor3 = ready and Color3.fromRGB(74, 222, 128) or Color3.fromRGB(251, 191, 36)
-			statsInfo.Text = string.format("⚡ %d   🪙 +%s", chosenBoss.speed, formatNumber(chosenBoss.reward))
+			statsInfo.Text = string.format("⚡ %d   🎯 Rec %d+   🪙 +%s", chosenBoss.speed, chosenBoss.recommendedSpeed, formatNumber(chosenBoss.reward))
 			statsInfo.Parent = detailCard
 
 			local bestBtn = Instance.new("TextButton")
@@ -753,25 +753,25 @@ renderContent = function()
 			end
 
 			local leftLbl = Instance.new("TextLabel")
-			leftLbl.Size = UDim2.new(0.50, 0, 1, 0)
+			leftLbl.Size = UDim2.new(0.36, 0, 1, 0)
 			leftLbl.Position = UDim2.fromOffset(52, 0)
 			leftLbl.BackgroundTransparency = 1
 			leftLbl.TextXAlignment = Enum.TextXAlignment.Left
 			leftLbl.Font = Enum.Font.GothamBold
 			leftLbl.TextSize = 14
 			leftLbl.TextColor3 = Color3.new(1, 1, 1)
-			leftLbl.Text = boss.difficulty .. (beaten and "  ✅" or "")
+			leftLbl.Text = boss.difficulty .. (beaten and " ✅" or "")
 			leftLbl.Parent = card
 
 			local rightLbl = Instance.new("TextLabel")
-			rightLbl.Size = UDim2.new(0.42, -14, 1, 0)
-			rightLbl.Position = UDim2.new(0.58, 0, 0, 0)
+			rightLbl.Size = UDim2.new(0.56, -12, 1, 0)
+			rightLbl.Position = UDim2.new(0.44, 0, 0, 0)
 			rightLbl.BackgroundTransparency = 1
 			rightLbl.TextXAlignment = Enum.TextXAlignment.Right
 			rightLbl.Font = Enum.Font.GothamBold
-			rightLbl.TextSize = 13
+			rightLbl.TextSize = 12
 			rightLbl.TextColor3 = Color3.fromRGB(203, 213, 225)
-			rightLbl.Text = string.format("⚡ %d   🪙 +%s", boss.speed, formatNumber(boss.reward))
+			rightLbl.Text = string.format("⚡ %d   🎯 %d+   🪙 +%s", boss.speed, boss.recommendedSpeed, formatNumber(boss.reward))
 			rightLbl.Parent = card
 
 			card.MouseButton1Click:Connect(function()

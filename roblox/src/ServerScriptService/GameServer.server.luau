@@ -527,10 +527,10 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 	if showTag then
 		makeSign(
 			signAnchor,
-			(boss.icon or "🏁") .. " " .. boss.difficulty .. "\n⚡ " .. tostring(boss.speed),
+			string.format("%s %s\n⚡ %d  |  🎯 %d+", boss.icon or "🏁", boss.difficulty, boss.speed, boss.recommendedSpeed),
 			signHeight,
-			190,
-			60
+			230,
+			62
 		)
 	end
 
@@ -859,7 +859,7 @@ local function buildBossLineup(world: Folder)
 
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText = "🏁 Race"
-		pp.ObjectText = string.format("%s %s · ⚡%d", boss.icon or "🏁", boss.difficulty, boss.speed)
+		pp.ObjectText = string.format("%s %s · ⚡%d · 🎯%d+", boss.icon or "🏁", boss.difficulty, boss.speed, boss.recommendedSpeed)
 		pp.MaxActivationDistance = 19
 		pp.HoldDuration = 0
 		pp.RequiresLineOfSight = false
