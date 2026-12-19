@@ -477,7 +477,7 @@ local tabDefs = {
 	{ id = "race",      label = "🏁 Race" },
 	{ id = "eggs",      label = "🥚 Eggs" },
 	{ id = "trails",    label = "✨ Trail Shop" },
-	{ id = "inventory", label = "🐾 Squad" },
+	{ id = "inventory", label = "🐾 Pets" },
 }
 
 -- Scrolling Content Area
@@ -958,7 +958,7 @@ renderContent = function()
 			addCorner(bestBtn, 8)
 			bestBtn.MouseButton1Click:Connect(function()
 				ActionRF:InvokeServer("EquipBest")
-				showResultToast("⚡ Best squad equipped!", Color3.fromRGB(147, 197, 253), false)
+				showResultToast("⚡ Best pets equipped!", Color3.fromRGB(147, 197, 253), false)
 			end)
 
 			local raceBtn = Instance.new("TextButton")
@@ -1376,7 +1376,7 @@ end)
 
 nearbyBestBtn.MouseButton1Click:Connect(function()
 	ActionRF:InvokeServer("EquipBest")
-	showResultToast("⚡ Best squad equipped!", Color3.fromRGB(147, 197, 253), false)
+	showResultToast("⚡ Best pets equipped!", Color3.fromRGB(147, 197, 253), false)
 end)
 
 nearbyRaceBtn.MouseButton1Click:Connect(function()
@@ -1506,7 +1506,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		launchRace(nearbyBossId)
 	elseif input.KeyCode == Enum.KeyCode.ButtonY and nearbyCard.Visible and nearbyBossId then
 		ActionRF:InvokeServer("EquipBest")
-		showResultToast("⚡ Best squad equipped!", Color3.fromRGB(147, 197, 253), false)
+		showResultToast("⚡ Best pets equipped!", Color3.fromRGB(147, 197, 253), false)
 	elseif (input.KeyCode == Enum.KeyCode.ButtonL1 or input.KeyCode == Enum.KeyCode.ButtonR1) and mainFrame.Visible then
 		local idx = table.find(tabOrder, activeTab) or 1
 		local delta = (input.KeyCode == Enum.KeyCode.ButtonR1) and 1 or -1

@@ -1826,7 +1826,7 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		local owned = state.inventory[key] or 0
 		local eq = state.equipped[key] or 0
 		if owned <= eq or getTotalEquipped(state) >= GameConfig.MAX_EQUIPPED then
-			return { ok = false, message = "Squad full (max 9) or none available." }
+			return { ok = false, message = "Pets full (max 9) or none available." }
 		end
 		state.equipped[key] = eq + 1
 		rebuildCompanions(player)
