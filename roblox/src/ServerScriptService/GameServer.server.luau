@@ -880,20 +880,25 @@ local function rebuildCompanions(player: Player)
 		end
 		local pet = Instance.new("Part")
 		pet.Name = player.Name .. "_Pet_" .. tostring(i)
-		pet.Shape = Enum.PartType.Ball
 		pet.Size = Vector3.new(2.2, 2.2, 2.2)
-		pet.Color = meta.eggColor
-		pet.Material = Enum.Material.SmoothPlastic
+		pet.Transparency = 1
 		pet.Anchored = true
 		pet.CanCollide = false
+		pet.CanQuery = false
+		pet.CanTouch = false
 		pet.CFrame = hrp.CFrame * CFrame.new(0, 0, 4)
 		pet.Parent = folder
 
 		local petBB = Instance.new("BillboardGui")
-		petBB.Size = UDim2.fromOffset(64, 64)
-		petBB.StudsOffset = Vector3.new(0, 2.3, 0)
+		petBB.Name = "AnimalSprite"
+		petBB.Size = UDim2.fromScale(3.4, 3.4)
+		petBB.StudsOffset = Vector3.new(0, 0.35, 0)
+		petBB.LightInfluence = 0
+		petBB.MaxDistance = 120
 		petBB.Parent = pet
-		AnimalIcons.CreatePortrait(petBB, meta.name, 64, 2)
+
+		local portrait = AnimalIcons.CreatePortrait(petBB, meta.name, 128, 2)
+		portrait.Size = UDim2.fromScale(1, 1)
 		table.insert(spawned, pet)
 	end
 
