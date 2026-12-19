@@ -480,6 +480,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local DataStoreService = game:GetService("DataStoreService")
+local GeometryService = game:GetService("GeometryService")
 local Workspace = game:GetService("Workspace")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("EggRunnerShared")
@@ -1985,14 +1986,21 @@ local function buildWorld()
 		local eggPart = Instance.new("Part")
 		eggPart.Name = "Egg_" .. egg.id
 		eggPart.Size = Vector3.new(4.2, 5.5, 4.2)
-		eggPart.Position = Vector3.new(eggRowX, 5.0, zPos)
 		eggPart.Anchored = true
+		eggPart.CanCollide = false
+		eggPart.CanTouch = false
+		eggPart.CFrame = CFrame.new(eggRowX, 5.0, zPos)
 		eggPart.Color = egg.color
 		eggPart.Material = Enum.Material.SmoothPlastic
 		eggPart.Parent = world
 
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Scale = Vector3.new(1, 1.3, 1)
+		mesh.Parent = eggPart
+
 		if egg.isBlackAndWhite then
-			-- 50% White / 50% Black Zebra Secret Egg & Zebra Pedestal
+			-- 50% White / 50% Black Zebra Pedestal
 			base.Transparency = 1
 			local pStripes = 6
 			local pW = 7.5 / pStripes
@@ -2008,37 +2016,102 @@ local function buildWorld()
 				pPart.Parent = world
 			end
 
-			-- Invisible hitbox anchor; visual egg is 24 smooth horizontal ellipsoid slices (6 equal zebra bands = exact 50% white / 50% black)
-			eggPart.Transparency = 1
-			local numSlices = 24
-			local radiusXZ = 2.15
-			local radiusY = 3.55
-			local sliceH = (radiusY * 2) / numSlices
-			for sIdx = 1, numSlices do
-				local normY = -1 + (sIdx - 0.5) * (2 / numSlices)
-				local dy = normY * radiusY
-				local r = radiusXZ * math.sqrt(math.max(0.03, 1 - normY * normY))
-				local bandIdx = math.floor((sIdx - 1) / 4) -- 0..5: 3 black bands + 3 white bands symmetrically = 50% / 50%
-				local isWhite = (bandIdx % 2 == 1)
+			-- Seamless smooth 50% White / 50% Black Zebra Egg matching the exact 4.2 x 7.15 x 4.2 ovoid shape
+			-- Uses complementary CSG subtraction on a smooth sphere then stretches Y by sy = (5.5 * 1.3) / 4.2
+			local eggCenter = Vector3.new(eggRowX, 5.0, zPos)
+			task.spawn(function()
+				local ok = pcall(function()
+					local tiltCF = CFrame.new(eggCenter) * CFrame.Angles(0, 0, math.rad(16))
 
-				local slice = Instance.new("Part")
-				slice.Name = "SecretEggZebra_" .. tostring(sIdx)
-				slice.Shape = Enum.PartType.Cylinder
-				slice.Size = Vector3.new(sliceH, r * 2, r * 2)
-				slice.CFrame = CFrame.new(eggRowX, 5.0 + dy, zPos) * CFrame.Angles(0, 0, math.rad(90))
-				slice.Anchored = true
-				slice.CanCollide = false
-				slice.Color = isWhite and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(17, 17, 20)
-				slice.Material = Enum.Material.SmoothPlastic
-				slice.TopSurface = Enum.SurfaceType.Smooth
-				slice.BottomSurface = Enum.SurfaceType.Smooth
-				slice.Parent = world
-			end
-		else
-			local mesh = Instance.new("SpecialMesh")
-			mesh.MeshType = Enum.MeshType.Sphere
-			mesh.Scale = Vector3.new(1, 1.3, 1)
-			mesh.Parent = eggPart
+					local function makeSphereTemplate(): Part
+						local sp = Instance.new("Part")
+						sp.Shape = Enum.PartType.Ball
+						sp.Size = Vector3.new(4.2, 4.2, 4.2)
+						sp.CFrame = CFrame.new(eggCenter)
+						sp.Transparency = 1
+						sp.Anchored = true
+						sp.CanCollide = false
+						sp.Parent = world
+						return sp
+					end
+
+					local function makeSlab(uMin: number, uMax: number): Part
+						local slab = Instance.new("Part")
+						slab.Size = Vector3.new(10, uMax - uMin, 10)
+						slab.CFrame = tiltCF * CFrame.new(0, (uMin + uMax) / 2, 0)
+						slab.Anchored = true
+						slab.CanCollide = false
+						return slab
+					end
+
+					-- 6 symmetric equal-thickness bands covering [-2.1, +2.1] -> exact 50% Black / 50% White
+					local blackCutters: { BasePart } = {
+						makeSlab(-3.0, -1.4),
+						makeSlab(-0.7, 0.0),
+						makeSlab(0.7, 1.4),
+					}
+					local whiteCutters: { BasePart } = {
+						makeSlab(-1.4, -0.7),
+						makeSlab(0.0, 0.7),
+						makeSlab(1.4, 3.0),
+					}
+
+					local opts = {
+						CollisionFidelity = Enum.CollisionFidelity.Box,
+						RenderFidelity = Enum.RenderFidelity.Precise,
+						SplitApart = false,
+					}
+
+					local spBlack = makeSphereTemplate()
+					local spWhite = makeSphereTemplate()
+					local blackRes = GeometryService:SubtractAsync(spBlack, whiteCutters, opts)
+					local whiteRes = GeometryService:SubtractAsync(spWhite, blackCutters, opts)
+
+					spBlack:Destroy()
+					spWhite:Destroy()
+					for _, c in ipairs(blackCutters) do
+						c:Destroy()
+					end
+					for _, c in ipairs(whiteCutters) do
+						c:Destroy()
+					end
+
+					local blackPiece = blackRes and blackRes[1]
+					local whitePiece = whiteRes and whiteRes[1]
+					if blackPiece and whitePiece and world.Parent then
+						local sy = (5.5 * 1.3) / 4.2
+						local pieces = {
+							{ part = blackPiece, name = "SecretEggZebra_Black", color = Color3.fromRGB(17, 17, 20) },
+							{ part = whitePiece, name = "SecretEggZebra_White", color = Color3.fromRGB(248, 250, 252) },
+						}
+						for _, info in ipairs(pieces) do
+							local p = info.part
+							local origPos = p.Position
+							p.Name = info.name
+							p.Anchored = true
+							p.CanCollide = false
+							p.CanQuery = false
+							p.CanTouch = false
+							p.Transparency = 0
+							p.UsePartColor = true
+							p.Color = info.color
+							p.Material = Enum.Material.SmoothPlastic
+							p.Size = Vector3.new(p.Size.X, p.Size.Y * sy, p.Size.Z)
+							p.CFrame = CFrame.new(
+								origPos.X,
+								eggCenter.Y + (origPos.Y - eggCenter.Y) * sy,
+								origPos.Z
+							)
+							p.Parent = world
+						end
+						eggPart.Transparency = 1
+					end
+				end)
+				if not ok then
+					-- Fallback keeps the smooth ovoid egg visible if CSG is unavailable
+					eggPart.Transparency = 0
+				end
+			end)
 		end
 
 		makeCurrencySign(eggPart, shortName, formatShort(egg.price), 4.7, 175, 34, 68)
