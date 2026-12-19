@@ -3752,6 +3752,31 @@ renderContent = function()
 		end
 
 	elseif activeTab == "inventory" then
+		local totalEq = getTotalEquipped()
+		local atMax = (totalEq >= GameConfig.MAX_EQUIPPED)
+
+		local capBar = Instance.new("Frame")
+		capBar.Size = UDim2.new(1, 0, 0, 34)
+		capBar.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+		capBar.Parent = contentScroll
+		addCorner(capBar, 8)
+		addStroke(capBar, atMax and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(51, 65, 85), 1.5)
+
+		local capLbl = Instance.new("TextLabel")
+		capLbl.Size = UDim2.new(1, -20, 1, 0)
+		capLbl.Position = UDim2.fromOffset(10, 0)
+		capLbl.BackgroundTransparency = 1
+		capLbl.Font = Enum.Font.GothamBold
+		capLbl.TextSize = 14
+		capLbl.TextColor3 = atMax and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(248, 250, 252)
+		capLbl.Text = string.format(
+			"🐾 Equipped: %d / %d%s",
+			totalEq,
+			GameConfig.MAX_EQUIPPED,
+			atMax and "  (MAX)" or ""
+		)
+		capLbl.Parent = capBar
+
 		local topRow = Instance.new("Frame")
 		topRow.Size = UDim2.new(1, 0, 0, 40)
 		topRow.BackgroundTransparency = 1
@@ -3870,18 +3895,22 @@ renderContent = function()
 					ActionRF:InvokeServer("UnequipCompanion", item.meta.key)
 				end)
 
+				local canEquipMore = (not atMax) and (item.eq < item.owned)
 				local eqBtn = Instance.new("TextButton")
 				eqBtn.Size = UDim2.fromOffset(42, 32)
 				eqBtn.Position = UDim2.new(1, -50, 0.5, -16)
-				eqBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
-				eqBtn.TextColor3 = Color3.new(1, 1, 1)
+				eqBtn.BackgroundColor3 = canEquipMore and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(51, 65, 85)
+				eqBtn.TextColor3 = canEquipMore and Color3.new(1, 1, 1) or Color3.fromRGB(148, 163, 184)
 				eqBtn.Font = Enum.Font.GothamBold
 				eqBtn.TextSize = 18
 				eqBtn.Text = "+"
 				eqBtn.Parent = row
 				addCorner(eqBtn, 7)
 				eqBtn.MouseButton1Click:Connect(function()
-					ActionRF:InvokeServer("EquipCompanion", item.meta.key)
+					local res = ActionRF:InvokeServer("EquipCompanion", item.meta.key)
+					if res and not res.ok then
+						showResultToast(string.format("🐾 Max %d/%d pets equipped!", GameConfig.MAX_EQUIPPED, GameConfig.MAX_EQUIPPED), Color3.fromRGB(250, 204, 21), false)
+					end
 				end)
 			end
 		end
@@ -3957,7 +3986,10 @@ end)
 
 hatchEquipBtn.MouseButton1Click:Connect(function()
 	if lastHatchedKey then
-		ActionRF:InvokeServer("EquipCompanion", lastHatchedKey)
+		local res = ActionRF:InvokeServer("EquipCompanion", lastHatchedKey)
+		if res and not res.ok then
+			showResultToast(string.format("🐾 Max %d/%d pets equipped!", GameConfig.MAX_EQUIPPED, GameConfig.MAX_EQUIPPED), Color3.fromRGB(250, 204, 21), false)
+		end
 	end
 	hatchModal.Visible = false
 	GuiService.SelectedObject = nil
