@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local DataStoreService = game:GetService("DataStoreService")
 local GeometryService = game:GetService("GeometryService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Workspace = game:GetService("Workspace")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("EggRunnerShared")
@@ -65,6 +66,7 @@ type PlayerState = {
 	ownedTrails: { string },
 	equippedTrailId: string?,
 	beatenBosses: { [string]: boolean },
+	hasExtraPetSlot: boolean,
 }
 
 type BossRig = {
@@ -105,6 +107,7 @@ local function defaultState(): PlayerState
 		ownedTrails = {},
 		equippedTrailId = nil,
 		beatenBosses = {},
+		hasExtraPetSlot = false,
 	}
 end
 
@@ -124,6 +127,7 @@ local function loadPlayerState(player: Player): PlayerState
 		state.ownedTrails = type(saved.ownedTrails) == "table" and saved.ownedTrails or {}
 		state.equippedTrailId = type(saved.equippedTrailId) == "string" and saved.equippedTrailId or nil
 		state.beatenBosses = type(saved.beatenBosses) == "table" and saved.beatenBosses or {}
+		state.hasExtraPetSlot = saved.hasExtraPetSlot == true
 	end
 	return state
 end
@@ -144,6 +148,10 @@ local function getTotalEquipped(state: PlayerState): number
 		total += count
 	end
 	return total
+end
+
+local function getMaxEquipped(state: PlayerState): number
+	return GameConfig.GetMaxEquipped(state.hasExtraPetSlot)
 end
 
 local function getPlayerSpeed(state: PlayerState): number
@@ -861,8 +869,9 @@ local function rebuildCompanions(player: Player)
 	end
 
 	local spawned: { BasePart } = {}
+	local maxPets = getMaxEquipped(state)
 	for i, meta in ipairs(list) do
-		if i > GameConfig.MAX_EQUIPPED then
+		if i > maxPets then
 			break
 		end
 		local pet = Instance.new("Part")
@@ -1825,8 +1834,9 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		local key = tostring(payload)
 		local owned = state.inventory[key] or 0
 		local eq = state.equipped[key] or 0
-		if owned <= eq or getTotalEquipped(state) >= GameConfig.MAX_EQUIPPED then
-			return { ok = false, message = "Pets full (max 9) or none available." }
+		local maxEq = getMaxEquipped(state)
+		if owned <= eq or getTotalEquipped(state) >= maxEq then
+			return { ok = false, message = "Pets full (max " .. tostring(maxEq) .. ") or none available." }
 		end
 		state.equipped[key] = eq + 1
 		rebuildCompanions(player)
@@ -1883,7 +1893,7 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 			return a.speed > b.speed
 		end)
 		local best = {}
-		local slotsLeft = GameConfig.MAX_EQUIPPED
+		local slotsLeft = getMaxEquipped(state)
 		for _, item in ipairs(list) do
 			if slotsLeft <= 0 then
 				break
@@ -1896,6 +1906,34 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		rebuildCompanions(player)
 		syncPlayer(player)
 		return { ok = true }
+	end
+
+	if action == "BuyExtraPetSlot" then
+		if state.hasExtraPetSlot then
+			return { ok = false, message = "Already unlocked (10 slots)!" }
+		end
+		local passId = GameConfig.EXTRA_SLOT_GAMEPASS_ID
+		if passId and passId > 0 then
+			local ok, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+			end)
+			if ok and owns then
+				state.hasExtraPetSlot = true
+				syncPlayer(player)
+				return { ok = true, unlocked = true }
+			end
+			pcall(function()
+				MarketplaceService:PromptGamePassPurchase(player, passId)
+			end)
+			return { ok = true, prompted = true }
+		elseif RunService:IsStudio() then
+			-- Studio local test unlock until EXTRA_SLOT_GAMEPASS_ID (49 Robux) is set after publishing
+			state.hasExtraPetSlot = true
+			syncPlayer(player)
+			return { ok = true, unlocked = true, studioTest = true }
+		else
+			return { ok = false, message = "Configure EXTRA_SLOT_GAMEPASS_ID (49 Robux) in GameConfig." }
+		end
 	end
 
 	if action == "UnequipAll" then
@@ -1958,6 +1996,21 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 	return { ok = false, message = "Unknown action." }
 end
 
+-- Grant 10th Pet Slot immediately when the 49 Robux Game Pass purchase completes
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, wasPurchased)
+	if not wasPurchased then
+		return
+	end
+	if GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 and passId == GameConfig.EXTRA_SLOT_GAMEPASS_ID then
+		local state = playerStates[player]
+		if state then
+			state.hasExtraPetSlot = true
+			savePlayerState(player)
+			syncPlayer(player)
+		end
+	end
+end)
+
 -- Heartbeat: following companions + hovering Starlight Warp-Jet + waving Trader Sam
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
@@ -1968,7 +2021,7 @@ RunService.Heartbeat:Connect(function()
 			for i, pet in ipairs(parts) do
 				if pet and pet.Parent then
 					local row = math.floor((i - 1) / 3)
-					local col = ((i - 1) % 3) - 1
+					local col = if i == 10 then 0 else (((i - 1) % 3) - 1)
 					local offset = Vector3.new(col * 3.2, math.sin(t * 5 + i) * 0.45 - 0.5, 4.2 + row * 3.0)
 					local targetCFrame = hrp.CFrame * CFrame.new(offset)
 					pet.CFrame = pet.CFrame:Lerp(targetCFrame, 0.28)
@@ -1996,6 +2049,14 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local state = loadPlayerState(player)
+	if not state.hasExtraPetSlot and GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 then
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, GameConfig.EXTRA_SLOT_GAMEPASS_ID)
+		end)
+		if ok and owns then
+			state.hasExtraPetSlot = true
+		end
+	end
 	playerStates[player] = state
 
 	local ls = Instance.new("Folder")

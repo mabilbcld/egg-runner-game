@@ -36,6 +36,7 @@ local currentState: any = {
 	ownedTrails = {},
 	equippedTrailId = nil,
 	beatenBosses = {},
+	hasExtraPetSlot = false,
 }
 
 local selectedBossId: number? = nil
@@ -75,6 +76,10 @@ local function getTotalEquipped(): number
 		total += cnt
 	end
 	return total
+end
+
+local function getMaxEquipped(): number
+	return GameConfig.GetMaxEquipped(currentState.hasExtraPetSlot)
 end
 
 local function getPlayerSpeed(): number
@@ -731,7 +736,7 @@ local function updateTopStats()
 		"⚡ %s   🐾 %d/%d   🍀 +%d%%%s",
 		formatNumber(getPlayerSpeed()),
 		getTotalEquipped(),
-		GameConfig.MAX_EQUIPPED,
+		getMaxEquipped(),
 		getLuckBonus(),
 		freeTxt
 	)
@@ -1212,29 +1217,69 @@ renderContent = function()
 
 	elseif activeTab == "inventory" then
 		local totalEq = getTotalEquipped()
-		local atMax = (totalEq >= GameConfig.MAX_EQUIPPED)
+		local maxEq = getMaxEquipped()
+		local atMax = (totalEq >= maxEq)
+		local hasExtra = (currentState.hasExtraPetSlot == true)
 
 		local capBar = Instance.new("Frame")
-		capBar.Size = UDim2.new(1, 0, 0, 34)
+		capBar.Size = UDim2.new(1, 0, 0, 42)
 		capBar.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 		capBar.Parent = contentScroll
 		addCorner(capBar, 8)
 		addStroke(capBar, atMax and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(51, 65, 85), 1.5)
 
 		local capLbl = Instance.new("TextLabel")
-		capLbl.Size = UDim2.new(1, -20, 1, 0)
-		capLbl.Position = UDim2.fromOffset(10, 0)
+		capLbl.Size = UDim2.new(0.48, 0, 1, 0)
+		capLbl.Position = UDim2.fromOffset(12, 0)
 		capLbl.BackgroundTransparency = 1
+		capLbl.TextXAlignment = Enum.TextXAlignment.Left
 		capLbl.Font = Enum.Font.GothamBold
 		capLbl.TextSize = 14
 		capLbl.TextColor3 = atMax and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(248, 250, 252)
 		capLbl.Text = string.format(
 			"🐾 Equipped: %d / %d%s",
 			totalEq,
-			GameConfig.MAX_EQUIPPED,
-			atMax and "  (MAX)" or ""
+			maxEq,
+			atMax and " (MAX)" or ""
 		)
 		capLbl.Parent = capBar
+
+		if hasExtra then
+			local unlockedBadge = Instance.new("TextLabel")
+			unlockedBadge.Size = UDim2.fromOffset(156, 28)
+			unlockedBadge.Position = UDim2.new(1, -164, 0.5, -14)
+			unlockedBadge.BackgroundColor3 = Color3.fromRGB(202, 138, 4)
+			unlockedBadge.TextColor3 = Color3.new(1, 1, 1)
+			unlockedBadge.Font = Enum.Font.GothamBold
+			unlockedBadge.TextSize = 12
+			unlockedBadge.Text = "⭐ 10 Slots Active"
+			unlockedBadge.Parent = capBar
+			addCorner(unlockedBadge, 7)
+		else
+			local robuxBtn = Instance.new("TextButton")
+			robuxBtn.Size = UDim2.fromOffset(224, 30)
+			robuxBtn.Position = UDim2.new(1, -232, 0.5, -15)
+			robuxBtn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
+			robuxBtn.TextColor3 = Color3.new(1, 1, 1)
+			robuxBtn.Font = Enum.Font.GothamBold
+			robuxBtn.TextSize = 12
+			robuxBtn.Text = string.format("➕ 10th Pet Slot · R$ %d", GameConfig.EXTRA_SLOT_ROBUX_PRICE)
+			robuxBtn.Parent = capBar
+			addCorner(robuxBtn, 7)
+			addStroke(robuxBtn, Color3.fromRGB(134, 239, 172), 1)
+			robuxBtn.MouseButton1Click:Connect(function()
+				local res = ActionRF:InvokeServer("BuyExtraPetSlot")
+				if res and res.unlocked then
+					if res.studioTest then
+						showResultToast("⭐ 10 Pet Slots unlocked! (Studio Test · R$ 49)", Color3.fromRGB(250, 204, 21), false)
+					else
+						showResultToast("⭐ 10 Pet Slots unlocked!", Color3.fromRGB(74, 222, 128), false)
+					end
+				elseif res and not res.ok and res.message then
+					showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
+				end
+			end)
+		end
 
 		local topRow = Instance.new("Frame")
 		topRow.Size = UDim2.new(1, 0, 0, 40)
@@ -1368,7 +1413,7 @@ renderContent = function()
 				eqBtn.MouseButton1Click:Connect(function()
 					local res = ActionRF:InvokeServer("EquipCompanion", item.meta.key)
 					if res and not res.ok then
-						showResultToast(string.format("🐾 Max %d/%d pets equipped!", GameConfig.MAX_EQUIPPED, GameConfig.MAX_EQUIPPED), Color3.fromRGB(250, 204, 21), false)
+						showResultToast(string.format("🐾 Max %d/%d pets equipped!", maxEq, maxEq), Color3.fromRGB(250, 204, 21), false)
 					end
 				end)
 			end
@@ -1447,7 +1492,8 @@ hatchEquipBtn.MouseButton1Click:Connect(function()
 	if lastHatchedKey then
 		local res = ActionRF:InvokeServer("EquipCompanion", lastHatchedKey)
 		if res and not res.ok then
-			showResultToast(string.format("🐾 Max %d/%d pets equipped!", GameConfig.MAX_EQUIPPED, GameConfig.MAX_EQUIPPED), Color3.fromRGB(250, 204, 21), false)
+			local maxEq = getMaxEquipped()
+			showResultToast(string.format("🐾 Max %d/%d pets equipped!", maxEq, maxEq), Color3.fromRGB(250, 204, 21), false)
 		end
 	end
 	hatchModal.Visible = false

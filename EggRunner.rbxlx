@@ -33,6 +33,15 @@ local GameConfig = {}
 
 GameConfig.BASE_HUMAN_SPEED = 15
 GameConfig.MAX_EQUIPPED = 9
+-- Set EXTRA_SLOT_GAMEPASS_ID to your 49 Robux Game Pass ID after creating it in Roblox Creator Hub.
+-- While set to 0 in Roblox Studio, clicking the R$ 49 button unlocks the 10th slot for local testing.
+GameConfig.EXTRA_SLOT_GAMEPASS_ID = 0
+GameConfig.EXTRA_SLOT_ROBUX_PRICE = 49
+GameConfig.EXTRA_SLOT_BONUS = 1
+
+function GameConfig.GetMaxEquipped(hasExtraPetSlot: boolean?): number
+	return GameConfig.MAX_EQUIPPED + (hasExtraPetSlot and GameConfig.EXTRA_SLOT_BONUS or 0)
+end
 
 -- Exact initial drop rates with companion speed strictly correlated inversely to drop chance
 -- (lower drop rate = higher speed).
@@ -481,6 +490,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local DataStoreService = game:GetService("DataStoreService")
 local GeometryService = game:GetService("GeometryService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Workspace = game:GetService("Workspace")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("EggRunnerShared")
@@ -534,6 +544,7 @@ type PlayerState = {
 	ownedTrails: { string },
 	equippedTrailId: string?,
 	beatenBosses: { [string]: boolean },
+	hasExtraPetSlot: boolean,
 }
 
 type BossRig = {
@@ -574,6 +585,7 @@ local function defaultState(): PlayerState
 		ownedTrails = {},
 		equippedTrailId = nil,
 		beatenBosses = {},
+		hasExtraPetSlot = false,
 	}
 end
 
@@ -593,6 +605,7 @@ local function loadPlayerState(player: Player): PlayerState
 		state.ownedTrails = type(saved.ownedTrails) == "table" and saved.ownedTrails or {}
 		state.equippedTrailId = type(saved.equippedTrailId) == "string" and saved.equippedTrailId or nil
 		state.beatenBosses = type(saved.beatenBosses) == "table" and saved.beatenBosses or {}
+		state.hasExtraPetSlot = saved.hasExtraPetSlot == true
 	end
 	return state
 end
@@ -613,6 +626,10 @@ local function getTotalEquipped(state: PlayerState): number
 		total += count
 	end
 	return total
+end
+
+local function getMaxEquipped(state: PlayerState): number
+	return GameConfig.GetMaxEquipped(state.hasExtraPetSlot)
 end
 
 local function getPlayerSpeed(state: PlayerState): number
@@ -1330,8 +1347,9 @@ local function rebuildCompanions(player: Player)
 	end
 
 	local spawned: { BasePart } = {}
+	local maxPets = getMaxEquipped(state)
 	for i, meta in ipairs(list) do
-		if i > GameConfig.MAX_EQUIPPED then
+		if i > maxPets then
 			break
 		end
 		local pet = Instance.new("Part")
@@ -2294,8 +2312,9 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		local key = tostring(payload)
 		local owned = state.inventory[key] or 0
 		local eq = state.equipped[key] or 0
-		if owned <= eq or getTotalEquipped(state) >= GameConfig.MAX_EQUIPPED then
-			return { ok = false, message = "Pets full (max 9) or none available." }
+		local maxEq = getMaxEquipped(state)
+		if owned <= eq or getTotalEquipped(state) >= maxEq then
+			return { ok = false, message = "Pets full (max " .. tostring(maxEq) .. ") or none available." }
 		end
 		state.equipped[key] = eq + 1
 		rebuildCompanions(player)
@@ -2352,7 +2371,7 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 			return a.speed > b.speed
 		end)
 		local best = {}
-		local slotsLeft = GameConfig.MAX_EQUIPPED
+		local slotsLeft = getMaxEquipped(state)
 		for _, item in ipairs(list) do
 			if slotsLeft <= 0 then
 				break
@@ -2365,6 +2384,34 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		rebuildCompanions(player)
 		syncPlayer(player)
 		return { ok = true }
+	end
+
+	if action == "BuyExtraPetSlot" then
+		if state.hasExtraPetSlot then
+			return { ok = false, message = "Already unlocked (10 slots)!" }
+		end
+		local passId = GameConfig.EXTRA_SLOT_GAMEPASS_ID
+		if passId and passId > 0 then
+			local ok, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+			end)
+			if ok and owns then
+				state.hasExtraPetSlot = true
+				syncPlayer(player)
+				return { ok = true, unlocked = true }
+			end
+			pcall(function()
+				MarketplaceService:PromptGamePassPurchase(player, passId)
+			end)
+			return { ok = true, prompted = true }
+		elseif RunService:IsStudio() then
+			-- Studio local test unlock until EXTRA_SLOT_GAMEPASS_ID (49 Robux) is set after publishing
+			state.hasExtraPetSlot = true
+			syncPlayer(player)
+			return { ok = true, unlocked = true, studioTest = true }
+		else
+			return { ok = false, message = "Configure EXTRA_SLOT_GAMEPASS_ID (49 Robux) in GameConfig." }
+		end
 	end
 
 	if action == "UnequipAll" then
@@ -2427,6 +2474,21 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 	return { ok = false, message = "Unknown action." }
 end
 
+-- Grant 10th Pet Slot immediately when the 49 Robux Game Pass purchase completes
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, wasPurchased)
+	if not wasPurchased then
+		return
+	end
+	if GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 and passId == GameConfig.EXTRA_SLOT_GAMEPASS_ID then
+		local state = playerStates[player]
+		if state then
+			state.hasExtraPetSlot = true
+			savePlayerState(player)
+			syncPlayer(player)
+		end
+	end
+end)
+
 -- Heartbeat: following companions + hovering Starlight Warp-Jet + waving Trader Sam
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
@@ -2437,7 +2499,7 @@ RunService.Heartbeat:Connect(function()
 			for i, pet in ipairs(parts) do
 				if pet and pet.Parent then
 					local row = math.floor((i - 1) / 3)
-					local col = ((i - 1) % 3) - 1
+					local col = if i == 10 then 0 else (((i - 1) % 3) - 1)
 					local offset = Vector3.new(col * 3.2, math.sin(t * 5 + i) * 0.45 - 0.5, 4.2 + row * 3.0)
 					local targetCFrame = hrp.CFrame * CFrame.new(offset)
 					pet.CFrame = pet.CFrame:Lerp(targetCFrame, 0.28)
@@ -2465,6 +2527,14 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local state = loadPlayerState(player)
+	if not state.hasExtraPetSlot and GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 then
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, GameConfig.EXTRA_SLOT_GAMEPASS_ID)
+		end)
+		if ok and owns then
+			state.hasExtraPetSlot = true
+		end
+	end
 	playerStates[player] = state
 
 	local ls = Instance.new("Folder")
@@ -2577,6 +2647,7 @@ local currentState: any = {
 	ownedTrails = {},
 	equippedTrailId = nil,
 	beatenBosses = {},
+	hasExtraPetSlot = false,
 }
 
 local selectedBossId: number? = nil
@@ -2616,6 +2687,10 @@ local function getTotalEquipped(): number
 		total += cnt
 	end
 	return total
+end
+
+local function getMaxEquipped(): number
+	return GameConfig.GetMaxEquipped(currentState.hasExtraPetSlot)
 end
 
 local function getPlayerSpeed(): number
@@ -3272,7 +3347,7 @@ local function updateTopStats()
 		"⚡ %s   🐾 %d/%d   🍀 +%d%%%s",
 		formatNumber(getPlayerSpeed()),
 		getTotalEquipped(),
-		GameConfig.MAX_EQUIPPED,
+		getMaxEquipped(),
 		getLuckBonus(),
 		freeTxt
 	)
@@ -3753,29 +3828,69 @@ renderContent = function()
 
 	elseif activeTab == "inventory" then
 		local totalEq = getTotalEquipped()
-		local atMax = (totalEq >= GameConfig.MAX_EQUIPPED)
+		local maxEq = getMaxEquipped()
+		local atMax = (totalEq >= maxEq)
+		local hasExtra = (currentState.hasExtraPetSlot == true)
 
 		local capBar = Instance.new("Frame")
-		capBar.Size = UDim2.new(1, 0, 0, 34)
+		capBar.Size = UDim2.new(1, 0, 0, 42)
 		capBar.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 		capBar.Parent = contentScroll
 		addCorner(capBar, 8)
 		addStroke(capBar, atMax and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(51, 65, 85), 1.5)
 
 		local capLbl = Instance.new("TextLabel")
-		capLbl.Size = UDim2.new(1, -20, 1, 0)
-		capLbl.Position = UDim2.fromOffset(10, 0)
+		capLbl.Size = UDim2.new(0.48, 0, 1, 0)
+		capLbl.Position = UDim2.fromOffset(12, 0)
 		capLbl.BackgroundTransparency = 1
+		capLbl.TextXAlignment = Enum.TextXAlignment.Left
 		capLbl.Font = Enum.Font.GothamBold
 		capLbl.TextSize = 14
 		capLbl.TextColor3 = atMax and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(248, 250, 252)
 		capLbl.Text = string.format(
 			"🐾 Equipped: %d / %d%s",
 			totalEq,
-			GameConfig.MAX_EQUIPPED,
-			atMax and "  (MAX)" or ""
+			maxEq,
+			atMax and " (MAX)" or ""
 		)
 		capLbl.Parent = capBar
+
+		if hasExtra then
+			local unlockedBadge = Instance.new("TextLabel")
+			unlockedBadge.Size = UDim2.fromOffset(156, 28)
+			unlockedBadge.Position = UDim2.new(1, -164, 0.5, -14)
+			unlockedBadge.BackgroundColor3 = Color3.fromRGB(202, 138, 4)
+			unlockedBadge.TextColor3 = Color3.new(1, 1, 1)
+			unlockedBadge.Font = Enum.Font.GothamBold
+			unlockedBadge.TextSize = 12
+			unlockedBadge.Text = "⭐ 10 Slots Active"
+			unlockedBadge.Parent = capBar
+			addCorner(unlockedBadge, 7)
+		else
+			local robuxBtn = Instance.new("TextButton")
+			robuxBtn.Size = UDim2.fromOffset(224, 30)
+			robuxBtn.Position = UDim2.new(1, -232, 0.5, -15)
+			robuxBtn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
+			robuxBtn.TextColor3 = Color3.new(1, 1, 1)
+			robuxBtn.Font = Enum.Font.GothamBold
+			robuxBtn.TextSize = 12
+			robuxBtn.Text = string.format("➕ 10th Pet Slot · R$ %d", GameConfig.EXTRA_SLOT_ROBUX_PRICE)
+			robuxBtn.Parent = capBar
+			addCorner(robuxBtn, 7)
+			addStroke(robuxBtn, Color3.fromRGB(134, 239, 172), 1)
+			robuxBtn.MouseButton1Click:Connect(function()
+				local res = ActionRF:InvokeServer("BuyExtraPetSlot")
+				if res and res.unlocked then
+					if res.studioTest then
+						showResultToast("⭐ 10 Pet Slots unlocked! (Studio Test · R$ 49)", Color3.fromRGB(250, 204, 21), false)
+					else
+						showResultToast("⭐ 10 Pet Slots unlocked!", Color3.fromRGB(74, 222, 128), false)
+					end
+				elseif res and not res.ok and res.message then
+					showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
+				end
+			end)
+		end
 
 		local topRow = Instance.new("Frame")
 		topRow.Size = UDim2.new(1, 0, 0, 40)
@@ -3909,7 +4024,7 @@ renderContent = function()
 				eqBtn.MouseButton1Click:Connect(function()
 					local res = ActionRF:InvokeServer("EquipCompanion", item.meta.key)
 					if res and not res.ok then
-						showResultToast(string.format("🐾 Max %d/%d pets equipped!", GameConfig.MAX_EQUIPPED, GameConfig.MAX_EQUIPPED), Color3.fromRGB(250, 204, 21), false)
+						showResultToast(string.format("🐾 Max %d/%d pets equipped!", maxEq, maxEq), Color3.fromRGB(250, 204, 21), false)
 					end
 				end)
 			end
@@ -3988,7 +4103,8 @@ hatchEquipBtn.MouseButton1Click:Connect(function()
 	if lastHatchedKey then
 		local res = ActionRF:InvokeServer("EquipCompanion", lastHatchedKey)
 		if res and not res.ok then
-			showResultToast(string.format("🐾 Max %d/%d pets equipped!", GameConfig.MAX_EQUIPPED, GameConfig.MAX_EQUIPPED), Color3.fromRGB(250, 204, 21), false)
+			local maxEq = getMaxEquipped()
+			showResultToast(string.format("🐾 Max %d/%d pets equipped!", maxEq, maxEq), Color3.fromRGB(250, 204, 21), false)
 		end
 	end
 	hatchModal.Visible = false

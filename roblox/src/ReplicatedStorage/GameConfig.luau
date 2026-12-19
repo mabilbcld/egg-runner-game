@@ -5,6 +5,15 @@ local GameConfig = {}
 
 GameConfig.BASE_HUMAN_SPEED = 15
 GameConfig.MAX_EQUIPPED = 9
+-- Set EXTRA_SLOT_GAMEPASS_ID to your 49 Robux Game Pass ID after creating it in Roblox Creator Hub.
+-- While set to 0 in Roblox Studio, clicking the R$ 49 button unlocks the 10th slot for local testing.
+GameConfig.EXTRA_SLOT_GAMEPASS_ID = 0
+GameConfig.EXTRA_SLOT_ROBUX_PRICE = 49
+GameConfig.EXTRA_SLOT_BONUS = 1
+
+function GameConfig.GetMaxEquipped(hasExtraPetSlot: boolean?): number
+	return GameConfig.MAX_EQUIPPED + (hasExtraPetSlot and GameConfig.EXTRA_SLOT_BONUS or 0)
+end
 
 -- Exact initial drop rates with companion speed strictly correlated inversely to drop chance
 -- (lower drop rate = higher speed).
