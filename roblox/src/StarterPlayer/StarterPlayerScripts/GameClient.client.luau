@@ -1,5 +1,7 @@
 --!strict
 -- Client UI & interaction controller for Egg Runner (builds ScreenGui programmatically)
+-- Features boss selection with short info card (speed, difficulty, description, reward)
+-- and reveals the "Race" button after selecting a boss.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +29,7 @@ local currentState: any = {
 	beatenBosses = {},
 }
 
-local selectedBossId = 1
+local selectedBossId: number? = nil
 local activeTab = "race"
 local inspectedEggId: string? = nil
 local lastHatchedKey: string? = nil
@@ -105,8 +107,8 @@ screenGui.Parent = playerGui
 
 -- Top HUD Bar
 local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(0, 640, 0, 52)
-topBar.Position = UDim2.new(0.5, -320, 0, 12)
+topBar.Size = UDim2.new(0, 660, 0, 52)
+topBar.Position = UDim2.new(0.5, -330, 0, 12)
 topBar.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 topBar.Parent = screenGui
 addCorner(topBar, 12)
@@ -136,8 +138,8 @@ addCorner(toggleBtn, 8)
 
 -- Live Race Banner (visible while 3D race runs)
 local raceBanner = Instance.new("TextLabel")
-raceBanner.Size = UDim2.new(0, 360, 0, 36)
-raceBanner.Position = UDim2.new(0.5, -180, 0, 74)
+raceBanner.Size = UDim2.new(0, 420, 0, 38)
+raceBanner.Position = UDim2.new(0.5, -210, 0, 74)
 raceBanner.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 raceBanner.TextColor3 = Color3.fromRGB(250, 204, 21)
 raceBanner.Font = Enum.Font.GothamBold
@@ -149,8 +151,8 @@ addStroke(raceBanner, Color3.fromRGB(250, 204, 21), 1)
 
 -- Main Menu Frame
 local mainFrame = Instance.new("Frame")
-mainFrame.Size = UDim2.new(0, 640, 0, 430)
-mainFrame.Position = UDim2.new(0.5, -320, 0, 74)
+mainFrame.Size = UDim2.new(0, 660, 0, 460)
+mainFrame.Position = UDim2.new(0.5, -330, 0, 74)
 mainFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 mainFrame.Parent = screenGui
 addCorner(mainFrame, 14)
@@ -185,7 +187,7 @@ statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 statusLabel.Font = Enum.Font.GothamMedium
 statusLabel.TextSize = 13
 statusLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
-statusLabel.Text = "You have 1 Free Common Egg! Click an egg to inspect contents & open it."
+statusLabel.Text = "Select a boss below to view its info and start a race, or open your Free Common Egg!"
 statusLabel.Parent = mainFrame
 
 -- Scrolling Content Area
@@ -414,80 +416,191 @@ renderContent = function()
 	clearChildrenKeepLayout(contentScroll)
 
 	if activeTab == "race" then
-		local actionRow = Instance.new("Frame")
-		actionRow.Size = UDim2.new(1, 0, 0, 42)
-		actionRow.BackgroundTransparency = 1
-		actionRow.Parent = contentScroll
+		local playerSpeed = getPlayerSpeed()
+		local chosenBoss = selectedBossId and GameConfig.FindBoss(selectedBossId) or nil
 
-		local bestBtn = Instance.new("TextButton")
-		bestBtn.Size = UDim2.new(0.48, 0, 1, 0)
-		bestBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
-		bestBtn.TextColor3 = Color3.new(1, 1, 1)
-		bestBtn.Font = Enum.Font.GothamBold
-		bestBtn.TextSize = 13
-		bestBtn.Text = "Equip Best for Race"
-		bestBtn.Parent = actionRow
-		addCorner(bestBtn, 10)
-		bestBtn.MouseButton1Click:Connect(function()
-			ActionRF:InvokeServer("EquipBest")
-			statusLabel.Text = "Equipped your best companions for the race!"
-		end)
+		-- Selected Boss Detail Card (appears after selecting a boss, with short info + "Race" button!)
+		if chosenBoss then
+			local detailCard = Instance.new("Frame")
+			detailCard.Size = UDim2.new(1, 0, 0, 134)
+			detailCard.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+			detailCard.Parent = contentScroll
+			addCorner(detailCard, 12)
+			addStroke(detailCard, chosenBoss.accent, 2)
 
-		local raceBtn = Instance.new("TextButton")
-		raceBtn.Size = UDim2.new(0.48, 0, 1, 0)
-		raceBtn.Position = UDim2.new(0.52, 0, 0, 0)
-		raceBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
-		raceBtn.TextColor3 = Color3.new(1, 1, 1)
-		raceBtn.Font = Enum.Font.GothamBold
-		raceBtn.TextSize = 14
-		raceBtn.Text = "Start 3D Race vs Boss " .. tostring(selectedBossId)
-		raceBtn.Parent = actionRow
-		addCorner(raceBtn, 10)
-		raceBtn.MouseButton1Click:Connect(function()
-			statusLabel.Text = "Racing on the 3D track..."
-			local res = ActionRF:InvokeServer("StartRace", selectedBossId)
-			if res and res.ok then
-				if res.won then
-					statusLabel.Text = string.format(
-						"Victory! You crossed the finish line ahead of %s (%s) and earned +%s Coins!",
-						res.bossName,
-						res.difficulty,
-						formatNumber(res.reward)
-					)
-				else
-					statusLabel.Text = string.format(
-						"Lost to %s (%s). No penalty — hatch & equip faster companions!",
-						res.bossName,
-						res.difficulty
-					)
-				end
-			elseif res and res.message then
-				statusLabel.Text = res.message
-			end
-		end)
+			local colorBar = Instance.new("Frame")
+			colorBar.Size = UDim2.new(0, 8, 1, -16)
+			colorBar.Position = UDim2.fromOffset(10, 8)
+			colorBar.BackgroundColor3 = chosenBoss.color
+			colorBar.Parent = detailCard
+			addCorner(colorBar, 4)
 
-		for _, boss in ipairs(GameConfig.BOSSES) do
-			local card = Instance.new("TextButton")
-			card.Size = UDim2.new(1, 0, 0, 44)
-			card.BackgroundColor3 = (boss.id == selectedBossId) and Color3.fromRGB(30, 58, 138) or Color3.fromRGB(30, 41, 59)
-			card.TextColor3 = Color3.new(1, 1, 1)
-			card.Font = Enum.Font.GothamMedium
-			card.TextSize = 13
-			card.TextXAlignment = Enum.TextXAlignment.Left
-			local beaten = currentState.beatenBosses and currentState.beatenBosses[tostring(boss.id)]
-			card.Text = string.format(
-				"  %s: %s  |  Speed: %d  |  Rec: %d+  |  Reward: +%s Coins%s",
-				boss.name,
-				boss.difficulty,
-				boss.speed,
-				boss.recommendedSpeed,
-				formatNumber(boss.reward),
-				beaten and "  [Beaten]" or ""
+			local headerLbl = Instance.new("TextLabel")
+			headerLbl.Size = UDim2.new(1, -180, 0, 26)
+			headerLbl.Position = UDim2.fromOffset(28, 10)
+			headerLbl.BackgroundTransparency = 1
+			headerLbl.TextXAlignment = Enum.TextXAlignment.Left
+			headerLbl.Font = Enum.Font.GothamBold
+			headerLbl.TextSize = 16
+			headerLbl.TextColor3 = Color3.new(1, 1, 1)
+			headerLbl.Text = string.format("%s — %s", chosenBoss.name, chosenBoss.title)
+			headerLbl.Parent = detailCard
+
+			local diffBadge = Instance.new("TextLabel")
+			diffBadge.Size = UDim2.fromOffset(130, 24)
+			diffBadge.Position = UDim2.new(1, -142, 0, 10)
+			diffBadge.BackgroundColor3 = chosenBoss.color
+			diffBadge.TextColor3 = Color3.new(1, 1, 1)
+			diffBadge.Font = Enum.Font.GothamBold
+			diffBadge.TextSize = 12
+			diffBadge.Text = "Difficulty: " .. chosenBoss.difficulty
+			diffBadge.Parent = detailCard
+			addCorner(diffBadge, 6)
+
+			local descLbl = Instance.new("TextLabel")
+			descLbl.Size = UDim2.new(1, -40, 0, 22)
+			descLbl.Position = UDim2.fromOffset(28, 38)
+			descLbl.BackgroundTransparency = 1
+			descLbl.TextXAlignment = Enum.TextXAlignment.Left
+			descLbl.Font = Enum.Font.Gotham
+			descLbl.TextSize = 12
+			descLbl.TextColor3 = Color3.fromRGB(203, 213, 225)
+			descLbl.Text = chosenBoss.description
+			descLbl.Parent = detailCard
+
+			local ready = playerSpeed > chosenBoss.speed
+			local statsInfo = Instance.new("TextLabel")
+			statsInfo.Size = UDim2.new(1, -40, 0, 20)
+			statsInfo.Position = UDim2.fromOffset(28, 62)
+			statsInfo.BackgroundTransparency = 1
+			statsInfo.TextXAlignment = Enum.TextXAlignment.Left
+			statsInfo.Font = Enum.Font.GothamBold
+			statsInfo.TextSize = 12
+			statsInfo.TextColor3 = ready and Color3.fromRGB(74, 222, 128) or Color3.fromRGB(251, 191, 36)
+			statsInfo.Text = string.format(
+				"Boss Speed: %d SPD  |  Rec Speed: %d+  |  Win Reward: +%s Coins  |  Your Speed: %d",
+				chosenBoss.speed,
+				chosenBoss.recommendedSpeed,
+				formatNumber(chosenBoss.reward),
+				playerSpeed
 			)
+			statsInfo.Parent = detailCard
+
+			-- Action buttons: Equip Best for Race + "Race" button
+			local bestBtn = Instance.new("TextButton")
+			bestBtn.Size = UDim2.new(0.45, 0, 0, 34)
+			bestBtn.Position = UDim2.new(0, 28, 1, -44)
+			bestBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
+			bestBtn.TextColor3 = Color3.new(1, 1, 1)
+			bestBtn.Font = Enum.Font.GothamBold
+			bestBtn.TextSize = 12
+			bestBtn.Text = "Equip Best for Race"
+			bestBtn.Parent = detailCard
+			addCorner(bestBtn, 8)
+			bestBtn.MouseButton1Click:Connect(function()
+				ActionRF:InvokeServer("EquipBest")
+				statusLabel.Text = "Equipped your fastest companions for the race!"
+			end)
+
+			local raceBtn = Instance.new("TextButton")
+			raceBtn.Size = UDim2.new(0.46, 0, 0, 34)
+			raceBtn.Position = UDim2.new(0.51, 0, 1, -44)
+			raceBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+			raceBtn.TextColor3 = Color3.new(1, 1, 1)
+			raceBtn.Font = Enum.Font.GothamBold
+			raceBtn.TextSize = 14
+			raceBtn.Text = "Race"
+			raceBtn.Parent = detailCard
+			addCorner(raceBtn, 8)
+			raceBtn.MouseButton1Click:Connect(function()
+				statusLabel.Text = "Racing " .. chosenBoss.name .. " (" .. chosenBoss.title .. ") on the 3D track..."
+				local res = ActionRF:InvokeServer("StartRace", chosenBoss.id)
+				if res and res.ok then
+					if res.won then
+						statusLabel.Text = string.format(
+							"Victory! You crossed the finish line ahead of %s (%s) and earned +%s Coins!",
+							res.bossName,
+							res.difficulty,
+							formatNumber(res.reward)
+						)
+					else
+						statusLabel.Text = string.format(
+							"Lost to %s (%s). No penalty — hatch & equip faster companions!",
+							res.bossName,
+							res.difficulty
+						)
+					end
+				elseif res and res.message then
+					statusLabel.Text = res.message
+				end
+			end)
+		else
+			local promptBox = Instance.new("Frame")
+			promptBox.Size = UDim2.new(1, 0, 0, 44)
+			promptBox.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+			promptBox.Parent = contentScroll
+			addCorner(promptBox, 10)
+			addStroke(promptBox, Color3.fromRGB(59, 130, 246), 1)
+
+			local promptLbl = Instance.new("TextLabel")
+			promptLbl.Size = UDim2.new(1, -24, 1, 0)
+			promptLbl.Position = UDim2.fromOffset(12, 0)
+			promptLbl.BackgroundTransparency = 1
+			promptLbl.TextXAlignment = Enum.TextXAlignment.Left
+			promptLbl.Font = Enum.Font.GothamBold
+			promptLbl.TextSize = 13
+			promptLbl.TextColor3 = Color3.fromRGB(147, 197, 253)
+			promptLbl.Text = "Choose a boss below to see its speed & difficulty, then click Race!"
+			promptLbl.Parent = promptBox
+		end
+
+		-- Boss Selector List (each shows short info: Name, Title, Difficulty, Speed, Reward)
+		for _, boss in ipairs(GameConfig.BOSSES) do
+			local isSelected = (boss.id == selectedBossId)
+			local beaten = currentState.beatenBosses and currentState.beatenBosses[tostring(boss.id)]
+
+			local card = Instance.new("TextButton")
+			card.Size = UDim2.new(1, 0, 0, 48)
+			card.BackgroundColor3 = isSelected and Color3.fromRGB(30, 58, 138) or Color3.fromRGB(30, 41, 59)
+			card.Text = ""
 			card.Parent = contentScroll
 			addCorner(card, 10)
+			if isSelected then
+				addStroke(card, boss.accent, 2)
+			end
+
+			local swatch = Instance.new("Frame")
+			swatch.Size = UDim2.fromOffset(10, 32)
+			swatch.Position = UDim2.fromOffset(10, 8)
+			swatch.BackgroundColor3 = boss.color
+			swatch.Parent = card
+			addCorner(swatch, 5)
+
+			local leftLbl = Instance.new("TextLabel")
+			leftLbl.Size = UDim2.new(0.54, 0, 1, 0)
+			leftLbl.Position = UDim2.fromOffset(28, 0)
+			leftLbl.BackgroundTransparency = 1
+			leftLbl.TextXAlignment = Enum.TextXAlignment.Left
+			leftLbl.Font = Enum.Font.GothamBold
+			leftLbl.TextSize = 13
+			leftLbl.TextColor3 = Color3.new(1, 1, 1)
+			leftLbl.Text = string.format("%s: %s (%s)%s", boss.name, boss.title, boss.difficulty, beaten and " [Beaten]" or "")
+			leftLbl.Parent = card
+
+			local rightLbl = Instance.new("TextLabel")
+			rightLbl.Size = UDim2.new(0.42, -16, 1, 0)
+			rightLbl.Position = UDim2.new(0.58, 0, 0, 0)
+			rightLbl.BackgroundTransparency = 1
+			rightLbl.TextXAlignment = Enum.TextXAlignment.Right
+			rightLbl.Font = Enum.Font.GothamMedium
+			rightLbl.TextSize = 12
+			rightLbl.TextColor3 = Color3.fromRGB(203, 213, 225)
+			rightLbl.Text = string.format("Speed: %d  |  +%s Coins", boss.speed, formatNumber(boss.reward))
+			rightLbl.Parent = card
+
 			card.MouseButton1Click:Connect(function()
 				selectedBossId = boss.id
+				statusLabel.Text = string.format("Selected %s (%s) — Speed: %d SPD. Click Race when ready!", boss.name, boss.difficulty, boss.speed)
 				renderContent()
 			end)
 		end
@@ -561,7 +674,6 @@ renderContent = function()
 			row.Parent = contentScroll
 			addCorner(row, 10)
 
-			-- Multi-color UIGradient ribbon preview matching the 3D Trail ColorSequence
 			local swatch = Instance.new("Frame")
 			swatch.Size = UDim2.fromOffset(48, 18)
 			swatch.Position = UDim2.fromOffset(12, 16)
@@ -746,7 +858,7 @@ end
 -- Create Tab Buttons
 for _, def in ipairs(tabDefs) do
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(0, 148, 1, 0)
+	btn.Size = UDim2.new(0, 152, 1, 0)
 	btn.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 	btn.TextColor3 = Color3.new(1, 1, 1)
 	btn.Font = Enum.Font.GothamBold
@@ -835,7 +947,12 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		mainFrame.Visible = false
 		inspectModal.Visible = false
 		hatchModal.Visible = false
-		raceBanner.Text = string.format("RACING %s (%s) — SPRINT TO FINISH!", tostring(info.bossName), tostring(info.difficulty))
+		raceBanner.Text = string.format(
+			"RACING %s (%s — %s) — SPRINT TO FINISH!",
+			tostring(info.bossName),
+			tostring(info.bossTitle or ""),
+			tostring(info.difficulty)
+		)
 		raceBanner.Visible = true
 	else
 		raceBanner.Visible = false
