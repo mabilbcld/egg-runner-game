@@ -573,7 +573,7 @@ local hoverBosses: { { hrp: BasePart, baseCF: CFrame, phase: number } } = {}
 local traderRigRef: TraderRig? = nil
 
 local TRACK_START_Z = -70
-local TRACK_END_Z = -370
+local TRACK_END_Z = -520
 local TRACK_LENGTH = math.abs(TRACK_END_Z - TRACK_START_Z)
 
 local function defaultState(): PlayerState
@@ -1637,7 +1637,7 @@ local function buildSpectacularTrack(world: Folder)
 	end
 
 	local trackStartEdge = -66
-	local trackEndEdge = -402
+	local trackEndEdge = TRACK_END_Z - 32
 	local fullLen = math.abs(trackEndEdge - trackStartEdge)
 	local trackDeckMidZ = (trackStartEdge + trackEndEdge) / 2
 	local trackMidZ = (TRACK_START_Z + TRACK_END_Z) / 2
@@ -1733,7 +1733,7 @@ local function buildSpectacularTrack(world: Folder)
 	end
 	makeSign(startBeam, "🏁 GO!", 3.2, 140, 50, Color3.fromRGB(74, 222, 128))
 
-	-- 7. 6 Massive Overhead Neon Turbo-Tunnel Arches cycling through radiant stadium colors
+	-- 7. 9 Massive Overhead Neon Turbo-Tunnel Arches cycling through radiant stadium colors
 	local archColors = {
 		Color3.fromRGB(56, 189, 248),  -- Cyan
 		Color3.fromRGB(99, 102, 241),  -- Indigo
@@ -1741,9 +1741,12 @@ local function buildSpectacularTrack(world: Folder)
 		Color3.fromRGB(250, 204, 21),  -- Gold
 		Color3.fromRGB(251, 146, 60),  -- Blaze Orange
 		Color3.fromRGB(244, 63, 94),   -- Neon Crimson
+		Color3.fromRGB(34, 197, 94),   -- Emerald
+		Color3.fromRGB(56, 189, 248),  -- Cyan
+		Color3.fromRGB(250, 204, 21),  -- Gold
 	}
 	for idx, aCol in ipairs(archColors) do
-		local az = TRACK_START_Z - 38 - (idx - 1) * 46
+		local az = TRACK_START_Z - 42 - (idx - 1) * 46
 		for _, side in ipairs({ -1, 1 }) do
 			-- Angled futuristic stadium rib legs
 			addTrackPart(
@@ -1795,7 +1798,7 @@ local function buildSpectacularTrack(world: Folder)
 		Color3.fromRGB(255, 219, 172),
 		Color3.fromRGB(141, 85, 36),
 	}
-	for _, standZ in ipairs({ -145, -265 }) do
+	for _, standZ in ipairs({ -150, -280, -410 }) do
 		for _, side in ipairs({ -1, 1 }) do
 			local baseX = side * 34.5
 			local canopyCol = side < 0 and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(220, 38, 38)
@@ -1826,7 +1829,7 @@ local function buildSpectacularTrack(world: Folder)
 	end
 
 	-- 9. Towering Stadium Floodlight Masts illuminating the race track
-	for _, fz in ipairs({ -95, -185, -275, -345 }) do
+	for _, fz in ipairs({ -95, -175, -255, -335, -415, -495 }) do
 		for _, side in ipairs({ -1, 1 }) do
 			addTrackPart("LightMast", Vector3.new(1.4, 34, 1.4), CFrame.new(side * 46, 17, fz), Color3.fromRGB(71, 85, 105), Enum.Material.Metal, true)
 			local headCF = CFrame.new(side * 43, 33.5, fz) * CFrame.Angles(0, 0, side * math.rad(28))
@@ -1841,7 +1844,7 @@ local function buildSpectacularTrack(world: Folder)
 	end
 
 	-- 10. Final-Stretch Flaming Stadium Braziers lining the last 60 studs before Finish!
-	for _, bz in ipairs({ -315, -335, -355 }) do
+	for _, bz in ipairs({ TRACK_END_Z + 55, TRACK_END_Z + 35, TRACK_END_Z + 15 }) do
 		for _, side in ipairs({ -1, 1 }) do
 			addTrackPart("TorchPillar", Vector3.new(2.2, 8.5, 2.2), CFrame.new(side * 28.2, 4.25, bz), Color3.fromRGB(202, 138, 4), Enum.Material.Metal, true)
 			local bowl = addTrackPart("TorchBowl", Vector3.new(3.4, 1.4, 3.4), CFrame.new(side * 28.2, 9.1, bz), Color3.fromRGB(251, 146, 60), Enum.Material.Neon, false)
@@ -2184,7 +2187,7 @@ runBossRace = function(player: Player, bossId: number)
 
 	local crossTargetZ = TRACK_END_Z - 3
 	local totalDist = math.abs(crossTargetZ - TRACK_START_Z)
-	local duration = 3.2
+	local duration = 4.8
 	local elapsed = 0
 	local humanPassed = false
 	local bossPassed = false
