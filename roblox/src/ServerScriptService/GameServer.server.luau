@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("EggRunnerShared")
 local GameConfig = require(SharedFolder:WaitForChild("GameConfig"))
+local AnimalIcons = require(SharedFolder:WaitForChild("AnimalIcons"))
 
 local DATASTORE_NAME = "EggRunnerPlayerData_v2"
 local dataStore: DataStore? = nil
@@ -888,7 +889,11 @@ local function rebuildCompanions(player: Player)
 		pet.CFrame = hrp.CFrame * CFrame.new(0, 0, 4)
 		pet.Parent = folder
 
-		makeSign(pet, meta.emoji, 2.2, 72, 72)
+		local petBB = Instance.new("BillboardGui")
+		petBB.Size = UDim2.fromOffset(64, 64)
+		petBB.StudsOffset = Vector3.new(0, 2.3, 0)
+		petBB.Parent = pet
+		AnimalIcons.CreatePortrait(petBB, meta.name, 64, 2)
 		table.insert(spawned, pet)
 	end
 

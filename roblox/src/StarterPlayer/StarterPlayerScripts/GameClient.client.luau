@@ -19,6 +19,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("EggRunnerShared")
 local GameConfig = require(SharedFolder:WaitForChild("GameConfig"))
+local AnimalIcons = require(SharedFolder:WaitForChild("AnimalIcons"))
 
 local Remotes = ReplicatedStorage:WaitForChild("EggRunnerRemotes")
 local ActionRF = Remotes:WaitForChild("Action") :: RemoteFunction
@@ -665,15 +666,12 @@ hatchModal.Parent = screenGui
 addCorner(hatchModal, 16)
 addStroke(hatchModal, Color3.fromRGB(34, 197, 94), 2)
 
-local hatchEmoji = Instance.new("TextLabel")
-hatchEmoji.Size = UDim2.new(1, 0, 0, 72)
-hatchEmoji.Position = UDim2.fromOffset(0, 14)
-hatchEmoji.BackgroundTransparency = 1
-hatchEmoji.Font = Enum.Font.GothamBold
-hatchEmoji.TextSize = 56
-hatchEmoji.TextColor3 = Color3.new(1, 1, 1)
-hatchEmoji.ZIndex = 31
-hatchEmoji.Parent = hatchModal
+local hatchPortraitHost = Instance.new("Frame")
+hatchPortraitHost.Size = UDim2.fromOffset(74, 74)
+hatchPortraitHost.Position = UDim2.new(0.5, -37, 0, 14)
+hatchPortraitHost.BackgroundTransparency = 1
+hatchPortraitHost.ZIndex = 31
+hatchPortraitHost.Parent = hatchModal
 
 local hatchTitle = Instance.new("TextLabel")
 hatchTitle.Size = UDim2.new(1, -24, 0, 28)
@@ -852,17 +850,9 @@ local function openInspectModal(eggId: string)
 		nameLbl.ZIndex = 23
 		nameLbl.Parent = card
 
-		-- Big suggestive animal picture
-		local pic = Instance.new("TextLabel")
-		pic.Size = UDim2.new(1, 0, 0, 52)
-		pic.Position = UDim2.fromOffset(0, 26)
-		pic.BackgroundTransparency = 1
-		pic.Font = Enum.Font.GothamBold
-		pic.TextSize = 40
-		pic.Text = animal.emoji
-		pic.TextColor3 = Color3.new(1, 1, 1)
-		pic.ZIndex = 23
-		pic.Parent = card
+		-- Distinct, name-accurate illustrated animal portrait
+		local pic = AnimalIcons.CreatePortrait(card, animal.name, 52, 23)
+		pic.Position = UDim2.new(0.5, -26, 0, 26)
 
 		-- Drop percentage ONLY (no speed displayed!)
 		local boosted = (luck > 0 and chances[i] > animal.chance + 0.0001)
@@ -1135,20 +1125,24 @@ renderContent = function()
 			nameLbl.Text = shortName
 			nameLbl.Parent = row
 
-			-- Visual row of animal pictures inside the egg
-			local previewStr = ""
-			for _, a in ipairs(egg.animals) do
-				previewStr ..= a.emoji .. " "
+			-- Visual row of 6 distinct illustrated animal portraits inside the egg
+			local previewRow = Instance.new("Frame")
+			previewRow.Size = UDim2.new(1, -286, 1, 0)
+			previewRow.Position = UDim2.fromOffset(158, 0)
+			previewRow.BackgroundTransparency = 1
+			previewRow.Parent = row
+
+			local previewLayout = Instance.new("UIListLayout")
+			previewLayout.FillDirection = Enum.FillDirection.Horizontal
+			previewLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			previewLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			previewLayout.Padding = UDim.new(0, 4)
+			previewLayout.Parent = previewRow
+
+			for aIdx, a in ipairs(egg.animals) do
+				local mini = AnimalIcons.CreatePortrait(previewRow, a.name, 26, 3)
+				mini.LayoutOrder = aIdx
 			end
-			local previewLbl = Instance.new("TextLabel")
-			previewLbl.Size = UDim2.new(1, -286, 1, 0)
-			previewLbl.Position = UDim2.fromOffset(158, 0)
-			previewLbl.BackgroundTransparency = 1
-			previewLbl.TextXAlignment = Enum.TextXAlignment.Left
-			previewLbl.Font = Enum.Font.Gotham
-			previewLbl.TextSize = 16
-			previewLbl.Text = previewStr
-			previewLbl.Parent = row
 
 			local viewBtn = Instance.new("TextButton")
 			viewBtn.Size = UDim2.fromOffset(116, 36)
@@ -1402,29 +1396,29 @@ renderContent = function()
 				row.Parent = contentScroll
 				addCorner(row, 10)
 
-				local pic = Instance.new("TextLabel")
+				local pic = Instance.new("Frame")
 				pic.Size = UDim2.fromOffset(38, 38)
 				pic.Position = UDim2.fromOffset(8, 6)
-				pic.Font = Enum.Font.GothamBold
-				pic.TextSize = 24
-				pic.Text = item.meta.emoji
-				pic.TextColor3 = Color3.new(1, 1, 1)
 				pic.Parent = row
 				addCorner(pic, 8)
 				applySwatchColor(pic, item.meta.eggColor, item.meta.eggId == "secret")
 				if item.meta.eggId == "secret" then
 					addStroke(pic, Color3.fromRGB(248, 250, 252), 1)
 				end
+				local portrait = AnimalIcons.CreatePortrait(pic, item.meta.name, 32, 3)
+				portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+				portrait.Position = UDim2.fromScale(0.5, 0.5)
 
 				local lbl = Instance.new("TextLabel")
 				lbl.Size = UDim2.new(1, -210, 1, 0)
 				lbl.Position = UDim2.fromOffset(54, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
+				lbl.TextTruncate = Enum.TextTruncate.AtEnd
 				lbl.Font = Enum.Font.GothamBold
-				lbl.TextSize = 14
+				lbl.TextSize = 13
 				lbl.TextColor3 = Color3.new(1, 1, 1)
-				lbl.Text = string.format("⚡ +%d   🐾 %d/%d", item.meta.speed, item.eq, item.owned)
+				lbl.Text = string.format("%s  ⚡+%d  🐾%d/%d", item.meta.name, item.meta.speed, item.eq, item.owned)
 				lbl.Parent = row
 
 				local delBtn = Instance.new("TextButton")
@@ -1533,7 +1527,8 @@ inspectOpenBtn.MouseButton1Click:Connect(function()
 		inspectModal.Visible = false
 		lastHatchedKey = res.key
 		lastOpenedEggId = res.eggId
-		hatchEmoji.Text = res.animal.emoji
+		clearChildrenKeepLayout(hatchPortraitHost)
+		AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
 		hatchTitle.Text = res.animal.name .. (res.isNew and " ✨" or "")
 		hatchSub.Text = string.format("🎯 %s%%   ⚡ +%d", tostring(res.animal.chance), res.animal.speed)
 		hatchModal.Visible = true
