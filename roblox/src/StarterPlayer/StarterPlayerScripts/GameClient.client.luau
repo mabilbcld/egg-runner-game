@@ -1,10 +1,17 @@
 --!strict
--- Client UI & interaction controller for Egg Runner (builds ScreenGui programmatically)
--- Features boss selection with short info card (speed, difficulty, description, reward)
--- and reveals the "Race" button after selecting a boss.
+-- Client UI & controller-ready interaction script for Egg Runner (Roblox)
+-- Features:
+--  * Automatic Nearby Boss Card when you walk close to any Boss (shows speed, difficulty, reward & Race button)
+--  * Full Gamepad / Controller support: ButtonX (Race near boss / interact), ButtonY (Equip Best),
+--    ButtonA (confirm selected button), ButtonB (close menu/modal), L1/R1 (switch tabs)
+--  * Two-step Egg Inspection -> Open Egg modal, 10-rarity Trail Shop, and Inventory (Delete + Equip Best)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -31,11 +38,15 @@ local currentState: any = {
 }
 
 local selectedBossId: number? = nil
+local nearbyBossId: number? = nil
+local isCurrentlyRacing = false
 local activeTab = "race"
 local inspectedEggId: string? = nil
 local lastHatchedKey: string? = nil
 local lastOpenedEggId: string? = nil
 local panelOpen = false
+
+local tabOrder = { "race", "eggs", "trails", "inventory" }
 
 local function formatNumber(n: number): string
 	if n >= 1000000 then
@@ -137,10 +148,10 @@ toggleBtn.Text = "Open Menu"
 toggleBtn.Parent = topBar
 addCorner(toggleBtn, 8)
 
--- Live Race Banner (visible while 3D race runs)
+-- Live Race / Result Toast Banner
 local raceBanner = Instance.new("TextLabel")
-raceBanner.Size = UDim2.new(0, 420, 0, 38)
-raceBanner.Position = UDim2.new(0.5, -210, 0, 74)
+raceBanner.Size = UDim2.new(0, 520, 0, 40)
+raceBanner.Position = UDim2.new(0.5, -260, 0, 74)
 raceBanner.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 raceBanner.TextColor3 = Color3.fromRGB(250, 204, 21)
 raceBanner.Font = Enum.Font.GothamBold
@@ -148,7 +159,81 @@ raceBanner.TextSize = 14
 raceBanner.Visible = false
 raceBanner.Parent = screenGui
 addCorner(raceBanner, 10)
-addStroke(raceBanner, Color3.fromRGB(250, 204, 21), 1)
+local raceBannerStroke = Instance.new("UIStroke")
+raceBannerStroke.Color = Color3.fromRGB(250, 204, 21)
+raceBannerStroke.Thickness = 1.5
+raceBannerStroke.Parent = raceBanner
+
+-- Proximity Nearby Boss Card (appears automatically when walking close to any Boss!)
+local nearbyCard = Instance.new("Frame")
+nearbyCard.Size = UDim2.new(0, 520, 0, 118)
+nearbyCard.Position = UDim2.new(0.5, -260, 1, -138)
+nearbyCard.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+nearbyCard.Visible = false
+nearbyCard.ZIndex = 12
+nearbyCard.Parent = screenGui
+addCorner(nearbyCard, 14)
+local nearbyStroke = Instance.new("UIStroke")
+nearbyStroke.Color = Color3.fromRGB(34, 197, 94)
+nearbyStroke.Thickness = 2
+nearbyStroke.Parent = nearbyCard
+
+local nearbyTitle = Instance.new("TextLabel")
+nearbyTitle.Size = UDim2.new(1, -155, 0, 26)
+nearbyTitle.Position = UDim2.fromOffset(16, 10)
+nearbyTitle.BackgroundTransparency = 1
+nearbyTitle.TextXAlignment = Enum.TextXAlignment.Left
+nearbyTitle.Font = Enum.Font.GothamBold
+nearbyTitle.TextSize = 16
+nearbyTitle.TextColor3 = Color3.new(1, 1, 1)
+nearbyTitle.ZIndex = 13
+nearbyTitle.Parent = nearbyCard
+
+local nearbyDiffBadge = Instance.new("TextLabel")
+nearbyDiffBadge.Size = UDim2.fromOffset(128, 24)
+nearbyDiffBadge.Position = UDim2.new(1, -140, 0, 10)
+nearbyDiffBadge.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
+nearbyDiffBadge.TextColor3 = Color3.new(1, 1, 1)
+nearbyDiffBadge.Font = Enum.Font.GothamBold
+nearbyDiffBadge.TextSize = 12
+nearbyDiffBadge.ZIndex = 13
+nearbyDiffBadge.Parent = nearbyCard
+addCorner(nearbyDiffBadge, 6)
+
+local nearbyInfo = Instance.new("TextLabel")
+nearbyInfo.Size = UDim2.new(1, -32, 0, 22)
+nearbyInfo.Position = UDim2.fromOffset(16, 38)
+nearbyInfo.BackgroundTransparency = 1
+nearbyInfo.TextXAlignment = Enum.TextXAlignment.Left
+nearbyInfo.Font = Enum.Font.GothamBold
+nearbyInfo.TextSize = 12
+nearbyInfo.TextColor3 = Color3.fromRGB(203, 213, 225)
+nearbyInfo.ZIndex = 13
+nearbyInfo.Parent = nearbyCard
+
+local nearbyBestBtn = Instance.new("TextButton")
+nearbyBestBtn.Size = UDim2.new(0.45, 0, 0, 36)
+nearbyBestBtn.Position = UDim2.new(0, 16, 1, -46)
+nearbyBestBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
+nearbyBestBtn.TextColor3 = Color3.new(1, 1, 1)
+nearbyBestBtn.Font = Enum.Font.GothamBold
+nearbyBestBtn.TextSize = 12
+nearbyBestBtn.Text = "Equip Best [Y]"
+nearbyBestBtn.ZIndex = 13
+nearbyBestBtn.Parent = nearbyCard
+addCorner(nearbyBestBtn, 8)
+
+local nearbyRaceBtn = Instance.new("TextButton")
+nearbyRaceBtn.Size = UDim2.new(0.48, 0, 0, 36)
+nearbyRaceBtn.Position = UDim2.new(0.50, 0, 1, -46)
+nearbyRaceBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+nearbyRaceBtn.TextColor3 = Color3.new(1, 1, 1)
+nearbyRaceBtn.Font = Enum.Font.GothamBold
+nearbyRaceBtn.TextSize = 14
+nearbyRaceBtn.Text = "Race  [X / E]"
+nearbyRaceBtn.ZIndex = 13
+nearbyRaceBtn.Parent = nearbyCard
+addCorner(nearbyRaceBtn, 8)
 
 -- Main Menu Frame
 local mainFrame = Instance.new("Frame")
@@ -189,7 +274,7 @@ statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 statusLabel.Font = Enum.Font.GothamMedium
 statusLabel.TextSize = 13
 statusLabel.TextColor3 = Color3.fromRGB(148, 163, 184)
-statusLabel.Text = "Select a boss below to view its info and start a race, or open your Free Common Egg!"
+statusLabel.Text = "Walk up to any Boss (press X/E to Race), open your Free Common Egg, or talk to Trader Sam!"
 statusLabel.Parent = mainFrame
 
 -- Scrolling Content Area
@@ -337,6 +422,21 @@ hatchCloseBtn.Parent = hatchModal
 addCorner(hatchCloseBtn, 8)
 
 local renderContent: () -> ()
+local toastSeq = 0
+
+local function showResultToast(msg: string, color: Color3)
+	toastSeq += 1
+	local mySeq = toastSeq
+	raceBanner.Text = msg
+	raceBanner.TextColor3 = color
+	raceBannerStroke.Color = color
+	raceBanner.Visible = true
+	task.delay(4.2, function()
+		if toastSeq == mySeq and not isCurrentlyRacing then
+			raceBanner.Visible = false
+		end
+	end)
+end
 
 local function clearChildrenKeepLayout(container: Instance)
 	for _, child in ipairs(container:GetChildren()) do
@@ -357,6 +457,36 @@ local function updateTopStats()
 		getLuckBonus(),
 		freeTxt
 	)
+end
+
+local function updateNearbyCard()
+	if isCurrentlyRacing or mainFrame.Visible or inspectModal.Visible or hatchModal.Visible or not nearbyBossId then
+		nearbyCard.Visible = false
+		return
+	end
+	local boss = GameConfig.FindBoss(nearbyBossId)
+	if not boss then
+		nearbyCard.Visible = false
+		return
+	end
+	local playerSpeed = getPlayerSpeed()
+	local ready = playerSpeed > boss.speed
+
+	nearbyStroke.Color = boss.platformColor
+	nearbyTitle.Text = string.format("%s — %s", boss.name, boss.title)
+	nearbyDiffBadge.Text = boss.difficulty
+	nearbyDiffBadge.BackgroundColor3 = boss.platformColor
+	nearbyDiffBadge.TextColor3 = (boss.id == 1 or boss.id == 5) and Color3.fromRGB(15, 23, 42) or Color3.new(1, 1, 1)
+
+	nearbyInfo.TextColor3 = ready and Color3.fromRGB(74, 222, 128) or Color3.fromRGB(251, 191, 36)
+	nearbyInfo.Text = string.format(
+		"Speed: %d SPD  |  Rec: %d+  |  Reward: +%s Coins  |  Your Speed: %d",
+		boss.speed,
+		boss.recommendedSpeed,
+		formatNumber(boss.reward),
+		playerSpeed
+	)
+	nearbyCard.Visible = true
 end
 
 local function openInspectModal(eggId: string)
@@ -407,10 +537,24 @@ local function openInspectModal(eggId: string)
 	end
 
 	inspectModal.Visible = true
+	updateNearbyCard()
+	if UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = inspectOpenBtn
+	end
+end
+
+local function launchRace(bossId: number)
+	if isCurrentlyRacing then
+		return
+	end
+	statusLabel.Text = "Starting 3D race..."
+	ActionRF:InvokeServer("StartRace", bossId)
 end
 
 renderContent = function()
 	updateTopStats()
+	updateNearbyCard()
+
 	for id, btn in pairs(tabButtons) do
 		btn.BackgroundColor3 = (id == activeTab) and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(30, 41, 59)
 	end
@@ -421,19 +565,18 @@ renderContent = function()
 		local playerSpeed = getPlayerSpeed()
 		local chosenBoss = selectedBossId and GameConfig.FindBoss(selectedBossId) or nil
 
-		-- Selected Boss Detail Card (appears after selecting a boss, with short info + "Race" button!)
 		if chosenBoss then
 			local detailCard = Instance.new("Frame")
 			detailCard.Size = UDim2.new(1, 0, 0, 134)
 			detailCard.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 			detailCard.Parent = contentScroll
 			addCorner(detailCard, 12)
-			addStroke(detailCard, chosenBoss.accent, 2)
+			addStroke(detailCard, chosenBoss.platformColor, 2)
 
 			local colorBar = Instance.new("Frame")
 			colorBar.Size = UDim2.new(0, 8, 1, -16)
 			colorBar.Position = UDim2.fromOffset(10, 8)
-			colorBar.BackgroundColor3 = chosenBoss.color
+			colorBar.BackgroundColor3 = chosenBoss.platformColor
 			colorBar.Parent = detailCard
 			addCorner(colorBar, 4)
 
@@ -451,8 +594,8 @@ renderContent = function()
 			local diffBadge = Instance.new("TextLabel")
 			diffBadge.Size = UDim2.fromOffset(130, 24)
 			diffBadge.Position = UDim2.new(1, -142, 0, 10)
-			diffBadge.BackgroundColor3 = chosenBoss.color
-			diffBadge.TextColor3 = Color3.new(1, 1, 1)
+			diffBadge.BackgroundColor3 = chosenBoss.platformColor
+			diffBadge.TextColor3 = (chosenBoss.id == 1 or chosenBoss.id == 5) and Color3.fromRGB(15, 23, 42) or Color3.new(1, 1, 1)
 			diffBadge.Font = Enum.Font.GothamBold
 			diffBadge.TextSize = 12
 			diffBadge.Text = "Difficulty: " .. chosenBoss.difficulty
@@ -467,7 +610,7 @@ renderContent = function()
 			descLbl.Font = Enum.Font.Gotham
 			descLbl.TextSize = 12
 			descLbl.TextColor3 = Color3.fromRGB(203, 213, 225)
-			descLbl.Text = string.format("Ride: %s — %s", chosenBoss.vehicle, chosenBoss.description)
+			descLbl.Text = chosenBoss.description
 			descLbl.Parent = detailCard
 
 			local ready = playerSpeed > chosenBoss.speed
@@ -488,7 +631,6 @@ renderContent = function()
 			)
 			statsInfo.Parent = detailCard
 
-			-- Action buttons: Equip Best for Race + "Race" button
 			local bestBtn = Instance.new("TextButton")
 			bestBtn.Size = UDim2.new(0.45, 0, 0, 34)
 			bestBtn.Position = UDim2.new(0, 28, 1, -44)
@@ -515,27 +657,12 @@ renderContent = function()
 			raceBtn.Parent = detailCard
 			addCorner(raceBtn, 8)
 			raceBtn.MouseButton1Click:Connect(function()
-				statusLabel.Text = "Racing " .. chosenBoss.name .. " (" .. chosenBoss.title .. ") on the 3D track..."
-				local res = ActionRF:InvokeServer("StartRace", chosenBoss.id)
-				if res and res.ok then
-					if res.won then
-						statusLabel.Text = string.format(
-							"Victory! You crossed the finish line ahead of %s (%s) and earned +%s Coins!",
-							res.bossName,
-							res.difficulty,
-							formatNumber(res.reward)
-						)
-					else
-						statusLabel.Text = string.format(
-							"Lost to %s (%s). No penalty — hatch & equip faster companions!",
-							res.bossName,
-							res.difficulty
-						)
-					end
-				elseif res and res.message then
-					statusLabel.Text = res.message
-				end
+				launchRace(chosenBoss.id)
 			end)
+
+			if mainFrame.Visible and UserInputService.GamepadEnabled then
+				GuiService.SelectedObject = raceBtn
+			end
 		else
 			local promptBox = Instance.new("Frame")
 			promptBox.Size = UDim2.new(1, 0, 0, 44)
@@ -552,11 +679,10 @@ renderContent = function()
 			promptLbl.Font = Enum.Font.GothamBold
 			promptLbl.TextSize = 13
 			promptLbl.TextColor3 = Color3.fromRGB(147, 197, 253)
-			promptLbl.Text = "Choose a boss below to see its speed & difficulty, then click Race!"
+			promptLbl.Text = "Choose a boss below (or walk close to one and press X/E) to Race!"
 			promptLbl.Parent = promptBox
 		end
 
-		-- Boss Selector List (each shows short info: Name, Title, Difficulty, Speed, Reward)
 		for _, boss in ipairs(GameConfig.BOSSES) do
 			local isSelected = (boss.id == selectedBossId)
 			local beaten = currentState.beatenBosses and currentState.beatenBosses[tostring(boss.id)]
@@ -568,13 +694,13 @@ renderContent = function()
 			card.Parent = contentScroll
 			addCorner(card, 10)
 			if isSelected then
-				addStroke(card, boss.accent, 2)
+				addStroke(card, boss.platformColor, 2)
 			end
 
 			local swatch = Instance.new("Frame")
 			swatch.Size = UDim2.fromOffset(10, 32)
 			swatch.Position = UDim2.fromOffset(10, 8)
-			swatch.BackgroundColor3 = boss.color
+			swatch.BackgroundColor3 = boss.platformColor
 			swatch.Parent = card
 			addCorner(swatch, 5)
 
@@ -878,12 +1004,29 @@ end
 toggleBtn.MouseButton1Click:Connect(function()
 	panelOpen = not panelOpen
 	mainFrame.Visible = panelOpen
-	toggleBtn.Text = panelOpen and "Hide Menu" or "Show Menu"
+	toggleBtn.Text = panelOpen and "Hide Menu" or "Open Menu"
+	updateNearbyCard()
+	if not panelOpen then
+		GuiService.SelectedObject = nil
+	end
+end)
+
+nearbyBestBtn.MouseButton1Click:Connect(function()
+	ActionRF:InvokeServer("EquipBest")
+	showResultToast("Equipped your best companions for the race!", Color3.fromRGB(147, 197, 253))
+end)
+
+nearbyRaceBtn.MouseButton1Click:Connect(function()
+	if nearbyBossId then
+		launchRace(nearbyBossId)
+	end
 end)
 
 inspectClose.MouseButton1Click:Connect(function()
 	inspectModal.Visible = false
 	inspectedEggId = nil
+	GuiService.SelectedObject = nil
+	updateNearbyCard()
 end)
 
 inspectOpenBtn.MouseButton1Click:Connect(function()
@@ -903,8 +1046,12 @@ inspectOpenBtn.MouseButton1Click:Connect(function()
 			res.animal.speed
 		)
 		hatchModal.Visible = true
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = hatchEquipBtn
+		end
 	elseif res and res.message then
 		statusLabel.Text = res.message
+		showResultToast(res.message, Color3.fromRGB(248, 113, 113))
 	end
 end)
 
@@ -913,6 +1060,8 @@ hatchEquipBtn.MouseButton1Click:Connect(function()
 		ActionRF:InvokeServer("EquipCompanion", lastHatchedKey)
 	end
 	hatchModal.Visible = false
+	GuiService.SelectedObject = nil
+	updateNearbyCard()
 end)
 
 hatchAgainBtn.MouseButton1Click:Connect(function()
@@ -924,6 +1073,89 @@ end)
 
 hatchCloseBtn.MouseButton1Click:Connect(function()
 	hatchModal.Visible = false
+	GuiService.SelectedObject = nil
+	updateNearbyCard()
+end)
+
+-- Proximity Detector: detect when the player walks close to any Boss platform in the 3D lineup
+RunService.Heartbeat:Connect(function()
+	if isCurrentlyRacing then
+		return
+	end
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return
+	end
+	local world = Workspace:FindFirstChild("EggRunnerWorld")
+	local lineup = world and world:FindFirstChild("BossLineup")
+	if not lineup then
+		return
+	end
+
+	local closestId: number? = nil
+	local closestDist = 18.5
+	for _, child in ipairs(lineup:GetChildren()) do
+		if child:IsA("BasePart") then
+			local bId = child:GetAttribute("BossId")
+			if type(bId) == "number" then
+				local dist = (hrp.Position - child.Position).Magnitude
+				if dist < closestDist then
+					closestDist = dist
+					closestId = bId
+				end
+			end
+		end
+	end
+
+	if closestId ~= nearbyBossId then
+		nearbyBossId = closestId
+		updateNearbyCard()
+	end
+end)
+
+-- Gamepad / Controller Shortcuts (ButtonY = Equip Best near boss, ButtonB = close UI, L1/R1 = switch tabs)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if input.UserInputType ~= Enum.UserInputType.Gamepad1 then
+		return
+	end
+
+	if input.KeyCode == Enum.KeyCode.ButtonB then
+		if hatchModal.Visible then
+			hatchModal.Visible = false
+			GuiService.SelectedObject = nil
+			updateNearbyCard()
+		elseif inspectModal.Visible then
+			inspectModal.Visible = false
+			inspectedEggId = nil
+			GuiService.SelectedObject = nil
+			updateNearbyCard()
+		elseif mainFrame.Visible then
+			panelOpen = false
+			mainFrame.Visible = false
+			toggleBtn.Text = "Open Menu"
+			GuiService.SelectedObject = nil
+			updateNearbyCard()
+		end
+		return
+	end
+
+	if gameProcessed then
+		return
+	end
+
+	if input.KeyCode == Enum.KeyCode.ButtonX and nearbyCard.Visible and nearbyBossId then
+		launchRace(nearbyBossId)
+	elseif input.KeyCode == Enum.KeyCode.ButtonY and nearbyCard.Visible and nearbyBossId then
+		ActionRF:InvokeServer("EquipBest")
+		showResultToast("Equipped your best companions for the race!", Color3.fromRGB(147, 197, 253))
+	elseif (input.KeyCode == Enum.KeyCode.ButtonL1 or input.KeyCode == Enum.KeyCode.ButtonR1) and mainFrame.Visible then
+		local idx = table.find(tabOrder, activeTab) or 1
+		local delta = (input.KeyCode == Enum.KeyCode.ButtonR1) and 1 or -1
+		local nextIdx = ((idx - 1 + delta) % #tabOrder) + 1
+		activeTab = tabOrder[nextIdx]
+		renderContent()
+	end
 end)
 
 -- Remote Listeners
@@ -946,7 +1178,7 @@ SelectBossPromptRE.OnClientEvent:Connect(function(bossId: number)
 	panelOpen = true
 	mainFrame.Visible = true
 	toggleBtn.Text = "Hide Menu"
-	statusLabel.Text = string.format("%s (%s) — %s | Speed: %d SPD. Click Race to challenge!", boss.name, boss.title, boss.difficulty, boss.speed)
+	statusLabel.Text = string.format("%s (%s) — %s | Speed: %d SPD. Click Race or press A!", boss.name, boss.title, boss.difficulty, boss.speed)
 	renderContent()
 end)
 
@@ -963,19 +1195,48 @@ end)
 
 RaceStateRE.OnClientEvent:Connect(function(info)
 	if info and info.racing then
+		isCurrentlyRacing = true
 		mainFrame.Visible = false
+		nearbyCard.Visible = false
 		inspectModal.Visible = false
 		hatchModal.Visible = false
+		GuiService.SelectedObject = nil
 		raceBanner.Text = string.format(
 			"RACING %s (%s — %s) — SPRINT TO FINISH!",
 			tostring(info.bossName),
 			tostring(info.bossTitle or ""),
 			tostring(info.difficulty)
 		)
+		raceBanner.TextColor3 = Color3.fromRGB(250, 204, 21)
+		raceBannerStroke.Color = Color3.fromRGB(250, 204, 21)
 		raceBanner.Visible = true
 	else
-		raceBanner.Visible = false
+		isCurrentlyRacing = false
 		mainFrame.Visible = panelOpen
+		updateNearbyCard()
+		local res = info and info.result
+		if res and res.ok then
+			if res.won then
+				local msg = string.format(
+					"Victory! Beat %s (%s) and earned +%s Coins!",
+					tostring(res.bossName),
+					tostring(res.difficulty),
+					formatNumber(res.reward)
+				)
+				statusLabel.Text = msg
+				showResultToast(msg, Color3.fromRGB(74, 222, 128))
+			else
+				local msg = string.format(
+					"Lost to %s (%s). No penalty — get faster companions!",
+					tostring(res.bossName),
+					tostring(res.difficulty)
+				)
+				statusLabel.Text = msg
+				showResultToast(msg, Color3.fromRGB(248, 113, 113))
+			end
+		else
+			raceBanner.Visible = false
+		end
 	end
 end)
 
