@@ -56,7 +56,7 @@ GameConfig.EGGS = {
 		accent = Color3.fromRGB(29, 78, 216),
 		animals = {
 			{ name = "Sparrow",    speed = 85,  chance = 41, emoji = "🐦" },
-			{ name = "Woodpecker", speed = 115, chance = 30, emoji = "🪶" },
+			{ name = "Woodpecker", speed = 115, chance = 30, emoji = "🦉" },
 			{ name = "Crow",       speed = 155, chance = 20, emoji = "🐦" },
 			{ name = "Hyena",      speed = 230, chance = 5,  emoji = "🐕" },
 			{ name = "Wolf",       speed = 310, chance = 3,  emoji = "🐺" },
@@ -89,7 +89,7 @@ GameConfig.EGGS = {
 			{ name = "Wild Boar", speed = 450,  chance = 30,   emoji = "🐗" },
 			{ name = "Bear",      speed = 600,  chance = 20,   emoji = "🐻" },
 			{ name = "Elephant",  speed = 880,  chance = 5,    emoji = "🐘" },
-			{ name = "Mammoth",   speed = 1180, chance = 3,    emoji = "🦣" },
+			{ name = "Mammoth",   speed = 1180, chance = 3,    emoji = "🐘" },
 			{ name = "Eagle",     speed = 2100, chance = 0.1,  emoji = "🦅" },
 		},
 	},
@@ -117,7 +117,7 @@ GameConfig.EGGS = {
 		isBlackAndWhite = true,
 		animals = {
 			{ name = "Goat",     speed = 1350,  chance = 41.99, emoji = "🐐" },
-			{ name = "Moose",    speed = 1800,  chance = 30,    emoji = "🫎" },
+			{ name = "Moose",    speed = 1800,  chance = 30,    emoji = "🦌" },
 			{ name = "Reindeer", speed = 2400,  chance = 20,    emoji = "🦌" },
 			{ name = "Antelope", speed = 3600,  chance = 5,     emoji = "🦌" },
 			{ name = "Griffin",  speed = 5200,  chance = 3,     emoji = "🦅" },

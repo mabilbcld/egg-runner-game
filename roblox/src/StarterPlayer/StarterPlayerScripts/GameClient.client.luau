@@ -520,10 +520,10 @@ contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 contentLayout.Padding = UDim.new(0, 8)
 contentLayout.Parent = contentScroll
 
--- Egg Inspection Modal (3x2 Picture Grid: Animal Picture + Drop % ONLY — NO speed shown!)
+-- Egg Inspection Modal (3x2 Picture Grid: Animal Name + Picture + Drop % ONLY — NO speed shown!)
 local inspectModal = Instance.new("Frame")
-inspectModal.Size = UDim2.new(0, 420, 0, 376)
-inspectModal.Position = UDim2.new(0.5, -210, 0.5, -188)
+inspectModal.Size = UDim2.new(0, 420, 0, 406)
+inspectModal.Position = UDim2.new(0.5, -210, 0.5, -203)
 inspectModal.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 inspectModal.Visible = false
 inspectModal.ZIndex = 20
@@ -599,14 +599,14 @@ addCorner(inspectClose, 8)
 
 -- 3x2 Picture Grid for the 6 animals inside the egg
 local inspectGrid = Instance.new("Frame")
-inspectGrid.Size = UDim2.new(1, -32, 0, 236)
+inspectGrid.Size = UDim2.new(1, -32, 0, 266)
 inspectGrid.Position = UDim2.fromOffset(16, 60)
 inspectGrid.BackgroundTransparency = 1
 inspectGrid.ZIndex = 21
 inspectGrid.Parent = inspectModal
 
 local inspectGridLayout = Instance.new("UIGridLayout")
-inspectGridLayout.CellSize = UDim2.fromOffset(122, 112)
+inspectGridLayout.CellSize = UDim2.fromOffset(122, 126)
 inspectGridLayout.CellPadding = UDim2.fromOffset(11, 11)
 inspectGridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 inspectGridLayout.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -839,13 +839,26 @@ local function openInspectModal(eggId: string)
 		addCorner(card, 12)
 		addStroke(card, i == 6 and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(51, 65, 85), i == 6 and 2 or 1)
 
+		-- Animal name on top of its picture/icon
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Size = UDim2.new(1, -8, 0, 20)
+		nameLbl.Position = UDim2.fromOffset(4, 6)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Font = Enum.Font.GothamBold
+		nameLbl.TextSize = 13
+		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLbl.TextColor3 = i == 6 and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(248, 250, 252)
+		nameLbl.Text = animal.name
+		nameLbl.ZIndex = 23
+		nameLbl.Parent = card
+
 		-- Big suggestive animal picture
 		local pic = Instance.new("TextLabel")
-		pic.Size = UDim2.new(1, 0, 0, 58)
-		pic.Position = UDim2.fromOffset(0, 8)
+		pic.Size = UDim2.new(1, 0, 0, 52)
+		pic.Position = UDim2.fromOffset(0, 26)
 		pic.BackgroundTransparency = 1
 		pic.Font = Enum.Font.GothamBold
-		pic.TextSize = 44
+		pic.TextSize = 40
 		pic.Text = animal.emoji
 		pic.TextColor3 = Color3.new(1, 1, 1)
 		pic.ZIndex = 23
@@ -854,12 +867,12 @@ local function openInspectModal(eggId: string)
 		-- Drop percentage ONLY (no speed displayed!)
 		local boosted = (luck > 0 and chances[i] > animal.chance + 0.0001)
 		local pctLbl = Instance.new("TextLabel")
-		pctLbl.Size = UDim2.new(1, -8, 0, 24)
-		pctLbl.Position = UDim2.fromOffset(4, boosted and 66 or 74)
+		pctLbl.Size = UDim2.new(1, -8, 0, 22)
+		pctLbl.Position = UDim2.fromOffset(4, boosted and 80 or 90)
 		pctLbl.BackgroundTransparency = 1
 		pctLbl.Font = Enum.Font.GothamBold
-		pctLbl.TextSize = 16
-		pctLbl.TextColor3 = i == 6 and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(241, 245, 249)
+		pctLbl.TextSize = 15
+		pctLbl.TextColor3 = i == 6 and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(203, 213, 225)
 		pctLbl.Text = tostring(animal.chance) .. "%"
 		pctLbl.ZIndex = 23
 		pctLbl.Parent = card
@@ -867,7 +880,7 @@ local function openInspectModal(eggId: string)
 		if boosted then
 			local luckLbl = Instance.new("TextLabel")
 			luckLbl.Size = UDim2.new(1, -8, 0, 18)
-			luckLbl.Position = UDim2.fromOffset(4, 90)
+			luckLbl.Position = UDim2.fromOffset(4, 102)
 			luckLbl.BackgroundTransparency = 1
 			luckLbl.Font = Enum.Font.GothamBold
 			luckLbl.TextSize = 11
