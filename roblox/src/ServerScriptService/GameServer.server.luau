@@ -189,6 +189,18 @@ local function updateLeaderstats(player: Player)
 	end
 end
 
+local function formatShort(n: number): string
+	if n >= 1000000 then
+		return string.format("%.1fM", n / 1000000)
+	elseif n >= 1000 then
+		if n % 1000 == 0 then
+			return tostring(math.floor(n / 1000)) .. "K"
+		end
+		return string.format("%.1fK", n / 1000)
+	end
+	return tostring(math.floor(n))
+end
+
 local function makeSign(parent: BasePart, text: string, offsetY: number, width: number, height: number, textColor: Color3?)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(width, height)
@@ -505,10 +517,10 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 	if showTag then
 		makeSign(
 			signAnchor,
-			boss.name .. ": " .. boss.title .. "\n" .. boss.difficulty .. " · " .. tostring(boss.speed) .. " SPD",
+			(boss.icon or "🏁") .. " " .. boss.difficulty .. "\n⚡ " .. tostring(boss.speed),
 			signHeight,
-			250,
-			68
+			190,
+			60
 		)
 	end
 
@@ -602,7 +614,7 @@ local function buildHumanTrader(spawnCFrame: CFrame, parent: Instance): TraderRi
 	weldParts(torso, leftLeg, CFrame.new(-0.5, -1.95, 0))
 	weldParts(torso, rightLeg, CFrame.new(0.5, -1.95, 0))
 
-	makeSign(head, "Trader Sam\nTrail Shop", 2.4, 170, 56, Color3.fromRGB(254, 240, 138))
+	makeSign(head, "✨ Sam", 2.2, 130, 44, Color3.fromRGB(254, 240, 138))
 
 	return {
 		model = model,
@@ -736,7 +748,7 @@ local function rebuildCompanions(player: Player)
 		pet.CFrame = hrp.CFrame * CFrame.new(0, 0, 4)
 		pet.Parent = folder
 
-		makeSign(pet, meta.emoji .. "\n" .. meta.name, 2.2, 100, 48)
+		makeSign(pet, meta.emoji, 2.2, 72, 72)
 		table.insert(spawned, pet)
 	end
 
@@ -821,8 +833,8 @@ local function buildBossLineup(world: Folder)
 		end)
 
 		local pp = Instance.new("ProximityPrompt")
-		pp.ActionText = "Race"
-		pp.ObjectText = string.format("%s: %s (%s · %d SPD)", boss.name, boss.title, boss.difficulty, boss.speed)
+		pp.ActionText = "🏁 Race"
+		pp.ObjectText = string.format("%s %s · ⚡%d", boss.icon or "🏁", boss.difficulty, boss.speed)
 		pp.MaxActivationDistance = 19
 		pp.HoldDuration = 0
 		pp.RequiresLineOfSight = false
@@ -893,7 +905,7 @@ local function buildTrailTraderShop(world: Folder)
 	end
 
 	local signBoard = addPart("ShopSign", Vector3.new(9.2, 2.0, 0.45), CFrame.new(0, 11.4, -3.5), woodDark, Enum.Material.Wood)
-	makeSign(signBoard, "TRAIL SHOP\nTalk to Trader Sam!", 1.8, 220, 62, Color3.fromRGB(254, 240, 138))
+	makeSign(signBoard, "✨ TRAILS", 1.8, 190, 54, Color3.fromRGB(254, 240, 138))
 
 	local vialColors = {
 		Color3.fromRGB(255, 255, 255),
@@ -928,8 +940,321 @@ local function buildTrailTraderShop(world: Folder)
 	local openTrails = function(player: Player)
 		OpenTabRE:FireClient(player, "trails")
 	end
-	addWorldTrigger(trigger, "Talk to Trader Sam", "Trail Shop", openTrails, Enum.KeyCode.ButtonX)
-	addWorldTrigger(counter, "Talk to Trader Sam", "Trail Shop", openTrails, Enum.KeyCode.ButtonX)
+	addWorldTrigger(trigger, "✨ Shop", "Trails", openTrails, Enum.KeyCode.ButtonX)
+	addWorldTrigger(counter, "✨ Shop", "Trails", openTrails, Enum.KeyCode.ButtonX)
+end
+
+-- Build a spectacular Grand Prix 3D Stadium Hyper-Track!
+local function buildSpectacularTrack(world: Folder)
+	local trackFolder = Instance.new("Folder")
+	trackFolder.Name = "SpectacularTrack"
+	trackFolder.Parent = world
+
+	local function addTrackPart(
+		name: string,
+		size: Vector3,
+		cf: CFrame,
+		color: Color3,
+		material: Enum.Material,
+		canCollide: boolean?,
+		transparency: number?,
+		shape: Enum.PartType?
+	): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cf
+		p.Anchored = true
+		p.CanCollide = if canCollide == nil then true else canCollide
+		p.Color = color
+		p.Material = material
+		p.Transparency = transparency or 0
+		if shape then
+			p.Shape = shape
+		end
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = trackFolder
+		return p
+	end
+
+	local trackStartEdge = -66
+	local trackEndEdge = -402
+	local fullLen = math.abs(trackEndEdge - trackStartEdge)
+	local trackDeckMidZ = (trackStartEdge + trackEndEdge) / 2
+	local trackMidZ = (TRACK_START_Z + TRACK_END_Z) / 2
+
+	-- 1. Wide Charcoal Grand Prix Asphalt + Raised Outer Apron Deck (flush with HubPlatform at Z = -66)
+	addTrackPart("RaceTrack", Vector3.new(46, 2, fullLen), CFrame.new(0, -1, trackDeckMidZ), Color3.fromRGB(28, 33, 45), Enum.Material.Asphalt, true)
+	addTrackPart("StadiumApronL", Vector3.new(26, 1.8, fullLen), CFrame.new(-36, -1.1, trackDeckMidZ), Color3.fromRGB(20, 26, 38), Enum.Material.Concrete, true)
+	addTrackPart("StadiumApronR", Vector3.new(26, 1.8, fullLen), CFrame.new(36, -1.1, trackDeckMidZ), Color3.fromRGB(20, 26, 38), Enum.Material.Concrete, true)
+
+	-- 2. Glowing Lane Edge Lines (Electric Cyan for Player side, Blazing Coral for Boss side)
+	addTrackPart("EdgeGlowL", Vector3.new(0.55, 0.14, fullLen - 8), CFrame.new(-22.2, 0.08, trackDeckMidZ), Color3.fromRGB(56, 189, 248), Enum.Material.Neon, false)
+	addTrackPart("EdgeGlowR", Vector3.new(0.55, 0.14, fullLen - 8), CFrame.new(22.2, 0.08, trackDeckMidZ), Color3.fromRGB(251, 113, 133), Enum.Material.Neon, false)
+
+	-- 3. Dashed Glowing Gold Centerline
+	local dashZ = TRACK_START_Z - 6
+	local dashIdx = 0
+	while dashZ > TRACK_END_Z + 8 do
+		dashIdx += 1
+		addTrackPart("CenterDash_" .. tostring(dashIdx), Vector3.new(0.7, 0.14, 7.5), CFrame.new(0, 0.08, dashZ), Color3.fromRGB(250, 204, 21), Enum.Material.Neon, false)
+		dashZ -= 14
+	end
+
+	-- 4. Alternating Red & White F1 Rumble-Strip Curbs + Safety Crash Barriers along both sides
+	local curbZ = TRACK_START_Z
+	local curbIdx = 0
+	while curbZ > TRACK_END_Z - 20 do
+		curbIdx += 1
+		local isRed = (curbIdx % 2 == 1)
+		local curbCol = isRed and Color3.fromRGB(220, 38, 38) or Color3.fromRGB(248, 250, 252)
+		for _, side in ipairs({ -1, 1 }) do
+			addTrackPart("Curb_" .. tostring(curbIdx), Vector3.new(2.2, 0.28, 8.0), CFrame.new(side * 24.1, 0.14, curbZ), curbCol, Enum.Material.SmoothPlastic, true)
+		end
+		curbZ -= 8
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		addTrackPart("SafetyWall", Vector3.new(1.2, 2.2, fullLen), CFrame.new(side * 25.8, 1.1, trackDeckMidZ), Color3.fromRGB(51, 65, 85), Enum.Material.Metal, true)
+		local railCol = side < 0 and Color3.fromRGB(56, 189, 248) or Color3.fromRGB(251, 113, 133)
+		addTrackPart("NeonGuardRail", Vector3.new(0.45, 0.35, fullLen), CFrame.new(side * 25.2, 2.15, trackDeckMidZ), railCol, Enum.Material.Neon, false)
+	end
+
+	-- 5. Glowing Floor Speed-Boost Chevrons (>>>) down both lanes pointing toward Finish (-Z)
+	local chevZ = TRACK_START_Z - 24
+	local chevIdx = 0
+	while chevZ > TRACK_END_Z + 20 do
+		chevIdx += 1
+		for _, lane in ipairs({
+			{ x = -11, col = Color3.fromRGB(56, 189, 248) },
+			{ x = 11, col = Color3.fromRGB(251, 146, 60) },
+		}) do
+			addTrackPart(
+				"ChevL_" .. tostring(chevIdx),
+				Vector3.new(0.65, 0.12, 4.4),
+				CFrame.new(lane.x - 1.35, 0.08, chevZ) * CFrame.Angles(0, math.rad(-38), 0),
+				lane.col,
+				Enum.Material.Neon,
+				false
+			)
+			addTrackPart(
+				"ChevR_" .. tostring(chevIdx),
+				Vector3.new(0.65, 0.12, 4.4),
+				CFrame.new(lane.x + 1.35, 0.08, chevZ) * CFrame.Angles(0, math.rad(38), 0),
+				lane.col,
+				Enum.Material.Neon,
+				false
+			)
+		end
+		chevZ -= 30
+	end
+
+	-- 6. Grand Start Gantry Arch with 5 Glowing F1 Start Lights + Grid Boxes
+	addTrackPart("StartLine", Vector3.new(45.5, 0.16, 2.4), CFrame.new(0, 0.09, TRACK_START_Z), Color3.fromRGB(56, 189, 248), Enum.Material.Neon, false)
+	for _, gx in ipairs({ -11, 11 }) do
+		addTrackPart("StartBoxFront", Vector3.new(6.8, 0.14, 0.45), CFrame.new(gx, 0.09, TRACK_START_Z - 3.6), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, false)
+		addTrackPart("StartBoxL", Vector3.new(0.45, 0.14, 6.2), CFrame.new(gx - 3.2, 0.09, TRACK_START_Z - 0.5), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, false)
+		addTrackPart("StartBoxR", Vector3.new(0.45, 0.14, 6.2), CFrame.new(gx + 3.2, 0.09, TRACK_START_Z - 0.5), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, false)
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		addTrackPart("StartTower", Vector3.new(2.6, 17, 2.6), CFrame.new(side * 25.5, 8.5, TRACK_START_Z), Color3.fromRGB(30, 41, 59), Enum.Material.Metal, true)
+		addTrackPart("StartTowerGlow", Vector3.new(0.45, 16, 0.45), CFrame.new(side * 24.1, 8.5, TRACK_START_Z), Color3.fromRGB(56, 189, 248), Enum.Material.Neon, false)
+	end
+	local startBeam = addTrackPart("StartGantryBeam", Vector3.new(53.5, 3.2, 2.8), CFrame.new(0, 17.5, TRACK_START_Z), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, true)
+	local f1LightColors = {
+		Color3.fromRGB(239, 68, 68),
+		Color3.fromRGB(239, 68, 68),
+		Color3.fromRGB(250, 204, 21),
+		Color3.fromRGB(34, 197, 94),
+		Color3.fromRGB(34, 197, 94),
+	}
+	for idx, lCol in ipairs(f1LightColors) do
+		local lx = -9 + (idx - 1) * 4.5
+		addTrackPart("StartPod_" .. tostring(idx), Vector3.new(2.2, 2.2, 3.2), CFrame.new(lx, 17.5, TRACK_START_Z), Color3.fromRGB(30, 41, 59), Enum.Material.Metal, false)
+		addTrackPart("StartLamp_" .. tostring(idx), Vector3.new(1.35, 1.35, 3.45), CFrame.new(lx, 17.5, TRACK_START_Z), lCol, Enum.Material.Neon, false, 0, Enum.PartType.Ball)
+	end
+	makeSign(startBeam, "🏁 GO!", 3.2, 140, 50, Color3.fromRGB(74, 222, 128))
+
+	-- 7. 6 Massive Overhead Neon Turbo-Tunnel Arches cycling through radiant stadium colors
+	local archColors = {
+		Color3.fromRGB(56, 189, 248),  -- Cyan
+		Color3.fromRGB(99, 102, 241),  -- Indigo
+		Color3.fromRGB(168, 85, 247),  -- Purple
+		Color3.fromRGB(250, 204, 21),  -- Gold
+		Color3.fromRGB(251, 146, 60),  -- Blaze Orange
+		Color3.fromRGB(244, 63, 94),   -- Neon Crimson
+	}
+	for idx, aCol in ipairs(archColors) do
+		local az = TRACK_START_Z - 38 - (idx - 1) * 46
+		for _, side in ipairs({ -1, 1 }) do
+			-- Angled futuristic stadium rib legs
+			addTrackPart(
+				"ArchLeg_" .. tostring(idx),
+				Vector3.new(2.2, 21, 2.2),
+				CFrame.new(side * 26.5, 9.5, az) * CFrame.Angles(0, 0, side * math.rad(12)),
+				Color3.fromRGB(30, 41, 59),
+				Enum.Material.Metal,
+				true
+			)
+			addTrackPart(
+				"ArchLegGlow_" .. tostring(idx),
+				Vector3.new(0.65, 20.5, 0.8),
+				CFrame.new(side * 25.3, 9.5, az) * CFrame.Angles(0, 0, side * math.rad(12)),
+				aCol,
+				Enum.Material.Neon,
+				false
+			)
+		end
+		-- Overhead arched crown beam + glowing neon under-strip
+		addTrackPart("ArchTop_" .. tostring(idx), Vector3.new(49.5, 2.2, 2.4), CFrame.new(0, 20.4, az), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, false)
+		addTrackPart("ArchGlow_" .. tostring(idx), Vector3.new(48.5, 0.75, 1.3), CFrame.new(0, 19.1, az), aCol, Enum.Material.Neon, false)
+		-- Glowing corner diamond accents
+		for _, side in ipairs({ -1, 1 }) do
+			addTrackPart(
+				"ArchGem_" .. tostring(idx),
+				Vector3.new(2.6, 2.6, 2.6),
+				CFrame.new(side * 23.5, 20.2, az) * CFrame.Angles(0, 0, math.rad(45)),
+				aCol,
+				Enum.Material.Neon,
+				false
+			)
+		end
+	end
+
+	-- 8. Tiered Stadium Grandstands with Colorful Cheering Spectators on Both Sides
+	local crowdColors = {
+		Color3.fromRGB(239, 68, 68),
+		Color3.fromRGB(59, 130, 246),
+		Color3.fromRGB(34, 197, 94),
+		Color3.fromRGB(250, 204, 21),
+		Color3.fromRGB(168, 85, 247),
+		Color3.fromRGB(249, 115, 22),
+		Color3.fromRGB(236, 72, 153),
+	}
+	local skinTones = {
+		Color3.fromRGB(241, 194, 155),
+		Color3.fromRGB(198, 134, 66),
+		Color3.fromRGB(255, 219, 172),
+		Color3.fromRGB(141, 85, 36),
+	}
+	for _, standZ in ipairs({ -145, -265 }) do
+		for _, side in ipairs({ -1, 1 }) do
+			local baseX = side * 34.5
+			local canopyCol = side < 0 and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(220, 38, 38)
+			-- 4 stepped bleacher tiers
+			for tier = 1, 4 do
+				local tx = baseX + side * (tier - 1) * 3.2
+				local ty = tier * 2.1
+				addTrackPart("Bleacher_" .. tostring(tier), Vector3.new(3.2, ty, 64), CFrame.new(tx, ty / 2, standZ), Color3.fromRGB(51, 65, 85), Enum.Material.Concrete, true)
+				addTrackPart("SeatBench_" .. tostring(tier), Vector3.new(1.5, 0.35, 63), CFrame.new(tx - side * 0.5, ty + 0.2, standZ), canopyCol, Enum.Material.SmoothPlastic, false)
+
+				-- Cheering spectator silhouettes seated along each row
+				for sIdx = 1, 9 do
+					local sz = standZ - 26 + (sIdx - 1) * 6.5
+					local shirtCol = crowdColors[((tier * 5 + sIdx + (side > 0 and 3 or 0)) % #crowdColors) + 1]
+					local skinCol = skinTones[((tier + sIdx) % #skinTones) + 1]
+					addTrackPart("FanBody", Vector3.new(1.1, 1.5, 1.3), CFrame.new(tx - side * 0.4, ty + 1.1, sz), shirtCol, Enum.Material.SmoothPlastic, false)
+					addTrackPart("FanHead", Vector3.new(0.95, 0.95, 0.95), CFrame.new(tx - side * 0.4, ty + 2.35, sz), skinCol, Enum.Material.SmoothPlastic, false, 0, Enum.PartType.Ball)
+				end
+			end
+			-- Grandstand Roof Canopy + Support Posts
+			local roofX = baseX + side * 5.2
+			for _, pz in ipairs({ -30, 0, 30 }) do
+				addTrackPart("StandPost", Vector3.new(0.8, 16, 0.8), CFrame.new(baseX + side * 10.5, 8, standZ + pz), Color3.fromRGB(30, 41, 59), Enum.Material.Metal, true)
+			end
+			addTrackPart("StandRoof", Vector3.new(16, 0.8, 66), CFrame.new(roofX, 16.5, standZ) * CFrame.Angles(0, 0, side * math.rad(-10)), canopyCol, Enum.Material.Metal, false)
+			addTrackPart("StandRoofGlow", Vector3.new(0.6, 0.5, 66), CFrame.new(baseX - side * 2.2, 15.2, standZ), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, false)
+		end
+	end
+
+	-- 9. Towering Stadium Floodlight Masts illuminating the race track
+	for _, fz in ipairs({ -95, -185, -275, -345 }) do
+		for _, side in ipairs({ -1, 1 }) do
+			addTrackPart("LightMast", Vector3.new(1.4, 34, 1.4), CFrame.new(side * 46, 17, fz), Color3.fromRGB(71, 85, 105), Enum.Material.Metal, true)
+			local headCF = CFrame.new(side * 43, 33.5, fz) * CFrame.Angles(0, 0, side * math.rad(28))
+			addTrackPart("LightHousing", Vector3.new(2.0, 4.6, 8.5), headCF, Color3.fromRGB(15, 23, 42), Enum.Material.Metal, false)
+			local bulb = addTrackPart("LightPanel", Vector3.new(0.45, 3.8, 7.6), headCF * CFrame.new(-side * 1.1, 0, 0), Color3.fromRGB(254, 249, 195), Enum.Material.Neon, false)
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(254, 249, 195)
+			pl.Range = 55
+			pl.Brightness = 1.6
+			pl.Parent = bulb
+		end
+	end
+
+	-- 10. Final-Stretch Flaming Stadium Braziers lining the last 60 studs before Finish!
+	for _, bz in ipairs({ -315, -335, -355 }) do
+		for _, side in ipairs({ -1, 1 }) do
+			addTrackPart("TorchPillar", Vector3.new(2.2, 8.5, 2.2), CFrame.new(side * 28.2, 4.25, bz), Color3.fromRGB(202, 138, 4), Enum.Material.Metal, true)
+			local bowl = addTrackPart("TorchBowl", Vector3.new(3.4, 1.4, 3.4), CFrame.new(side * 28.2, 9.1, bz), Color3.fromRGB(251, 146, 60), Enum.Material.Neon, false)
+			local fire = Instance.new("Fire")
+			fire.Color = Color3.fromRGB(251, 146, 60)
+			fire.SecondaryColor = Color3.fromRGB(239, 68, 68)
+			fire.Size = 6
+			fire.Heat = 12
+			fire.Parent = bowl
+		end
+	end
+
+	-- 11. Grand Checkered Finish Line + Golden Trophy Monument + Celebration Sparkles!
+	local numTiles = 16
+	local tileW = 46 / numTiles
+	for row = 0, 1 do
+		for col = 0, numTiles - 1 do
+			local isWhite = ((row + col) % 2 == 0)
+			local tx = -23 + tileW * (col + 0.5)
+			local tz = TRACK_END_Z - 1.5 + row * 3.0
+			addTrackPart(
+				"FinishTile",
+				Vector3.new(tileW, 0.22, 3.0),
+				CFrame.new(tx, 0.12, tz),
+				isWhite and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(15, 23, 42),
+				isWhite and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+				false
+			)
+		end
+	end
+
+	for _, side in ipairs({ -1, 1 }) do
+		local px = side * 24.8
+		addTrackPart("FinishPillar", Vector3.new(3.4, 22, 3.4), CFrame.new(px, 11, TRACK_END_Z), Color3.fromRGB(234, 179, 8), Enum.Material.Metal, true)
+		for ringY = 4, 18, 4.5 do
+			addTrackPart("FinishRing", Vector3.new(4.1, 0.65, 4.1), CFrame.new(px, ringY, TRACK_END_Z), Color3.fromRGB(254, 240, 138), Enum.Material.Neon, false)
+		end
+		local orb = addTrackPart("FinishTrophyOrb", Vector3.new(4.6, 4.6, 4.6), CFrame.new(px, 24.4, TRACK_END_Z), Color3.fromRGB(250, 204, 21), Enum.Material.Neon, false, 0, Enum.PartType.Ball)
+		local sparkle = Instance.new("ParticleEmitter")
+		sparkle.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(250, 204, 21)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(56, 189, 248)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(244, 63, 94)),
+		})
+		sparkle.Rate = 28
+		sparkle.Speed = NumberRange.new(8, 18)
+		sparkle.Lifetime = NumberRange.new(1.0, 2.0)
+		sparkle.SpreadAngle = Vector2.new(55, 55)
+		sparkle.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+		sparkle.Parent = orb
+	end
+
+	local archTop = addTrackPart("FinishArchTop", Vector3.new(53, 4.0, 3.2), CFrame.new(0, 21.5, TRACK_END_Z), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, true)
+	-- Checkered pattern across the front of the Finish Arch
+	for c = 0, 13 do
+		local cx = -22.75 + c * 3.5
+		for r = 0, 1 do
+			local isW = ((c + r) % 2 == 0)
+			addTrackPart(
+				"ArchCheck",
+				Vector3.new(3.4, 1.5, 0.3),
+				CFrame.new(cx, 20.75 + r * 1.5, TRACK_END_Z + 1.65),
+				isW and Color3.fromRGB(248, 250, 252) or Color3.fromRGB(15, 23, 42),
+				isW and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+				false
+			)
+		end
+	end
+	addTrackPart("FinishGoldTrimTop", Vector3.new(53.4, 0.5, 3.6), CFrame.new(0, 23.75, TRACK_END_Z), Color3.fromRGB(250, 204, 21), Enum.Material.Neon, false)
+	addTrackPart("FinishGoldTrimBot", Vector3.new(53.4, 0.5, 3.6), CFrame.new(0, 19.25, TRACK_END_Z), Color3.fromRGB(250, 204, 21), Enum.Material.Neon, false)
+	makeSign(archTop, "🏁 FINISH", 3.6, 200, 62, Color3.fromRGB(254, 240, 138))
 end
 
 -- Build 3D World
@@ -969,14 +1294,39 @@ local function buildWorld()
 	walkway.Material = Enum.Material.SmoothPlastic
 	walkway.Parent = world
 
+	-- Glowing runway guide strips leading from Spawn toward the Grand Prix Race Track
+	for _, wx in ipairs({ -6.8, 6.8 }) do
+		local strip = Instance.new("Part")
+		strip.Name = "WalkwayGlow"
+		strip.Size = Vector3.new(0.35, 0.16, 108)
+		strip.Position = Vector3.new(wx, 0.1, -10)
+		strip.Anchored = true
+		strip.CanCollide = false
+		strip.Color = Color3.fromRGB(56, 189, 248)
+		strip.Material = Enum.Material.Neon
+		strip.Parent = world
+	end
+
+	-- Original classic Roblox SpawnLocation pad (neutral grey + default SpawnLocation decal)
 	local spawnLoc = Instance.new("SpawnLocation")
-	spawnLoc.Name = "HubSpawn"
+	spawnLoc.Name = "SpawnLocation"
 	spawnLoc.Size = Vector3.new(12, 1, 12)
 	spawnLoc.Position = Vector3.new(0, 0.5, 46)
 	spawnLoc.Anchored = true
-	spawnLoc.Transparency = 0.35
-	spawnLoc.Color = Color3.fromRGB(59, 130, 246)
+	spawnLoc.Transparency = 0
+	spawnLoc.Material = Enum.Material.Plastic
+	spawnLoc.Color = Color3.fromRGB(163, 162, 165)
+	spawnLoc.TopSurface = Enum.SurfaceType.Smooth
+	spawnLoc.BottomSurface = Enum.SurfaceType.Smooth
+	spawnLoc.Neutral = true
+	spawnLoc.Duration = 0
 	spawnLoc.Parent = world
+
+	local spawnDecal = Instance.new("Decal")
+	spawnDecal.Name = "Decal"
+	spawnDecal.Face = Enum.NormalId.Top
+	spawnDecal.Texture = "rbxasset://textures/SpawnLocation.png"
+	spawnDecal.Parent = spawnLoc
 
 	buildBossLineup(world)
 
@@ -985,6 +1335,7 @@ local function buildWorld()
 	local eggRowX = 46
 	for i, egg in ipairs(GameConfig.EGGS) do
 		local zPos = eggStartZ + (i - 1) * eggSpacingZ
+		local shortName = string.gsub(egg.name, " Egg$", "")
 
 		local base = Instance.new("Part")
 		base.Name = "Pedestal_" .. egg.id
@@ -1009,71 +1360,15 @@ local function buildWorld()
 		mesh.Scale = Vector3.new(1, 1.3, 1)
 		mesh.Parent = eggPart
 
-		makeSign(eggPart, egg.name .. "\n" .. tostring(egg.price) .. " Coins", 4.6, 165, 58)
+		makeSign(eggPart, "🥚 " .. shortName .. "\n🪙 " .. formatShort(egg.price), 4.6, 150, 56)
 
-		addWorldTrigger(eggPart, "View Contents & Price", egg.name, function(player)
+		addWorldTrigger(eggPart, "🥚 Open", "🪙 " .. formatShort(egg.price), function(player)
 			InspectEggPromptRE:FireClient(player, egg.id)
 		end, Enum.KeyCode.ButtonX)
 	end
 
 	buildTrailTraderShop(world)
-
-	local track = Instance.new("Part")
-	track.Name = "RaceTrack"
-	track.Size = Vector3.new(44, 2, TRACK_LENGTH + 44)
-	track.Position = Vector3.new(0, -1, (TRACK_START_Z + TRACK_END_Z) / 2)
-	track.Anchored = true
-	track.Color = Color3.fromRGB(51, 65, 85)
-	track.Material = Enum.Material.Asphalt
-	track.Parent = world
-
-	local divider = Instance.new("Part")
-	divider.Name = "LaneDivider"
-	divider.Size = Vector3.new(0.6, 0.15, TRACK_LENGTH)
-	divider.Position = Vector3.new(0, 0.08, (TRACK_START_Z + TRACK_END_Z) / 2)
-	divider.Anchored = true
-	divider.Color = Color3.fromRGB(250, 204, 21)
-	divider.Material = Enum.Material.Neon
-	divider.Parent = world
-
-	local startLine = Instance.new("Part")
-	startLine.Name = "StartLine"
-	startLine.Size = Vector3.new(44, 0.18, 2.5)
-	startLine.Position = Vector3.new(0, 0.1, TRACK_START_Z)
-	startLine.Anchored = true
-	startLine.Color = Color3.fromRGB(59, 130, 246)
-	startLine.Material = Enum.Material.Neon
-	startLine.Parent = world
-
-	local finishLine = Instance.new("Part")
-	finishLine.Name = "FinishLine"
-	finishLine.Size = Vector3.new(44, 0.22, 4)
-	finishLine.Position = Vector3.new(0, 0.12, TRACK_END_Z)
-	finishLine.Anchored = true
-	finishLine.Color = Color3.fromRGB(248, 250, 252)
-	finishLine.Material = Enum.Material.Neon
-	finishLine.Parent = world
-
-	for _, sideX in ipairs({ -21, 21 }) do
-		local pillar = Instance.new("Part")
-		pillar.Name = "FinishPillar"
-		pillar.Size = Vector3.new(2, 18, 2)
-		pillar.Position = Vector3.new(sideX, 9, TRACK_END_Z)
-		pillar.Anchored = true
-		pillar.Color = Color3.fromRGB(248, 250, 252)
-		pillar.Material = Enum.Material.SmoothPlastic
-		pillar.Parent = world
-	end
-
-	local archTop = Instance.new("Part")
-	archTop.Name = "FinishArchTop"
-	archTop.Size = Vector3.new(44, 3, 2.4)
-	archTop.Position = Vector3.new(0, 18.5, TRACK_END_Z)
-	archTop.Anchored = true
-	archTop.Color = Color3.fromRGB(220, 38, 38)
-	archTop.Material = Enum.Material.SmoothPlastic
-	archTop.Parent = world
-	makeSign(archTop, "FINISH", 3.2, 180, 56)
+	buildSpectacularTrack(world)
 end
 
 -- 3D Running Competition against the chosen standalone Boss Vehicle
@@ -1092,6 +1387,7 @@ runBossRace = function(player: Player, bossId: number)
 	activeRaces[player] = true
 	RaceStateRE:FireClient(player, {
 		racing = true,
+		bossIcon = boss.icon or "🏁",
 		bossName = boss.name,
 		bossTitle = boss.title,
 		difficulty = boss.difficulty,
@@ -1180,6 +1476,7 @@ runBossRace = function(player: Player, bossId: number)
 		reward = won and boss.reward or 0,
 		playerSpeed = playerSpeed,
 		bossSpeed = boss.speed,
+		bossIcon = boss.icon or "🏁",
 		bossName = boss.name,
 		bossTitle = boss.title,
 		difficulty = boss.difficulty,
