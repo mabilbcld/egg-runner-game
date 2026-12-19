@@ -324,12 +324,15 @@ local function makeCurrencySign(parent: BasePart, topText: string, coinAmountTex
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
 	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	rowLayout.Padding = UDim.new(0, 6)
 	rowLayout.Parent = coinRow
 
-	createCoinIcon(coinRow, 22)
+	local icon = createCoinIcon(coinRow, 22)
+	icon.LayoutOrder = 1
 
 	local amtLbl = Instance.new("TextLabel")
+	amtLbl.LayoutOrder = 2
 	amtLbl.Size = UDim2.fromOffset(0, totalHeight - topHeight)
 	amtLbl.AutomaticSize = Enum.AutomaticSize.X
 	amtLbl.BackgroundTransparency = 1

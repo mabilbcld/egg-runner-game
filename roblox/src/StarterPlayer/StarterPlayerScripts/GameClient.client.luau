@@ -117,6 +117,7 @@ local function addStroke(inst: GuiObject, color: Color3, thickness: number?)
 	local s = Instance.new("UIStroke")
 	s.Color = color
 	s.Thickness = thickness or 1
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = inst
 end
 
@@ -148,6 +149,7 @@ local function createCoinIcon(parent: Instance, sizePx: number, zIndex: number?)
 	local rim = Instance.new("UIStroke")
 	rim.Color = Color3.fromRGB(146, 64, 14)
 	rim.Thickness = math.max(1.2, sizePx * 0.08)
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	rim.Parent = coin
 
 	local inner = Instance.new("Frame")
@@ -165,6 +167,7 @@ local function createCoinIcon(parent: Instance, sizePx: number, zIndex: number?)
 	local innerRim = Instance.new("UIStroke")
 	innerRim.Color = Color3.fromRGB(254, 249, 195)
 	innerRim.Thickness = 1
+	innerRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	innerRim.Parent = inner
 
 	local glint = Instance.new("Frame")
@@ -211,11 +214,13 @@ local function createCoinBadge(parent: Instance, amountText: string, iconSize: n
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 5)
 	layout.Parent = holder
 
 	if prefixText and prefixText ~= "" then
 		local pre = Instance.new("TextLabel")
+		pre.LayoutOrder = 1
 		pre.Size = UDim2.fromOffset(0, iconSize + 4)
 		pre.AutomaticSize = Enum.AutomaticSize.X
 		pre.BackgroundTransparency = 1
@@ -228,9 +233,11 @@ local function createCoinBadge(parent: Instance, amountText: string, iconSize: n
 	end
 
 	local icon = createCoinIcon(holder, iconSize, z + 1)
+	icon.LayoutOrder = 2
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Name = "AmountLabel"
+	lbl.LayoutOrder = 3
 	lbl.Size = UDim2.fromOffset(0, iconSize + 4)
 	lbl.AutomaticSize = Enum.AutomaticSize.X
 	lbl.BackgroundTransparency = 1
@@ -297,12 +304,15 @@ hudRow.Parent = topBar
 local hudRowLayout = Instance.new("UIListLayout")
 hudRowLayout.FillDirection = Enum.FillDirection.Horizontal
 hudRowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+hudRowLayout.SortOrder = Enum.SortOrder.LayoutOrder
 hudRowLayout.Padding = UDim.new(0, 14)
 hudRowLayout.Parent = hudRow
 
-local _, hudCoinsLbl = createCoinBadge(hudRow, "0", 22, 16, 2)
+local hudCoinsBadge, hudCoinsLbl = createCoinBadge(hudRow, "0", 22, 16, 2)
+hudCoinsBadge.LayoutOrder = 1
 
 local statsLabel = Instance.new("TextLabel")
+statsLabel.LayoutOrder = 2
 statsLabel.Size = UDim2.fromOffset(0, 30)
 statsLabel.AutomaticSize = Enum.AutomaticSize.X
 statsLabel.BackgroundTransparency = 1
@@ -320,7 +330,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
 toggleBtn.TextColor3 = Color3.new(1, 1, 1)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 14
-toggleBtn.Text = "☰ Menu"
+toggleBtn.Text = "Menu"
 toggleBtn.Parent = topBar
 addCorner(toggleBtn, 8)
 
@@ -336,19 +346,23 @@ addCorner(raceBanner, 10)
 local raceBannerStroke = Instance.new("UIStroke")
 raceBannerStroke.Color = Color3.fromRGB(250, 204, 21)
 raceBannerStroke.Thickness = 1.5
+raceBannerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 raceBannerStroke.Parent = raceBanner
 
 local bannerLayout = Instance.new("UIListLayout")
 bannerLayout.FillDirection = Enum.FillDirection.Horizontal
 bannerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 bannerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+bannerLayout.SortOrder = Enum.SortOrder.LayoutOrder
 bannerLayout.Padding = UDim.new(0, 8)
 bannerLayout.Parent = raceBanner
 
 local raceBannerCoinIcon = createCoinIcon(raceBanner, 22, 16)
+raceBannerCoinIcon.LayoutOrder = 1
 raceBannerCoinIcon.Visible = false
 
 local raceBannerLabel = Instance.new("TextLabel")
+raceBannerLabel.LayoutOrder = 2
 raceBannerLabel.Size = UDim2.fromOffset(0, 32)
 raceBannerLabel.AutomaticSize = Enum.AutomaticSize.X
 raceBannerLabel.BackgroundTransparency = 1
@@ -370,6 +384,7 @@ addCorner(nearbyCard, 14)
 local nearbyStroke = Instance.new("UIStroke")
 nearbyStroke.Color = Color3.fromRGB(34, 197, 94)
 nearbyStroke.Thickness = 2
+nearbyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 nearbyStroke.Parent = nearbyCard
 
 local nearbyIconBox = Instance.new("TextLabel")
@@ -415,10 +430,12 @@ nearbyStatsRow.Parent = nearbyCard
 local nearbyStatsLayout = Instance.new("UIListLayout")
 nearbyStatsLayout.FillDirection = Enum.FillDirection.Horizontal
 nearbyStatsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+nearbyStatsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 nearbyStatsLayout.Padding = UDim.new(0, 12)
 nearbyStatsLayout.Parent = nearbyStatsRow
 
 local nearbyInfo = Instance.new("TextLabel")
+nearbyInfo.LayoutOrder = 1
 nearbyInfo.Size = UDim2.fromOffset(0, 24)
 nearbyInfo.AutomaticSize = Enum.AutomaticSize.X
 nearbyInfo.BackgroundTransparency = 1
@@ -429,7 +446,8 @@ nearbyInfo.TextColor3 = Color3.fromRGB(203, 213, 225)
 nearbyInfo.ZIndex = 13
 nearbyInfo.Parent = nearbyStatsRow
 
-local _, nearbyRewardLbl = createCoinBadge(nearbyStatsRow, "+10", 18, 14, 13)
+local nearbyRewardBadge, nearbyRewardLbl = createCoinBadge(nearbyStatsRow, "+10", 18, 14, 13)
+nearbyRewardBadge.LayoutOrder = 2
 
 local nearbyBestBtn = Instance.new("TextButton")
 nearbyBestBtn.Size = UDim2.new(0.44, 0, 0, 34)
@@ -474,6 +492,7 @@ tabBar.Parent = mainFrame
 
 local tabLayout = Instance.new("UIListLayout")
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabLayout.Padding = UDim.new(0, 8)
 tabLayout.Parent = tabBar
 
@@ -497,6 +516,7 @@ contentScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 contentScroll.Parent = mainFrame
 
 local contentLayout = Instance.new("UIListLayout")
+contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 contentLayout.Padding = UDim.new(0, 8)
 contentLayout.Parent = contentScroll
 
@@ -512,6 +532,7 @@ addCorner(inspectModal, 16)
 local inspectStroke = Instance.new("UIStroke")
 inspectStroke.Color = Color3.fromRGB(96, 165, 250)
 inspectStroke.Thickness = 2
+inspectStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 inspectStroke.Parent = inspectModal
 
 local inspectEggBadge = Instance.new("Frame")
@@ -532,10 +553,12 @@ inspectHeaderRow.Parent = inspectModal
 local inspectHeaderLayout = Instance.new("UIListLayout")
 inspectHeaderLayout.FillDirection = Enum.FillDirection.Horizontal
 inspectHeaderLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+inspectHeaderLayout.SortOrder = Enum.SortOrder.LayoutOrder
 inspectHeaderLayout.Padding = UDim.new(0, 10)
 inspectHeaderLayout.Parent = inspectHeaderRow
 
 local inspectTitle = Instance.new("TextLabel")
+inspectTitle.LayoutOrder = 1
 inspectTitle.Size = UDim2.fromOffset(0, 34)
 inspectTitle.AutomaticSize = Enum.AutomaticSize.X
 inspectTitle.BackgroundTransparency = 1
@@ -547,8 +570,10 @@ inspectTitle.ZIndex = 21
 inspectTitle.Parent = inspectHeaderRow
 
 local inspectPriceBadge, inspectPriceLbl = createCoinBadge(inspectHeaderRow, "100", 20, 16, 21)
+inspectPriceBadge.LayoutOrder = 2
 
 local inspectFreeTag = Instance.new("TextLabel")
+inspectFreeTag.LayoutOrder = 3
 inspectFreeTag.Size = UDim2.fromOffset(0, 28)
 inspectFreeTag.AutomaticSize = Enum.AutomaticSize.X
 inspectFreeTag.BackgroundTransparency = 1
@@ -567,7 +592,7 @@ inspectClose.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 inspectClose.TextColor3 = Color3.new(1, 1, 1)
 inspectClose.Font = Enum.Font.GothamBold
 inspectClose.TextSize = 14
-inspectClose.Text = "✕"
+inspectClose.Text = "X"
 inspectClose.ZIndex = 21
 inspectClose.Parent = inspectModal
 addCorner(inspectClose, 8)
@@ -610,10 +635,12 @@ local inspectOpenLayout = Instance.new("UIListLayout")
 inspectOpenLayout.FillDirection = Enum.FillDirection.Horizontal
 inspectOpenLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 inspectOpenLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+inspectOpenLayout.SortOrder = Enum.SortOrder.LayoutOrder
 inspectOpenLayout.Padding = UDim.new(0, 8)
 inspectOpenLayout.Parent = inspectOpenRow
 
 local inspectOpenTxt = Instance.new("TextLabel")
+inspectOpenTxt.LayoutOrder = 1
 inspectOpenTxt.Size = UDim2.fromOffset(0, 32)
 inspectOpenTxt.AutomaticSize = Enum.AutomaticSize.X
 inspectOpenTxt.BackgroundTransparency = 1
@@ -625,6 +652,7 @@ inspectOpenTxt.ZIndex = 22
 inspectOpenTxt.Parent = inspectOpenRow
 
 local inspectOpenCoinBadge, inspectOpenCoinLbl = createCoinBadge(inspectOpenRow, "100", 20, 16, 22)
+inspectOpenCoinBadge.LayoutOrder = 2
 
 -- Compact Visual Hatch Result Modal
 local hatchModal = Instance.new("Frame")
@@ -674,7 +702,7 @@ hatchEquipBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 hatchEquipBtn.TextColor3 = Color3.new(1, 1, 1)
 hatchEquipBtn.Font = Enum.Font.GothamBold
 hatchEquipBtn.TextSize = 13
-hatchEquipBtn.Text = "➕ Equip"
+hatchEquipBtn.Text = "+ Equip"
 hatchEquipBtn.ZIndex = 31
 hatchEquipBtn.Parent = hatchModal
 addCorner(hatchEquipBtn, 8)
@@ -698,7 +726,7 @@ hatchCloseBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
 hatchCloseBtn.TextColor3 = Color3.new(1, 1, 1)
 hatchCloseBtn.Font = Enum.Font.GothamBold
 hatchCloseBtn.TextSize = 14
-hatchCloseBtn.Text = "✕"
+hatchCloseBtn.Text = "X"
 hatchCloseBtn.ZIndex = 31
 hatchCloseBtn.Parent = hatchModal
 addCorner(hatchCloseBtn, 8)
@@ -880,6 +908,7 @@ renderContent = function()
 
 		if chosenBoss then
 			local detailCard = Instance.new("Frame")
+			detailCard.LayoutOrder = 1
 			detailCard.Size = UDim2.new(1, 0, 0, 118)
 			detailCard.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 			detailCard.Parent = contentScroll
@@ -935,10 +964,12 @@ renderContent = function()
 			local detailStatsLayout = Instance.new("UIListLayout")
 			detailStatsLayout.FillDirection = Enum.FillDirection.Horizontal
 			detailStatsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			detailStatsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 			detailStatsLayout.Padding = UDim.new(0, 14)
 			detailStatsLayout.Parent = detailStatsRow
 
 			local statsInfo = Instance.new("TextLabel")
+			statsInfo.LayoutOrder = 1
 			statsInfo.Size = UDim2.fromOffset(0, 24)
 			statsInfo.AutomaticSize = Enum.AutomaticSize.X
 			statsInfo.BackgroundTransparency = 1
@@ -949,7 +980,8 @@ renderContent = function()
 			statsInfo.Text = string.format("⚡ %d   🎯 Rec %d+", chosenBoss.speed, chosenBoss.recommendedSpeed)
 			statsInfo.Parent = detailStatsRow
 
-			createCoinBadge(detailStatsRow, "+" .. formatNumber(chosenBoss.reward), 18, 14, 3)
+			local detailCoinBadge = createCoinBadge(detailStatsRow, "+" .. formatNumber(chosenBoss.reward), 18, 14, 3)
+			detailCoinBadge.LayoutOrder = 2
 
 			local bestBtn = Instance.new("TextButton")
 			bestBtn.Size = UDim2.new(0.45, 0, 0, 34)
@@ -985,11 +1017,12 @@ renderContent = function()
 			end
 		end
 
-		for _, boss in ipairs(GameConfig.BOSSES) do
+		for bIdx, boss in ipairs(GameConfig.BOSSES) do
 			local isSelected = (boss.id == selectedBossId)
 			local beaten = currentState.beatenBosses and currentState.beatenBosses[tostring(boss.id)]
 
 			local card = Instance.new("TextButton")
+			card.LayoutOrder = bIdx + 1
 			card.Size = UDim2.new(1, 0, 0, 48)
 			card.BackgroundColor3 = isSelected and Color3.fromRGB(30, 58, 138) or Color3.fromRGB(30, 41, 59)
 			card.Text = ""
@@ -1034,10 +1067,12 @@ renderContent = function()
 			rightLayout.FillDirection = Enum.FillDirection.Horizontal
 			rightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 			rightLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			rightLayout.SortOrder = Enum.SortOrder.LayoutOrder
 			rightLayout.Padding = UDim.new(0, 12)
 			rightLayout.Parent = rightRow
 
 			local spdLbl = Instance.new("TextLabel")
+			spdLbl.LayoutOrder = 1
 			spdLbl.Size = UDim2.fromOffset(0, 24)
 			spdLbl.AutomaticSize = Enum.AutomaticSize.X
 			spdLbl.BackgroundTransparency = 1
@@ -1047,7 +1082,8 @@ renderContent = function()
 			spdLbl.Text = string.format("⚡ %d   🎯 %d+", boss.speed, boss.recommendedSpeed)
 			spdLbl.Parent = rightRow
 
-			createCoinBadge(rightRow, "+" .. formatNumber(boss.reward), 17, 13, 3)
+			local rowCoinBadge = createCoinBadge(rightRow, "+" .. formatNumber(boss.reward), 17, 13, 3)
+			rowCoinBadge.LayoutOrder = 2
 
 			card.MouseButton1Click:Connect(function()
 				selectedBossId = boss.id
@@ -1056,11 +1092,12 @@ renderContent = function()
 		end
 
 	elseif activeTab == "eggs" then
-		for _, egg in ipairs(GameConfig.EGGS) do
+		for eIdx, egg in ipairs(GameConfig.EGGS) do
 			local isFree = (egg.id == "common" and (currentState.freeCommonEggs or 0) > 0)
 			local shortName = string.gsub(egg.name, " Egg$", "")
 
 			local row = Instance.new("Frame")
+			row.LayoutOrder = eIdx
 			row.Size = UDim2.new(1, 0, 0, 54)
 			row.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 			row.Parent = contentScroll
@@ -1130,12 +1167,13 @@ renderContent = function()
 	elseif activeTab == "trails" then
 		if currentState.equippedTrailId then
 			local uneqBtn = Instance.new("TextButton")
+			uneqBtn.LayoutOrder = 1
 			uneqBtn.Size = UDim2.new(1, 0, 0, 34)
 			uneqBtn.BackgroundColor3 = Color3.fromRGB(51, 65, 85)
 			uneqBtn.TextColor3 = Color3.new(1, 1, 1)
 			uneqBtn.Font = Enum.Font.GothamBold
 			uneqBtn.TextSize = 13
-			uneqBtn.Text = "✕ Off"
+			uneqBtn.Text = "Unequip Trail"
 			uneqBtn.Parent = contentScroll
 			addCorner(uneqBtn, 8)
 			uneqBtn.MouseButton1Click:Connect(function()
@@ -1143,11 +1181,12 @@ renderContent = function()
 			end)
 		end
 
-		for _, trail in ipairs(GameConfig.TRAILS) do
+		for tIdx, trail in ipairs(GameConfig.TRAILS) do
 			local owned = hasTrail(trail.id)
 			local equipped = (currentState.equippedTrailId == trail.id)
 
 			local row = Instance.new("Frame")
+			row.LayoutOrder = tIdx + 1
 			row.Size = UDim2.new(1, 0, 0, 50)
 			row.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 			row.Parent = contentScroll
@@ -1222,6 +1261,7 @@ renderContent = function()
 		local hasExtra = (currentState.hasExtraPetSlot == true)
 
 		local capBar = Instance.new("Frame")
+		capBar.LayoutOrder = 1
 		capBar.Size = UDim2.new(1, 0, 0, 42)
 		capBar.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 		capBar.Parent = contentScroll
@@ -1262,8 +1302,8 @@ renderContent = function()
 			robuxBtn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
 			robuxBtn.TextColor3 = Color3.new(1, 1, 1)
 			robuxBtn.Font = Enum.Font.GothamBold
-			robuxBtn.TextSize = 12
-			robuxBtn.Text = string.format("➕ 10th Pet Slot · R$ %d", GameConfig.EXTRA_SLOT_ROBUX_PRICE)
+			robuxBtn.TextSize = 13
+			robuxBtn.Text = string.format("+10th Pet Slot  \u{E002} %d", GameConfig.EXTRA_SLOT_ROBUX_PRICE)
 			robuxBtn.Parent = capBar
 			addCorner(robuxBtn, 7)
 			addStroke(robuxBtn, Color3.fromRGB(134, 239, 172), 1)
@@ -1271,7 +1311,7 @@ renderContent = function()
 				local res = ActionRF:InvokeServer("BuyExtraPetSlot")
 				if res and res.unlocked then
 					if res.studioTest then
-						showResultToast("⭐ 10 Pet Slots unlocked! (Studio Test · R$ 49)", Color3.fromRGB(250, 204, 21), false)
+						showResultToast("⭐ 10 Pet Slots unlocked! (Studio Test · \u{E002} 49)", Color3.fromRGB(250, 204, 21), false)
 					else
 						showResultToast("⭐ 10 Pet Slots unlocked!", Color3.fromRGB(74, 222, 128), false)
 					end
@@ -1282,6 +1322,7 @@ renderContent = function()
 		end
 
 		local topRow = Instance.new("Frame")
+		topRow.LayoutOrder = 2
 		topRow.Size = UDim2.new(1, 0, 0, 40)
 		topRow.BackgroundTransparency = 1
 		topRow.Parent = contentScroll
@@ -1307,7 +1348,7 @@ renderContent = function()
 		clearBtn.TextColor3 = Color3.new(1, 1, 1)
 		clearBtn.Font = Enum.Font.GothamBold
 		clearBtn.TextSize = 13
-		clearBtn.Text = "✕ Unequip All"
+		clearBtn.Text = "Unequip All"
 		clearBtn.Parent = topRow
 		addCorner(clearBtn, 8)
 		clearBtn.MouseButton1Click:Connect(function()
@@ -1331,16 +1372,18 @@ renderContent = function()
 
 		if #ownedList == 0 then
 			local empty = Instance.new("TextLabel")
+			empty.LayoutOrder = 3
 			empty.Size = UDim2.new(1, 0, 0, 64)
 			empty.BackgroundTransparency = 1
 			empty.Font = Enum.Font.GothamBold
-			empty.TextSize = 20
+			empty.TextSize = 18
 			empty.TextColor3 = Color3.fromRGB(148, 163, 184)
-			empty.Text = "🥚 ➔ 🐾"
+			empty.Text = "🥚  ->  🐾"
 			empty.Parent = contentScroll
 		else
-			for _, item in ipairs(ownedList) do
+			for pIdx, item in ipairs(ownedList) do
 				local row = Instance.new("Frame")
+				row.LayoutOrder = pIdx + 2
 				row.Size = UDim2.new(1, 0, 0, 50)
 				row.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 				row.Parent = contentScroll
@@ -1372,13 +1415,13 @@ renderContent = function()
 				lbl.Parent = row
 
 				local delBtn = Instance.new("TextButton")
-				delBtn.Size = UDim2.fromOffset(40, 32)
-				delBtn.Position = UDim2.new(1, -142, 0.5, -16)
+				delBtn.Size = UDim2.fromOffset(44, 32)
+				delBtn.Position = UDim2.new(1, -146, 0.5, -16)
 				delBtn.BackgroundColor3 = Color3.fromRGB(185, 28, 28)
 				delBtn.TextColor3 = Color3.new(1, 1, 1)
 				delBtn.Font = Enum.Font.GothamBold
-				delBtn.TextSize = 16
-				delBtn.Text = "🗑"
+				delBtn.TextSize = 12
+				delBtn.Text = "Del"
 				delBtn.Parent = row
 				addCorner(delBtn, 7)
 				delBtn.MouseButton1Click:Connect(function()
@@ -1392,7 +1435,7 @@ renderContent = function()
 				minusBtn.TextColor3 = Color3.new(1, 1, 1)
 				minusBtn.Font = Enum.Font.GothamBold
 				minusBtn.TextSize = 18
-				minusBtn.Text = "−"
+				minusBtn.Text = "-"
 				minusBtn.Parent = row
 				addCorner(minusBtn, 7)
 				minusBtn.MouseButton1Click:Connect(function()
@@ -1422,8 +1465,9 @@ renderContent = function()
 end
 
 -- Create Tab Buttons
-for _, def in ipairs(tabDefs) do
+for tIdx, def in ipairs(tabDefs) do
 	local btn = Instance.new("TextButton")
+	btn.LayoutOrder = tIdx
 	btn.Size = UDim2.new(0, 133, 1, 0)
 	btn.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 	btn.TextColor3 = Color3.new(1, 1, 1)
@@ -1442,7 +1486,7 @@ end
 toggleBtn.MouseButton1Click:Connect(function()
 	panelOpen = not panelOpen
 	mainFrame.Visible = panelOpen
-	toggleBtn.Text = panelOpen and "✕" or "☰ Menu"
+	toggleBtn.Text = panelOpen and "Close" or "Menu"
 	updateNearbyCard()
 	if not panelOpen then
 		GuiService.SelectedObject = nil
@@ -1570,7 +1614,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		elseif mainFrame.Visible then
 			panelOpen = false
 			mainFrame.Visible = false
-			toggleBtn.Text = "☰ Menu"
+			toggleBtn.Text = "Menu"
 			GuiService.SelectedObject = nil
 			updateNearbyCard()
 		end
@@ -1614,7 +1658,7 @@ SelectBossPromptRE.OnClientEvent:Connect(function(bossId: number)
 	activeTab = "race"
 	panelOpen = true
 	mainFrame.Visible = true
-	toggleBtn.Text = "✕"
+	toggleBtn.Text = "Close"
 	renderContent()
 end)
 
@@ -1622,7 +1666,7 @@ OpenTabRE.OnClientEvent:Connect(function(tabId: string)
 	activeTab = tabId
 	panelOpen = true
 	mainFrame.Visible = true
-	toggleBtn.Text = "✕"
+	toggleBtn.Text = "Close"
 	renderContent()
 end)
 
@@ -1648,7 +1692,7 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 			if res.won then
 				showResultToast(string.format("🏆 +%s Coins!", formatNumber(res.reward)), Color3.fromRGB(74, 222, 128), true)
 			else
-				showResultToast(string.format("%s Too fast! Try ⚡ Best", tostring(res.bossIcon or "💨")), Color3.fromRGB(248, 113, 113), false)
+				showResultToast(string.format("%s Too fast! Try ⚡ Equip Best", tostring(res.bossIcon or "💨")), Color3.fromRGB(248, 113, 113), false)
 			end
 		else
 			raceBanner.Visible = false
