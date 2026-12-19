@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local SharedFolder = ReplicatedStorage:WaitForChild("EggRunnerShared")
 local GameConfig = require(SharedFolder:WaitForChild("GameConfig"))
 local AnimalIcons = require(SharedFolder:WaitForChild("AnimalIcons"))
+local AnimalModels = require(SharedFolder:WaitForChild("AnimalModels"))
 
 local DATASTORE_NAME = "EggRunnerPlayerData_v2"
 local dataStore: DataStore? = nil
@@ -91,7 +92,8 @@ type TraderRig = {
 
 local playerStates: { [Player]: PlayerState } = {}
 local activeRaces: { [Player]: boolean } = {}
-local companionModels: { [Player]: { BasePart } } = {}
+local companionModels: { [Player]: { AnimalModels.AnimalRig } } = {}
+local lastPlayerPos: { [Player]: Vector3 } = {}
 local hoverBosses: { { hrp: BasePart, baseCF: CFrame, phase: number } } = {}
 local traderRigRef: TraderRig? = nil
 
@@ -821,13 +823,13 @@ local function applyCharacterTrail(player: Player)
 	trail.Parent = hrp
 end
 
--- Spawn up to 9 physical 3D companions that follow beside/behind the human
+-- Spawn up to 9 (or 10 with Extra Pet Slot) full-body articulated 3D animal companions
 local function clearCompanions(player: Player)
-	local parts = companionModels[player]
-	if parts then
-		for _, part in ipairs(parts) do
-			if part and part.Parent then
-				part:Destroy()
+	local rigs = companionModels[player]
+	if rigs then
+		for _, rig in ipairs(rigs) do
+			if rig.model and rig.model.Parent then
+				rig.model:Destroy()
 			end
 		end
 	end
@@ -872,34 +874,18 @@ local function rebuildCompanions(player: Player)
 		folder.Parent = Workspace
 	end
 
-	local spawned: { BasePart } = {}
+	local spawned: { AnimalModels.AnimalRig } = {}
 	local maxPets = getMaxEquipped(state)
 	for i, meta in ipairs(list) do
 		if i > maxPets then
 			break
 		end
-		local pet = Instance.new("Part")
-		pet.Name = player.Name .. "_Pet_" .. tostring(i)
-		pet.Size = Vector3.new(2.2, 2.2, 2.2)
-		pet.Transparency = 1
-		pet.Anchored = true
-		pet.CanCollide = false
-		pet.CanQuery = false
-		pet.CanTouch = false
-		pet.CFrame = hrp.CFrame * CFrame.new(0, 0, 4)
-		pet.Parent = folder
-
-		local petBB = Instance.new("BillboardGui")
-		petBB.Name = "AnimalSprite"
-		petBB.Size = UDim2.fromScale(3.4, 3.4)
-		petBB.StudsOffset = Vector3.new(0, 0.35, 0)
-		petBB.LightInfluence = 0
-		petBB.MaxDistance = 120
-		petBB.Parent = pet
-
-		local portrait = AnimalIcons.CreatePortrait(petBB, meta.name, 128, 2)
-		portrait.Size = UDim2.fromScale(1, 1)
-		table.insert(spawned, pet)
+		local row = math.floor((i - 1) / 3)
+		local col = if i == 10 then 0 else (((i - 1) % 3) - 1)
+		local spawnCF = hrp.CFrame * CFrame.new(col * 3.8, -0.8, 4.6 + row * 3.6)
+		local rig = AnimalModels.Build(meta.name, spawnCF, folder)
+		rig.model.Name = player.Name .. "_Pet_" .. tostring(i) .. "_" .. meta.name
+		table.insert(spawned, rig)
 	end
 
 	companionModels[player] = spawned
@@ -2027,20 +2013,37 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	end
 end)
 
--- Heartbeat: following companions + hovering Starlight Warp-Jet + waving Trader Sam
+-- Heartbeat: following articulated 3D animal companions + hovering Starlight Warp-Jet + waving Trader Sam
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
-	for player, parts in pairs(companionModels) do
+	for player, rigs in pairs(companionModels) do
 		local character = player.Character
 		local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if hrp and #parts > 0 then
-			for i, pet in ipairs(parts) do
-				if pet and pet.Parent then
+		if hrp and #rigs > 0 then
+			local prevPos = lastPlayerPos[player]
+			local curPos = hrp.Position
+			local movedDist = prevPos and (curPos - prevPos).Magnitude or 0
+			lastPlayerPos[player] = curPos
+
+			local isMoving = (activeRaces[player] == true)
+				or (hrp.AssemblyLinearVelocity.Magnitude > 1.5)
+				or (movedDist > 0.08)
+
+			-- Keep companions upright facing the player's horizontal look direction
+			local look = hrp.CFrame.LookVector
+			local flatLook = Vector3.new(look.X, 0, look.Z)
+			local baseCF = if flatLook.Magnitude > 0.01
+				then CFrame.lookAt(curPos, curPos + flatLook.Unit)
+				else CFrame.new(curPos)
+
+			for i, rig in ipairs(rigs) do
+				if rig.root and rig.root.Parent then
 					local row = math.floor((i - 1) / 3)
 					local col = if i == 10 then 0 else (((i - 1) % 3) - 1)
-					local offset = Vector3.new(col * 3.2, math.sin(t * 5 + i) * 0.45 - 0.5, 4.2 + row * 3.0)
-					local targetCFrame = hrp.CFrame * CFrame.new(offset)
-					pet.CFrame = pet.CFrame:Lerp(targetCFrame, 0.28)
+					local offset = Vector3.new(col * 3.8, rig.yOffset, 4.6 + row * 3.6)
+					local targetCFrame = baseCF * CFrame.new(offset)
+					rig.root.CFrame = rig.root.CFrame:Lerp(targetCFrame, 0.28)
+					AnimalModels.Animate(rig, t, i * 0.9, isMoving)
 				end
 			end
 		end
@@ -2114,6 +2117,7 @@ Players.PlayerRemoving:Connect(function(player)
 	clearCompanions(player)
 	playerStates[player] = nil
 	activeRaces[player] = nil
+	lastPlayerPos[player] = nil
 end)
 
 game:BindToClose(function()
