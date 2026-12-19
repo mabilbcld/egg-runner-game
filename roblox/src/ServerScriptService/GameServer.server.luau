@@ -80,6 +80,7 @@ type BossRig = {
 	baseRHC0: CFrame,
 	groundOffset: number,
 	isHovering: boolean,
+	vehicleType: string,
 }
 
 type IdleActor = {
@@ -94,8 +95,8 @@ local activeRaces: { [Player]: boolean } = {}
 local companionModels: { [Player]: { BasePart } } = {}
 local idleActors: { IdleActor } = {}
 
-local TRACK_START_Z = -56
-local TRACK_END_Z = -356
+local TRACK_START_Z = -70
+local TRACK_END_Z = -370
 local TRACK_LENGTH = math.abs(TRACK_END_Z - TRACK_START_Z)
 
 local function defaultState(): PlayerState
@@ -495,30 +496,239 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 		end
 	end
 
+	-- === SPEED-MATCHED 3D VEHICLE PER BOSS (-Z is forward) ===
+	local vType = boss.vehicleType or "giant_boot"
+	local groundOffset = (isHovering and 4.1 or 3.05) * s
+	local darkTire = Color3.fromRGB(24, 24, 27)
+	local darkMetal = Color3.fromRGB(30, 41, 59)
+
+	local function addWheel(name: string, radius: number, width: number, offset: CFrame, rimColor: Color3)
+		-- Cylinder X-axis is length, so rotate 90 deg around Z to align axle with X
+		local tire = makeRigPart(model, name, Vector3.new(width, radius * 2, radius * 2), darkTire, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		weldParts(hrp, tire, offset * CFrame.Angles(0, 0, math.rad(90)))
+		local rim = makeRigPart(model, name .. "_Rim", Vector3.new(width + 0.08 * s, radius * 1.15, radius * 1.15), rimColor, Enum.Material.Neon, Enum.PartType.Cylinder)
+		weldParts(hrp, rim, offset * CFrame.Angles(0, 0, math.rad(90)))
+	end
+
+	if vType == "giant_boot" then
+		-- Boss 1 (14 SPD): Comical Giant Oversized Running Boot!
+		local sole = makeRigPart(model, "BootSole", Vector3.new(3.2 * s, 0.72 * s, 5.8 * s), Color3.fromRGB(248, 250, 252))
+		weldParts(hrp, sole, CFrame.new(0, -3.45 * s, -0.85 * s))
+		local tread = makeRigPart(model, "BootTread", Vector3.new(3.15 * s, 0.24 * s, 5.75 * s), boss.accent)
+		weldParts(hrp, tread, CFrame.new(0, -3.9 * s, -0.85 * s))
+		local upper = makeRigPart(model, "BootUpper", Vector3.new(2.9 * s, 2.0 * s, 4.3 * s), boss.color)
+		weldParts(hrp, upper, CFrame.new(0, -2.15 * s, -0.3 * s))
+		local toeBox = makeRigPart(model, "BootToe", Vector3.new(2.8 * s, 1.38 * s, 2.1 * s), boss.color)
+		weldParts(hrp, toeBox, CFrame.new(0, -2.46 * s, -2.7 * s))
+		local toeCap = makeRigPart(model, "BootToeCap", Vector3.new(2.88 * s, 0.92 * s, 0.9 * s), Color3.fromRGB(248, 250, 252))
+		weldParts(hrp, toeCap, CFrame.new(0, -2.72 * s, -3.45 * s))
+		local collar = makeRigPart(model, "BootCollar", Vector3.new(3.15 * s, 0.65 * s, 3.1 * s), boss.accent, Enum.Material.Fabric)
+		weldParts(hrp, collar, CFrame.new(0, -1.05 * s, 0.35 * s))
+		local heelTab = makeRigPart(model, "HeelTab", Vector3.new(0.75 * s, 0.85 * s, 0.28 * s), boss.accent)
+		weldParts(hrp, heelTab, CFrame.new(0, -0.7 * s, 1.9 * s) * CFrame.Angles(math.rad(18), 0, 0))
+		for idx = 1, 3 do
+			local lace = makeRigPart(model, "BootLace_" .. tostring(idx), Vector3.new(2.2 * s, 0.16 * s, 0.26 * s), Color3.fromRGB(248, 250, 252))
+			weldParts(hrp, lace, CFrame.new(0, (-1.15 - idx * 0.28) * s, (-1.15 - idx * 0.45) * s) * CFrame.Angles(math.rad(-20), 0, 0))
+		end
+		groundOffset = 4.02 * s
+
+	elseif vType == "forest_scooter" then
+		-- Boss 2 (140 SPD): Carved Wooden Woodland Speed Scooter
+		local wood = Color3.fromRGB(139, 90, 43)
+		local deck = makeRigPart(model, "ScooterDeck", Vector3.new(2.3 * s, 0.36 * s, 5.4 * s), wood, Enum.Material.WoodPlanks)
+		weldParts(hrp, deck, CFrame.new(0, -3.18 * s, -0.25 * s))
+		for _, sx in ipairs({ -1.2 * s, 1.2 * s }) do
+			local rail = makeRigPart(model, "LeafRail", Vector3.new(0.18 * s, 0.26 * s, 5.2 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, rail, CFrame.new(sx, -3.15 * s, -0.25 * s))
+		end
+		local stem = makeRigPart(model, "SteeringStem", Vector3.new(0.32 * s, 3.85 * s, 0.32 * s), wood, Enum.Material.Wood)
+		weldParts(hrp, stem, CFrame.new(0, -1.35 * s, -2.35 * s) * CFrame.Angles(math.rad(-12), 0, 0))
+		local handle = makeRigPart(model, "Handlebar", Vector3.new(2.9 * s, 0.28 * s, 0.28 * s), darkMetal, Enum.Material.Metal)
+		weldParts(hrp, handle, CFrame.new(0, 0.45 * s, -1.95 * s))
+		for _, gx in ipairs({ -1.45 * s, 1.45 * s }) do
+			local grip = makeRigPart(model, "Grip", Vector3.new(0.42 * s, 0.36 * s, 0.36 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, grip, CFrame.new(gx, 0.45 * s, -1.95 * s))
+		end
+		local shield = makeRigPart(model, "WoodShield", Vector3.new(1.4 * s, 1.2 * s, 0.24 * s), boss.color, Enum.Material.Wood)
+		weldParts(hrp, shield, CFrame.new(0, -0.55 * s, -2.42 * s) * CFrame.Angles(math.rad(-12), 0, 0))
+		addWheel("WheelFL", 0.58 * s, 0.45 * s, CFrame.new(-1.15 * s, -3.45 * s, -2.3 * s), boss.accent)
+		addWheel("WheelFR", 0.58 * s, 0.45 * s, CFrame.new(1.15 * s, -3.45 * s, -2.3 * s), boss.accent)
+		addWheel("WheelRL", 0.58 * s, 0.45 * s, CFrame.new(-1.15 * s, -3.45 * s, 1.95 * s), boss.accent)
+		addWheel("WheelRR", 0.58 * s, 0.45 * s, CFrame.new(1.15 * s, -3.45 * s, 1.95 * s), boss.accent)
+		-- Arms reach forward to hold handlebars
+		baseLSC0 = baseLSC0 * CFrame.Angles(math.rad(68), 0, 0)
+		baseRSC0 = baseRSC0 * CFrame.Angles(math.rad(68), 0, 0)
+		leftShoulder.C0 = baseLSC0
+		rightShoulder.C0 = baseRSC0
+		groundOffset = 4.04 * s
+
+	elseif vType == "cyber_cycle" then
+		-- Boss 3 (420 SPD): Sleek Glowing Neon Cyber-Cycle
+		local chassis = makeRigPart(model, "CycleBody", Vector3.new(1.65 * s, 1.3 * s, 5.2 * s), boss.color, Enum.Material.Metal)
+		weldParts(hrp, chassis, CFrame.new(0, -1.95 * s, -0.35 * s))
+		local cowl = makeRigPart(model, "AeroCowl", Vector3.new(1.55 * s, 1.15 * s, 2.3 * s), boss.color, Enum.Material.SmoothPlastic)
+		weldParts(hrp, cowl, CFrame.new(0, -0.95 * s, -2.35 * s) * CFrame.Angles(math.rad(28), 0, 0))
+		local screen = makeRigPart(model, "Windscreen", Vector3.new(1.35 * s, 0.85 * s, 0.22 * s), boss.accent, Enum.Material.Neon)
+		screen.Transparency = 0.25
+		weldParts(hrp, screen, CFrame.new(0, -0.1 * s, -2.55 * s) * CFrame.Angles(math.rad(42), 0, 0))
+		local neonSide = makeRigPart(model, "CycleNeon", Vector3.new(1.78 * s, 0.28 * s, 4.6 * s), boss.accent, Enum.Material.Neon)
+		weldParts(hrp, neonSide, CFrame.new(0, -1.85 * s, -0.35 * s))
+		for _, ex in ipairs({ -0.65 * s, 0.65 * s }) do
+			local pipe = makeRigPart(model, "Exhaust", Vector3.new(0.32 * s, 0.32 * s, 1.5 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, pipe, CFrame.new(ex, -1.65 * s, 2.65 * s))
+		end
+		addWheel("FrontWheel", 1.32 * s, 0.82 * s, CFrame.new(0, -2.25 * s, -3.15 * s), boss.accent)
+		addWheel("RearWheel", 1.38 * s, 1.05 * s, CFrame.new(0, -2.2 * s, 2.55 * s), boss.accent)
+		baseRootC0 = baseRootC0 * CFrame.Angles(math.rad(-22), 0, 0)
+		baseLSC0 = baseLSC0 * CFrame.Angles(math.rad(72), 0, 0)
+		baseRSC0 = baseRSC0 * CFrame.Angles(math.rad(72), 0, 0)
+		baseLHC0 = baseLHC0 * CFrame.Angles(math.rad(42), 0, math.rad(-14))
+		baseRHC0 = baseRHC0 * CFrame.Angles(math.rad(42), 0, math.rad(14))
+		rootJoint.C0 = baseRootC0
+		leftShoulder.C0 = baseLSC0
+		rightShoulder.C0 = baseRSC0
+		leftHip.C0 = baseLHC0
+		rightHip.C0 = baseRHC0
+		groundOffset = 3.6 * s
+
+	elseif vType == "shadow_chopper" then
+		-- Boss 4 (950 SPD): Armored Shadow Drag Chopper
+		local frame = makeRigPart(model, "ChopperFrame", Vector3.new(2.1 * s, 1.3 * s, 5.8 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+		weldParts(hrp, frame, CFrame.new(0, -2.0 * s, -0.2 * s))
+		local reactor = makeRigPart(model, "VioletReactor", Vector3.new(2.25 * s, 0.85 * s, 1.9 * s), boss.accent, Enum.Material.Neon)
+		weldParts(hrp, reactor, CFrame.new(0, -1.85 * s, -0.65 * s))
+		for _, fx in ipairs({ -0.65 * s, 0.65 * s }) do
+			local fork = makeRigPart(model, "ChopperFork", Vector3.new(0.28 * s, 3.6 * s, 0.28 * s), Color3.fromRGB(148, 163, 184), Enum.Material.Metal)
+			weldParts(hrp, fork, CFrame.new(fx, -1.1 * s, -3.1 * s) * CFrame.Angles(math.rad(-32), 0, 0))
+			local pipe = makeRigPart(model, "PlasmaPipe", Vector3.new(0.42 * s, 0.42 * s, 2.2 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, pipe, CFrame.new(fx * 1.7, -1.55 * s, 2.75 * s) * CFrame.Angles(math.rad(16), 0, 0))
+		end
+		local bars = makeRigPart(model, "ChopperBars", Vector3.new(3.6 * s, 0.3 * s, 0.3 * s), Color3.fromRGB(148, 163, 184), Enum.Material.Metal)
+		weldParts(hrp, bars, CFrame.new(0, 0.45 * s, -2.1 * s))
+		addWheel("ChopperFront", 1.28 * s, 0.85 * s, CFrame.new(0, -2.32 * s, -4.1 * s), boss.accent)
+		addWheel("ChopperRear", 1.42 * s, 1.85 * s, CFrame.new(0, -2.2 * s, 2.85 * s), boss.accent)
+		baseLSC0 = baseLSC0 * CFrame.Angles(math.rad(68), 0, 0)
+		baseRSC0 = baseRSC0 * CFrame.Angles(math.rad(68), 0, 0)
+		baseLHC0 = baseLHC0 * CFrame.Angles(math.rad(38), 0, math.rad(-16))
+		baseRHC0 = baseRHC0 * CFrame.Angles(math.rad(38), 0, math.rad(16))
+		leftShoulder.C0 = baseLSC0
+		rightShoulder.C0 = baseRSC0
+		leftHip.C0 = baseLHC0
+		rightHip.C0 = baseRHC0
+		groundOffset = 3.65 * s
+
+	elseif vType == "solar_chariot" then
+		-- Boss 5 (1,900 SPD): Gilded Golden Solar Racing Chariot
+		local deck = makeRigPart(model, "ChariotDeck", Vector3.new(4.2 * s, 0.45 * s, 4.6 * s), boss.color, Enum.Material.Metal)
+		weldParts(hrp, deck, CFrame.new(0, -3.22 * s, -0.2 * s))
+		local carpet = makeRigPart(model, "RoyalCarpet", Vector3.new(3.6 * s, 0.14 * s, 4.0 * s), Color3.fromRGB(185, 28, 28), Enum.Material.Fabric)
+		weldParts(hrp, carpet, CFrame.new(0, -2.96 * s, -0.2 * s))
+		local prow = makeRigPart(model, "ChariotProw", Vector3.new(4.2 * s, 2.55 * s, 0.48 * s), boss.color, Enum.Material.Metal)
+		weldParts(hrp, prow, CFrame.new(0, -1.78 * s, -2.42 * s) * CFrame.Angles(math.rad(-14), 0, 0))
+		local sunDisk = makeRigPart(model, "SunEmblem", Vector3.new(1.55 * s, 1.55 * s, 0.3 * s), boss.accent, Enum.Material.Neon, Enum.PartType.Ball)
+		weldParts(prow, sunDisk, CFrame.new(0, 0.25 * s, -0.25 * s))
+		for _, sx in ipairs({ -2.05 * s, 2.05 * s }) do
+			local wall = makeRigPart(model, "ChariotWall", Vector3.new(0.36 * s, 2.1 * s, 4.4 * s), boss.color, Enum.Material.Metal)
+			weldParts(hrp, wall, CFrame.new(sx, -2.0 * s, -0.2 * s))
+			local trim = makeRigPart(model, "GoldTrim", Vector3.new(0.42 * s, 0.24 * s, 4.5 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, trim, CFrame.new(sx, -0.92 * s, -0.2 * s))
+			local boost = makeRigPart(model, "SolarJet", Vector3.new(0.85 * s, 0.85 * s, 1.6 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, boost, CFrame.new(sx * 0.55, -2.9 * s, 2.65 * s))
+		end
+		addWheel("ChariotWheelL", 1.82 * s, 0.48 * s, CFrame.new(-2.65 * s, -2.05 * s, 0.2 * s), boss.accent)
+		addWheel("ChariotWheelR", 1.82 * s, 0.48 * s, CFrame.new(2.65 * s, -2.05 * s, 0.2 * s), boss.accent)
+		groundOffset = 3.88 * s
+
+	elseif vType == "magma_hypercar" then
+		-- Boss 6 (3,600 SPD): Volcanic Formula Hyper-Dragster
+		local body = makeRigPart(model, "HyperChassis", Vector3.new(3.9 * s, 1.35 * s, 7.6 * s), Color3.fromRGB(24, 24, 27), Enum.Material.Metal)
+		weldParts(hrp, body, CFrame.new(0, -1.95 * s, -0.2 * s))
+		local hood = makeRigPart(model, "HyperNose", Vector3.new(2.4 * s, 0.9 * s, 3.2 * s), boss.color, Enum.Material.SmoothPlastic)
+		weldParts(hrp, hood, CFrame.new(0, -1.75 * s, -4.4 * s) * CFrame.Angles(math.rad(-10), 0, 0))
+		local frontWing = makeRigPart(model, "FrontWing", Vector3.new(4.9 * s, 0.26 * s, 1.15 * s), boss.accent, Enum.Material.Neon)
+		weldParts(hrp, frontWing, CFrame.new(0, -2.42 * s, -5.75 * s))
+		for _, sx in ipairs({ -2.05 * s, 2.05 * s }) do
+			local pod = makeRigPart(model, "SideIntake", Vector3.new(0.85 * s, 1.05 * s, 4.2 * s), boss.color, Enum.Material.Metal)
+			weldParts(hrp, pod, CFrame.new(sx, -1.85 * s, 0.1 * s))
+			local vent = makeRigPart(model, "MagmaVent", Vector3.new(0.92 * s, 0.35 * s, 3.6 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, vent, CFrame.new(sx, -1.65 * s, 0.1 * s))
+			local strut = makeRigPart(model, "WingStrut", Vector3.new(0.28 * s, 2.2 * s, 0.8 * s), Color3.fromRGB(24, 24, 27), Enum.Material.Metal)
+			weldParts(hrp, strut, CFrame.new(sx * 0.72, -0.45 * s, 3.45 * s))
+			local burner = makeRigPart(model, "Afterburner", Vector3.new(0.88 * s, 0.88 * s, 1.65 * s), boss.accent, Enum.Material.Neon)
+			weldParts(hrp, burner, CFrame.new(sx * 0.45, -1.8 * s, 4.25 * s))
+		end
+		local rearWing = makeRigPart(model, "RearSpoiler", Vector3.new(5.3 * s, 0.32 * s, 1.45 * s), boss.accent, Enum.Material.Neon)
+		weldParts(hrp, rearWing, CFrame.new(0, 0.65 * s, 3.65 * s) * CFrame.Angles(math.rad(14), 0, 0))
+		addWheel("HyperFL", 1.05 * s, 0.9 * s, CFrame.new(-2.45 * s, -2.25 * s, -3.55 * s), boss.accent)
+		addWheel("HyperFR", 1.05 * s, 0.9 * s, CFrame.new(2.45 * s, -2.25 * s, -3.55 * s), boss.accent)
+		addWheel("HyperRL", 1.32 * s, 1.35 * s, CFrame.new(-2.65 * s, -2.0 * s, 2.65 * s), boss.accent)
+		addWheel("HyperRR", 1.32 * s, 1.35 * s, CFrame.new(2.65 * s, -2.0 * s, 2.65 * s), boss.accent)
+		baseLSC0 = baseLSC0 * CFrame.Angles(math.rad(58), 0, 0)
+		baseRSC0 = baseRSC0 * CFrame.Angles(math.rad(58), 0, 0)
+		baseLHC0 = baseLHC0 * CFrame.Angles(math.rad(70), 0, 0)
+		baseRHC0 = baseRHC0 * CFrame.Angles(math.rad(70), 0, 0)
+		leftShoulder.C0 = baseLSC0
+		rightShoulder.C0 = baseRSC0
+		leftHip.C0 = baseLHC0
+		rightHip.C0 = baseRHC0
+		groundOffset = 3.34 * s
+
+	elseif vType == "cosmic_jet" then
+		-- Boss 7 (7,500 SPD): Hovering Starlight Warp-Jet Starship!
+		local hull = makeRigPart(model, "JetFuselage", Vector3.new(2.8 * s, 1.45 * s, 8.6 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+		weldParts(hrp, hull, CFrame.new(0, -1.75 * s, -0.3 * s))
+		local nose = makeRigPart(model, "JetNose", Vector3.new(1.5 * s, 0.95 * s, 3.4 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+		weldParts(hrp, nose, CFrame.new(0, -1.85 * s, -5.6 * s))
+		local noseTip = makeRigPart(model, "NoseGlow", Vector3.new(0.65 * s, 0.65 * s, 1.4 * s), boss.accent, Enum.Material.Neon)
+		weldParts(hrp, noseTip, CFrame.new(0, -1.85 * s, -7.4 * s))
+		local canopyRim = makeRigPart(model, "CockpitRim", Vector3.new(3.0 * s, 0.32 * s, 3.6 * s), Color3.fromRGB(250, 204, 21), Enum.Material.Neon)
+		weldParts(hrp, canopyRim, CFrame.new(0, -0.95 * s, -1.1 * s))
+		for _, side in ipairs({ -1, 1 }) do
+			local delta = makeRigPart(model, "DeltaWing", Vector3.new(4.4 * s, 0.34 * s, 3.8 * s), Color3.fromRGB(30, 27, 75), Enum.Material.Metal)
+			weldParts(hrp, delta, CFrame.new(side * 3.2 * s, -1.8 * s, 0.95 * s) * CFrame.Angles(0, side * math.rad(-22), 0))
+			local wingEdge = makeRigPart(model, "WingEdge", Vector3.new(4.5 * s, 0.22 * s, 0.45 * s), boss.accent, Enum.Material.Neon)
+			weldParts(delta, wingEdge, CFrame.new(0, 0.08 * s, -1.75 * s))
+			local fin = makeRigPart(model, "TailFin", Vector3.new(0.28 * s, 2.3 * s, 2.1 * s), Color3.fromRGB(168, 85, 247), Enum.Material.Neon)
+			fin.Transparency = 0.2
+			weldParts(hrp, fin, CFrame.new(side * 1.75 * s, -0.35 * s, 3.1 * s) * CFrame.Angles(0, 0, side * math.rad(-18)))
+		end
+		-- Giant glowing Warp-Ring Engine at the stern
+		local warpRing = makeRigPart(model, "WarpRing", Vector3.new(3.4 * s, 3.4 * s, 0.65 * s), boss.accent, Enum.Material.Neon)
+		warpRing.Transparency = 0.15
+		weldParts(hrp, warpRing, CFrame.new(0, -1.65 * s, 4.45 * s))
+		local warpCore = makeRigPart(model, "WarpCore", Vector3.new(2.0 * s, 2.0 * s, 1.3 * s), Color3.fromRGB(250, 204, 21), Enum.Material.Neon, Enum.PartType.Ball)
+		weldParts(hrp, warpCore, CFrame.new(0, -1.65 * s, 4.75 * s))
+		baseLHC0 = baseLHC0 * CFrame.Angles(math.rad(68), 0, 0)
+		baseRHC0 = baseRHC0 * CFrame.Angles(math.rad(68), 0, 0)
+		leftHip.C0 = baseLHC0
+		rightHip.C0 = baseRHC0
+		groundOffset = 4.65 * s
+	end
+
 	-- Optional glowing race trail (used when racing on the track)
-	if addTrail and boss.id >= 3 then
+	if addTrail and boss.id >= 2 then
 		local tAtt0 = Instance.new("Attachment")
-		tAtt0.Position = Vector3.new(0, 0.8 * s, 0.55 * s)
+		tAtt0.Position = Vector3.new(0, 0.9 * s, 1.2 * s)
 		tAtt0.Parent = torso
 		local tAtt1 = Instance.new("Attachment")
-		tAtt1.Position = Vector3.new(0, -0.8 * s, 0.55 * s)
+		tAtt1.Position = Vector3.new(0, -1.4 * s, 1.2 * s)
 		tAtt1.Parent = torso
 		local bTrail = Instance.new("Trail")
 		bTrail.Attachment0 = tAtt0
 		bTrail.Attachment1 = tAtt1
 		bTrail.Color = ColorSequence.new(boss.color, boss.accent)
-		bTrail.Lifetime = 0.55
-		bTrail.LightEmission = 0.45
+		bTrail.Lifetime = 0.65
+		bTrail.LightEmission = 0.5
 		bTrail.Parent = torso
 	end
 
 	if showTag then
 		makeSign(
 			head,
-			boss.name .. ": " .. boss.title .. "\n" .. boss.difficulty .. " · " .. tostring(boss.speed) .. " SPD",
+			boss.name .. ": " .. boss.title .. "\n" .. boss.vehicle .. " · " .. tostring(boss.speed) .. " SPD",
 			2.7 * s,
-			225,
-			66
+			250,
+			68
 		)
 	end
 
@@ -535,19 +745,28 @@ local function buildBossCharacter(boss: any, spawnCFrame: CFrame, parent: Instan
 		baseRSC0 = baseRSC0,
 		baseLHC0 = baseLHC0,
 		baseRHC0 = baseRHC0,
-		groundOffset = (isHovering and 4.1 or 3.05) * s,
+		groundOffset = groundOffset,
 		isHovering = isHovering,
+		vehicleType = vType,
 	}
 end
 
 local function animateBossStride(rig: BossRig, phase: number)
-	local swing = math.sin(phase) * math.rad(46)
-	local armSwing = math.sin(phase) * math.rad(42)
-	rig.leftHip.C0 = rig.baseLHC0 * CFrame.Angles(swing, 0, 0)
-	rig.rightHip.C0 = rig.baseRHC0 * CFrame.Angles(-swing, 0, 0)
-	rig.leftShoulder.C0 = rig.baseLSC0 * CFrame.Angles(-armSwing, 0, 0)
-	rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(armSwing, 0, 0)
-	rig.rootJoint.C0 = rig.baseRootC0 * CFrame.Angles(math.rad(-10), 0, 0)
+	if rig.vehicleType == "giant_boot" then
+		-- Energetic arms-pumping hop inside the giant running boot!
+		local armSwing = math.sin(phase) * math.rad(36)
+		rig.leftShoulder.C0 = rig.baseLSC0 * CFrame.Angles(-armSwing, 0, 0)
+		rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(armSwing, 0, 0)
+		rig.rootJoint.C0 = rig.baseRootC0 * CFrame.Angles(math.rad(-8) + math.sin(phase) * math.rad(6), 0, 0)
+	elseif rig.vehicleType == "solar_chariot" then
+		-- Regal chariot stance with subtle forward lean
+		rig.rootJoint.C0 = rig.baseRootC0 * CFrame.Angles(math.rad(-6), 0, math.sin(phase * 0.5) * math.rad(3))
+		rig.rightShoulder.C0 = rig.baseRSC0 * CFrame.Angles(math.rad(16) + math.sin(phase * 0.6) * math.rad(6), 0, 0)
+	else
+		-- Seated / riding / piloting vibration & lean into high speed
+		local vib = math.sin(phase * 1.4) * math.rad(2.5)
+		rig.rootJoint.C0 = rig.baseRootC0 * CFrame.Angles(math.rad(-4) + vib, 0, 0)
+	end
 end
 
 -- Build a friendly Human Shopkeeper NPC for the "Grow a Garden" Seed-Shop-style Trail Shop
@@ -671,6 +890,7 @@ local function buildHumanTrader(spawnCFrame: CFrame, parent: Instance): BossRig
 		baseRHC0 = baseRHC0,
 		groundOffset = 3.05,
 		isHovering = false,
+		vehicleType = "none",
 	}
 end
 
@@ -816,9 +1036,9 @@ local function buildBossLineup(world: Folder)
 	lineupFolder.Name = "BossLineup"
 	lineupFolder.Parent = world
 
-	local startZ = 30
-	local spacingZ = -12
-	local rowX = -44
+	local startZ = 34
+	local spacingZ = -14
+	local rowX = -46
 
 	for i, boss in ipairs(GameConfig.BOSSES) do
 		local zPos = startZ + (i - 1) * spacingZ
@@ -826,10 +1046,10 @@ local function buildBossLineup(world: Folder)
 		-- Face inward (+X) toward the central hub promenade!
 		local pedCF = CFrame.lookAt(pedCenter, Vector3.new(0, 0, zPos))
 
-		-- Tiered Arena Challenge Pedestal
+		-- Tiered Arena Challenge Pedestal sized for vehicles
 		local base = Instance.new("Part")
 		base.Name = "BossPedestal_" .. tostring(boss.id)
-		base.Size = Vector3.new(9.5, 1.4, 9.5)
+		base.Size = Vector3.new(11.5, 1.4, 12.0)
 		base.CFrame = pedCF * CFrame.new(0, 0.7, 0)
 		base.Anchored = true
 		base.Color = Color3.fromRGB(30, 41, 59)
@@ -838,18 +1058,17 @@ local function buildBossLineup(world: Folder)
 
 		local topRing = Instance.new("Part")
 		topRing.Name = "BossRing_" .. tostring(boss.id)
-		topRing.Size = Vector3.new(9.9, 0.25, 9.9)
+		topRing.Size = Vector3.new(11.9, 0.25, 12.4)
 		topRing.CFrame = pedCF * CFrame.new(0, 1.48, 0)
 		topRing.Anchored = true
 		topRing.Color = boss.accent
 		topRing.Material = Enum.Material.Neon
 		topRing.Parent = lineupFolder
 
-		-- Glowing challenge pad in front of the pedestal
 		local pad = Instance.new("Part")
 		pad.Name = "ChallengePad_" .. tostring(boss.id)
 		pad.Size = Vector3.new(5.5, 0.14, 3.0)
-		pad.CFrame = pedCF * CFrame.new(0, 0.08, -6.5)
+		pad.CFrame = pedCF * CFrame.new(0, 0.08, -7.8)
 		pad.Anchored = true
 		pad.CanCollide = false
 		pad.Color = boss.color
@@ -857,10 +1076,11 @@ local function buildBossLineup(world: Folder)
 		pad.Transparency = 0.25
 		pad.Parent = lineupFolder
 
-		-- Spawn the Boss's unique 3D character right on its pedestal facing the player
-		local groundY = 1.55 + (boss.style == "celestial" and 4.1 or 3.05) * (boss.scale or 1)
-		local bossCF = pedCF * CFrame.new(0, groundY, 0)
-		local rig = buildBossCharacter(boss, bossCF, lineupFolder, true, false)
+		-- Spawn Boss + Vehicle, then align accurately onto the top of the pedestal (Y = 1.6)
+		local tempCF = pedCF * CFrame.new(0, 6, 0)
+		local rig = buildBossCharacter(boss, tempCF, lineupFolder, true, false)
+		local bossCF = pedCF * CFrame.new(0, 1.6 + rig.groundOffset, 0)
+		rig.hrp.CFrame = bossCF
 
 		table.insert(idleActors, {
 			rig = rig,
@@ -869,11 +1089,10 @@ local function buildBossLineup(world: Folder)
 			phaseOffset = i * 0.9,
 		})
 
-		-- Invisible trigger volume over the Boss + Pedestal so clicking or pressing E selects this exact boss!
 		local trigger = Instance.new("Part")
 		trigger.Name = "BossTrigger_" .. tostring(boss.id)
-		trigger.Size = Vector3.new(9.5, 10.5, 9.5)
-		trigger.CFrame = pedCF * CFrame.new(0, 5.5, 0)
+		trigger.Size = Vector3.new(12, 11.5, 12.5)
+		trigger.CFrame = pedCF * CFrame.new(0, 5.8, 0)
 		trigger.Anchored = true
 		trigger.CanCollide = false
 		trigger.Transparency = 1
@@ -883,7 +1102,7 @@ local function buildBossLineup(world: Folder)
 		addWorldTrigger(
 			trigger,
 			"Inspect & Race",
-			boss.name .. ": " .. boss.title .. " (" .. boss.difficulty .. ")",
+			boss.name .. ": " .. boss.title .. " (" .. boss.vehicle .. ")",
 			function(player)
 				SelectBossPromptRE:FireClient(player, bossId)
 			end
@@ -897,9 +1116,9 @@ local function buildTrailTraderShop(world: Folder)
 	shopFolder.Name = "TrailTraderShop"
 	shopFolder.Parent = world
 
-	local center = Vector3.new(22, 0, 42)
-	-- Angle gently toward Spawn (0, 0, 42) so the Trader greets you right away!
-	local baseCF = CFrame.lookAt(center, Vector3.new(0, 0, 38))
+	local center = Vector3.new(22, 0, 46)
+	-- Angle gently toward Spawn (0, 0, 46) so the Trader greets you right away!
+	local baseCF = CFrame.lookAt(center, Vector3.new(0, 0, 42))
 
 	local function addPart(name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, canCollide: boolean?, transparency: number?): Part
 		local p = Instance.new("Part")
@@ -1022,11 +1241,11 @@ local function buildWorld()
 	world.Name = "EggRunnerWorld"
 	world.Parent = Workspace
 
-	-- Hub Floor (X: -65..+65, Z: -52..+56)
+	-- Hub Floor (X: -69..+69, Z: -66..+58)
 	local hub = Instance.new("Part")
 	hub.Name = "HubPlatform"
-	hub.Size = Vector3.new(130, 2, 108)
-	hub.Position = Vector3.new(0, -1, 2)
+	hub.Size = Vector3.new(138, 2, 124)
+	hub.Position = Vector3.new(0, -1, -4)
 	hub.Anchored = true
 	hub.Material = Enum.Material.SmoothPlastic
 	hub.Color = Color3.fromRGB(30, 41, 59)
@@ -1035,8 +1254,8 @@ local function buildWorld()
 	-- Center Walkway Runner Carpet leading toward the Race Track
 	local walkway = Instance.new("Part")
 	walkway.Name = "CenterWalkway"
-	walkway.Size = Vector3.new(14, 0.14, 92)
-	walkway.Position = Vector3.new(0, 0.08, -4)
+	walkway.Size = Vector3.new(14, 0.14, 108)
+	walkway.Position = Vector3.new(0, 0.08, -10)
 	walkway.Anchored = true
 	walkway.CanCollide = false
 	walkway.Color = Color3.fromRGB(51, 65, 85)
@@ -1047,19 +1266,19 @@ local function buildWorld()
 	local spawnLoc = Instance.new("SpawnLocation")
 	spawnLoc.Name = "HubSpawn"
 	spawnLoc.Size = Vector3.new(12, 1, 12)
-	spawnLoc.Position = Vector3.new(0, 0.5, 42)
+	spawnLoc.Position = Vector3.new(0, 0.5, 46)
 	spawnLoc.Anchored = true
 	spawnLoc.Transparency = 0.35
 	spawnLoc.Color = Color3.fromRGB(59, 130, 246)
 	spawnLoc.Parent = world
 
-	-- LEFT LINE: All 7 Creative-Silhouette Bosses standing in a line!
+	-- LEFT LINE: All 7 Creative-Silhouette Bosses & Vehicles standing in a line!
 	buildBossLineup(world)
 
 	-- RIGHT LINE: All 7 Colored 3D Egg Pedestals in a line!
-	local eggStartZ = 30
-	local eggSpacingZ = -12
-	local eggRowX = 44
+	local eggStartZ = 34
+	local eggSpacingZ = -14
+	local eggRowX = 46
 	for i, egg in ipairs(GameConfig.EGGS) do
 		local zPos = eggStartZ + (i - 1) * eggSpacingZ
 
@@ -1099,7 +1318,7 @@ local function buildWorld()
 	-- 3D Boss Race Track extending straight north (-Z) from the Hub
 	local track = Instance.new("Part")
 	track.Name = "RaceTrack"
-	track.Size = Vector3.new(36, 2, TRACK_LENGTH + 40)
+	track.Size = Vector3.new(44, 2, TRACK_LENGTH + 44)
 	track.Position = Vector3.new(0, -1, (TRACK_START_Z + TRACK_END_Z) / 2)
 	track.Anchored = true
 	track.Color = Color3.fromRGB(51, 65, 85)
@@ -1117,7 +1336,7 @@ local function buildWorld()
 
 	local startLine = Instance.new("Part")
 	startLine.Name = "StartLine"
-	startLine.Size = Vector3.new(36, 0.18, 2.5)
+	startLine.Size = Vector3.new(44, 0.18, 2.5)
 	startLine.Position = Vector3.new(0, 0.1, TRACK_START_Z)
 	startLine.Anchored = true
 	startLine.Color = Color3.fromRGB(59, 130, 246)
@@ -1126,18 +1345,18 @@ local function buildWorld()
 
 	local finishLine = Instance.new("Part")
 	finishLine.Name = "FinishLine"
-	finishLine.Size = Vector3.new(36, 0.22, 4)
+	finishLine.Size = Vector3.new(44, 0.22, 4)
 	finishLine.Position = Vector3.new(0, 0.12, TRACK_END_Z)
 	finishLine.Anchored = true
 	finishLine.Color = Color3.fromRGB(248, 250, 252)
 	finishLine.Material = Enum.Material.Neon
 	finishLine.Parent = world
 
-	for _, sideX in ipairs({ -17, 17 }) do
+	for _, sideX in ipairs({ -21, 21 }) do
 		local pillar = Instance.new("Part")
 		pillar.Name = "FinishPillar"
-		pillar.Size = Vector3.new(2, 16, 2)
-		pillar.Position = Vector3.new(sideX, 8, TRACK_END_Z)
+		pillar.Size = Vector3.new(2, 18, 2)
+		pillar.Position = Vector3.new(sideX, 9, TRACK_END_Z)
 		pillar.Anchored = true
 		pillar.Color = Color3.fromRGB(248, 250, 252)
 		pillar.Material = Enum.Material.SmoothPlastic
@@ -1146,8 +1365,8 @@ local function buildWorld()
 
 	local archTop = Instance.new("Part")
 	archTop.Name = "FinishArchTop"
-	archTop.Size = Vector3.new(36, 3, 2.4)
-	archTop.Position = Vector3.new(0, 16.5, TRACK_END_Z)
+	archTop.Size = Vector3.new(44, 3, 2.4)
+	archTop.Position = Vector3.new(0, 18.5, TRACK_END_Z)
 	archTop.Anchored = true
 	archTop.Color = Color3.fromRGB(220, 38, 38)
 	archTop.Material = Enum.Material.SmoothPlastic
@@ -1155,7 +1374,7 @@ local function buildWorld()
 	makeSign(archTop, "FINISH", 3.2, 180, 56)
 end
 
--- 3D Running Competition against the chosen Boss's creative 3D character
+-- 3D Running Competition against the chosen Boss & its speed-matched Vehicle
 local function runBossRace(player: Player, bossId: number)
 	if activeRaces[player] then
 		return { ok = false, message = "Race already in progress." }
@@ -1173,22 +1392,23 @@ local function runBossRace(player: Player, bossId: number)
 		racing = true,
 		bossName = boss.name,
 		bossTitle = boss.title,
+		vehicle = boss.vehicle,
 		difficulty = boss.difficulty,
 	})
 
 	local playerSpeed = getPlayerSpeed(state)
 	local maxSpeed = math.max(playerSpeed, boss.speed, 1)
 
-	local startY = (boss.style == "celestial" and 4.1 or 3.05) * (boss.scale or 1)
-	local bossStartCF = CFrame.lookAt(
-		Vector3.new(9, startY, TRACK_START_Z),
-		Vector3.new(9, startY, TRACK_END_Z)
+	local tempCF = CFrame.lookAt(Vector3.new(11, 5, TRACK_START_Z), Vector3.new(11, 5, TRACK_END_Z))
+	local bossRig = buildBossCharacter(boss, tempCF, Workspace, true, true)
+	bossRig.hrp.CFrame = CFrame.lookAt(
+		Vector3.new(11, bossRig.groundOffset, TRACK_START_Z),
+		Vector3.new(11, bossRig.groundOffset, TRACK_END_Z)
 	)
-	local bossRig = buildBossCharacter(boss, bossStartCF, Workspace, true, true)
 
 	local originalAnchored = hrp.Anchored
 	hrp.Anchored = true
-	hrp.CFrame = CFrame.lookAt(Vector3.new(-9, 3.5, TRACK_START_Z), Vector3.new(-9, 3.5, TRACK_END_Z))
+	hrp.CFrame = CFrame.lookAt(Vector3.new(-11, 3.5, TRACK_START_Z), Vector3.new(-11, 3.5, TRACK_END_Z))
 
 	local crossTargetZ = TRACK_END_Z - 3
 	local totalDist = math.abs(crossTargetZ - TRACK_START_Z)
@@ -1216,13 +1436,24 @@ local function runBossRace(player: Player, bossId: number)
 
 		local stridePhase = elapsed * 16
 		local bobY = math.abs(math.sin(stridePhase)) * 0.42
-		local bossBob = bossRig.isHovering and (math.sin(elapsed * 5) * 0.65) or bobY
+		local bossBob = 0
+		local bossPitch = 0
+		if bossRig.vehicleType == "giant_boot" then
+			-- Giant Boot hops joyfully down the track!
+			bossBob = math.abs(math.sin(elapsed * 11)) * 1.15
+			bossPitch = math.sin(elapsed * 11) * math.rad(-10)
+		elseif bossRig.isHovering then
+			bossBob = math.sin(elapsed * 5) * 0.65
+		else
+			-- Wheeled/chariot vehicles stay planted with a subtle speed rumble
+			bossBob = math.abs(math.sin(elapsed * 24)) * 0.08
+		end
 
-		local pPos = Vector3.new(-9, 3.5 + bobY, finalHumanZ)
-		local bPos = Vector3.new(9, bossRig.groundOffset + bossBob, finalBossZ)
+		local pPos = Vector3.new(-11, 3.5 + bobY, finalHumanZ)
+		local bPos = Vector3.new(11, bossRig.groundOffset + bossBob, finalBossZ)
 
 		hrp.CFrame = CFrame.lookAt(pPos, pPos + Vector3.new(0, 0, -1))
-		bossRig.hrp.CFrame = CFrame.lookAt(bPos, bPos + Vector3.new(0, 0, -1))
+		bossRig.hrp.CFrame = CFrame.lookAt(bPos, bPos + Vector3.new(0, 0, -1)) * CFrame.Angles(bossPitch, 0, 0)
 		animateBossStride(bossRig, stridePhase)
 
 		humanPassed = finalHumanZ <= crossTargetZ
@@ -1235,7 +1466,7 @@ local function runBossRace(player: Player, bossId: number)
 	end
 	if hrp.Parent then
 		hrp.Anchored = originalAnchored
-		hrp.CFrame = CFrame.lookAt(Vector3.new(0, 4, 38), Vector3.new(0, 4, 0))
+		hrp.CFrame = CFrame.lookAt(Vector3.new(0, 4, 42), Vector3.new(0, 4, 0))
 	end
 	activeRaces[player] = nil
 

@@ -467,7 +467,7 @@ renderContent = function()
 			descLbl.Font = Enum.Font.Gotham
 			descLbl.TextSize = 12
 			descLbl.TextColor3 = Color3.fromRGB(203, 213, 225)
-			descLbl.Text = chosenBoss.description
+			descLbl.Text = string.format("Ride: %s — %s", chosenBoss.vehicle, chosenBoss.description)
 			descLbl.Parent = detailCard
 
 			local ready = playerSpeed > chosenBoss.speed
