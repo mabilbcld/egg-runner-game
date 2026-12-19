@@ -114,6 +114,34 @@ local function addStroke(inst: GuiObject, color: Color3, thickness: number?)
 	s.Parent = inst
 end
 
+local bwGradientSeq = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(17, 17, 20)),
+	ColorSequenceKeypoint.new(0.24, Color3.fromRGB(17, 17, 20)),
+	ColorSequenceKeypoint.new(0.26, Color3.fromRGB(248, 250, 252)),
+	ColorSequenceKeypoint.new(0.50, Color3.fromRGB(248, 250, 252)),
+	ColorSequenceKeypoint.new(0.52, Color3.fromRGB(17, 17, 20)),
+	ColorSequenceKeypoint.new(0.76, Color3.fromRGB(17, 17, 20)),
+	ColorSequenceKeypoint.new(0.78, Color3.fromRGB(248, 250, 252)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(248, 250, 252)),
+})
+
+local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite: boolean?)
+	local existing = inst:FindFirstChild("BWGradient")
+	if existing then
+		existing:Destroy()
+	end
+	if isBlackAndWhite then
+		inst.BackgroundColor3 = Color3.new(1, 1, 1)
+		local g = Instance.new("UIGradient")
+		g.Name = "BWGradient"
+		g.Color = bwGradientSeq
+		g.Rotation = 45
+		g.Parent = inst
+	else
+		inst.BackgroundColor3 = color
+	end
+end
+
 -- Build ScreenGui
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "EggRunnerUI"
@@ -496,9 +524,9 @@ local function updateNearbyCard()
 	local playerSpeed = getPlayerSpeed()
 	local ready = playerSpeed > boss.speed
 
-	nearbyStroke.Color = boss.platformColor
+	nearbyStroke.Color = boss.isBlackAndWhite and Color3.fromRGB(248, 250, 252) or boss.platformColor
 	nearbyIconBox.Text = boss.icon or "🏁"
-	nearbyIconBox.BackgroundColor3 = boss.platformColor
+	applySwatchColor(nearbyIconBox, boss.platformColor, boss.isBlackAndWhite)
 	nearbyTitle.Text = boss.title
 	nearbyDiffBadge.Text = boss.difficulty
 	nearbyDiffBadge.BackgroundColor3 = boss.platformColor
@@ -521,8 +549,8 @@ local function openInspectModal(eggId: string)
 	local chances = GameConfig.GetEffectiveChances(egg, luck)
 	local shortName = string.gsub(egg.name, " Egg$", "")
 
-	inspectStroke.Color = egg.color
-	inspectEggBadge.BackgroundColor3 = egg.color
+	inspectStroke.Color = egg.isBlackAndWhite and Color3.fromRGB(248, 250, 252) or egg.color
+	applySwatchColor(inspectEggBadge, egg.color, egg.isBlackAndWhite)
 	inspectTitle.Text = shortName .. (isFree and "  🎁 FREE" or ("  🪙 " .. formatNumber(egg.price)))
 	inspectOpenBtn.Text = isFree and "🥚 Open  (FREE)" or ("🥚 Open  (🪙 " .. formatNumber(egg.price) .. ")")
 
@@ -609,18 +637,21 @@ renderContent = function()
 			detailCard.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
 			detailCard.Parent = contentScroll
 			addCorner(detailCard, 12)
-			addStroke(detailCard, chosenBoss.platformColor, 2)
+			addStroke(detailCard, chosenBoss.isBlackAndWhite and Color3.fromRGB(248, 250, 252) or chosenBoss.platformColor, 2)
 
 			local iconBadge = Instance.new("TextLabel")
 			iconBadge.Size = UDim2.fromOffset(54, 54)
 			iconBadge.Position = UDim2.fromOffset(12, 10)
-			iconBadge.BackgroundColor3 = chosenBoss.platformColor
 			iconBadge.Font = Enum.Font.GothamBold
 			iconBadge.TextSize = 30
 			iconBadge.Text = chosenBoss.icon or "🏁"
 			iconBadge.TextColor3 = Color3.new(1, 1, 1)
 			iconBadge.Parent = detailCard
 			addCorner(iconBadge, 10)
+			applySwatchColor(iconBadge, chosenBoss.platformColor, chosenBoss.isBlackAndWhite)
+			if chosenBoss.isBlackAndWhite then
+				addStroke(iconBadge, Color3.fromRGB(248, 250, 252), 1)
+			end
 
 			local headerLbl = Instance.new("TextLabel")
 			headerLbl.Size = UDim2.new(1, -195, 0, 26)
@@ -643,6 +674,9 @@ renderContent = function()
 			diffBadge.Text = chosenBoss.difficulty
 			diffBadge.Parent = detailCard
 			addCorner(diffBadge, 6)
+			if chosenBoss.isBlackAndWhite then
+				addStroke(diffBadge, Color3.fromRGB(248, 250, 252), 1)
+			end
 
 			local ready = playerSpeed > chosenBoss.speed
 			local statsInfo = Instance.new("TextLabel")
@@ -701,19 +735,22 @@ renderContent = function()
 			card.Parent = contentScroll
 			addCorner(card, 10)
 			if isSelected then
-				addStroke(card, boss.platformColor, 2)
+				addStroke(card, boss.isBlackAndWhite and Color3.fromRGB(248, 250, 252) or boss.platformColor, 2)
 			end
 
 			local swatch = Instance.new("TextLabel")
 			swatch.Size = UDim2.fromOffset(36, 36)
 			swatch.Position = UDim2.fromOffset(8, 6)
-			swatch.BackgroundColor3 = boss.platformColor
 			swatch.Font = Enum.Font.GothamBold
 			swatch.TextSize = 20
 			swatch.Text = boss.icon or "🏁"
 			swatch.TextColor3 = Color3.new(1, 1, 1)
 			swatch.Parent = card
 			addCorner(swatch, 8)
+			applySwatchColor(swatch, boss.platformColor, boss.isBlackAndWhite)
+			if boss.isBlackAndWhite then
+				addStroke(swatch, Color3.fromRGB(248, 250, 252), 1)
+			end
 
 			local leftLbl = Instance.new("TextLabel")
 			leftLbl.Size = UDim2.new(0.50, 0, 1, 0)
@@ -757,10 +794,10 @@ renderContent = function()
 			local swatch = Instance.new("Frame")
 			swatch.Size = UDim2.fromOffset(26, 34)
 			swatch.Position = UDim2.fromOffset(12, 10)
-			swatch.BackgroundColor3 = egg.color
 			swatch.Parent = row
 			addCorner(swatch, 13)
-			addStroke(swatch, egg.accent, 1)
+			applySwatchColor(swatch, egg.color, egg.isBlackAndWhite)
+			addStroke(swatch, egg.accent, 1.5)
 
 			local nameLbl = Instance.new("TextLabel")
 			nameLbl.Size = UDim2.new(0, 120, 1, 0)
@@ -948,13 +985,16 @@ renderContent = function()
 				local pic = Instance.new("TextLabel")
 				pic.Size = UDim2.fromOffset(38, 38)
 				pic.Position = UDim2.fromOffset(8, 6)
-				pic.BackgroundColor3 = item.meta.eggColor
 				pic.Font = Enum.Font.GothamBold
 				pic.TextSize = 24
 				pic.Text = item.meta.emoji
 				pic.TextColor3 = Color3.new(1, 1, 1)
 				pic.Parent = row
 				addCorner(pic, 8)
+				applySwatchColor(pic, item.meta.eggColor, item.meta.eggId == "secret")
+				if item.meta.eggId == "secret" then
+					addStroke(pic, Color3.fromRGB(248, 250, 252), 1)
+				end
 
 				local lbl = Instance.new("TextLabel")
 				lbl.Size = UDim2.new(1, -210, 1, 0)

@@ -329,23 +329,23 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		signHeight = 2.6 * s
 
 	elseif vType == "forest_scooter" then
-		-- Boss 2 (140 SPD, Green): Autonomous Woodland Speed Scooter with 4 VERTICAL wheels
-		local wood = Color3.fromRGB(139, 90, 43)
-		local deck = makeRigPart(model, "ScooterDeck", Vector3.new(2.4 * s, 0.4 * s, 5.6 * s), wood, Enum.Material.WoodPlanks)
+		-- Boss 2 (140 SPD, Emerald Green): Autonomous Speed Scooter matching its Green platform
+		local deepGreen = Color3.fromRGB(20, 83, 45)
+		local deck = makeRigPart(model, "ScooterDeck", Vector3.new(2.4 * s, 0.4 * s, 5.6 * s), boss.color, Enum.Material.SmoothPlastic)
 		weldParts(hrp, deck, CFrame.new(0, -1.2 * s, 0))
 		for _, sx in ipairs({ -1.26 * s, 1.26 * s }) do
 			local rail = makeRigPart(model, "LeafRail", Vector3.new(0.2 * s, 0.3 * s, 5.4 * s), boss.accent, Enum.Material.Neon)
 			weldParts(hrp, rail, CFrame.new(sx, -1.16 * s, 0))
 		end
-		local stem = makeRigPart(model, "SteeringStem", Vector3.new(0.36 * s, 4.1 * s, 0.36 * s), wood, Enum.Material.Wood)
+		local stem = makeRigPart(model, "SteeringStem", Vector3.new(0.36 * s, 4.1 * s, 0.36 * s), deepGreen, Enum.Material.Metal)
 		weldParts(hrp, stem, CFrame.new(0, 0.75 * s, -2.2 * s) * CFrame.Angles(math.rad(-14), 0, 0))
-		local handle = makeRigPart(model, "Handlebar", Vector3.new(3.1 * s, 0.3 * s, 0.3 * s), darkMetal, Enum.Material.Metal)
+		local handle = makeRigPart(model, "Handlebar", Vector3.new(3.1 * s, 0.3 * s, 0.3 * s), deepGreen, Enum.Material.Metal)
 		weldParts(hrp, handle, CFrame.new(0, 2.65 * s, -1.72 * s))
 		for _, gx in ipairs({ -1.55 * s, 1.55 * s }) do
 			local grip = makeRigPart(model, "Grip", Vector3.new(0.45 * s, 0.38 * s, 0.38 * s), boss.accent, Enum.Material.Neon)
 			weldParts(hrp, grip, CFrame.new(gx, 2.65 * s, -1.72 * s))
 		end
-		local shield = makeRigPart(model, "LeafShield", Vector3.new(1.7 * s, 1.5 * s, 0.28 * s), boss.color, Enum.Material.Wood)
+		local shield = makeRigPart(model, "LeafShield", Vector3.new(1.7 * s, 1.5 * s, 0.28 * s), boss.color, Enum.Material.SmoothPlastic)
 		weldParts(hrp, shield, CFrame.new(0, 1.55 * s, -2.28 * s) * CFrame.Angles(math.rad(-14), 0, 0))
 		local emblem = makeRigPart(model, "LeafGem", Vector3.new(0.7 * s, 0.7 * s, 0.2 * s), boss.accent, Enum.Material.Neon, Enum.PartType.Ball)
 		weldParts(shield, emblem, CFrame.new(0, 0, -0.18 * s))
@@ -359,7 +359,7 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		signHeight = 2.5 * s
 
 	elseif vType == "cyber_cycle" then
-		-- Boss 3 (420 SPD, Blue): Autonomous Neon Cyber-Cycle with 2 big VERTICAL wheels
+		-- Boss 3 (420 SPD, Cobalt Blue): Autonomous Neon Cyber-Cycle with 2 big VERTICAL wheels
 		local chassis = makeRigPart(model, "CycleBody", Vector3.new(1.75 * s, 1.45 * s, 5.4 * s), boss.color, Enum.Material.Metal)
 		weldParts(hrp, chassis, CFrame.new(0, -0.45 * s, 0))
 		local cowl = makeRigPart(model, "AeroCowl", Vector3.new(1.65 * s, 1.25 * s, 2.5 * s), boss.color, Enum.Material.SmoothPlastic)
@@ -367,7 +367,7 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		local screen = makeRigPart(model, "Windscreen", Vector3.new(1.45 * s, 0.95 * s, 0.24 * s), boss.accent, Enum.Material.Neon)
 		screen.Transparency = 0.22
 		weldParts(hrp, screen, CFrame.new(0, 1.45 * s, -2.25 * s) * CFrame.Angles(math.rad(42), 0, 0))
-		local seat = makeRigPart(model, "CycleSeat", Vector3.new(1.4 * s, 0.45 * s, 2.2 * s), darkMetal, Enum.Material.SmoothPlastic)
+		local seat = makeRigPart(model, "CycleSeat", Vector3.new(1.4 * s, 0.45 * s, 2.2 * s), Color3.fromRGB(30, 58, 138), Enum.Material.SmoothPlastic)
 		weldParts(hrp, seat, CFrame.new(0, 0.45 * s, 0.85 * s))
 		local neonSide = makeRigPart(model, "CycleNeon", Vector3.new(1.88 * s, 0.3 * s, 4.8 * s), boss.accent, Enum.Material.Neon)
 		weldParts(hrp, neonSide, CFrame.new(0, -0.35 * s, 0))
@@ -383,20 +383,21 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		signHeight = 2.8 * s
 
 	elseif vType == "shadow_chopper" then
-		-- Boss 4 (950 SPD, Purple): Autonomous Armored Shadow Chopper with VERTICAL front & wide rear drag tires
-		local frame = makeRigPart(model, "ChopperFrame", Vector3.new(2.2 * s, 1.4 * s, 5.8 * s), Color3.fromRGB(15, 23, 42), Enum.Material.Metal)
+		-- Boss 4 (950 SPD, Royal Purple): Autonomous Armored Shadow Chopper matching its Purple platform
+		local deepPurple = Color3.fromRGB(88, 28, 135)
+		local frame = makeRigPart(model, "ChopperFrame", Vector3.new(2.2 * s, 1.4 * s, 5.8 * s), boss.color, Enum.Material.Metal)
 		weldParts(hrp, frame, CFrame.new(0, -0.55 * s, 0))
 		local reactor = makeRigPart(model, "VioletReactor", Vector3.new(2.38 * s, 0.95 * s, 2.0 * s), boss.accent, Enum.Material.Neon)
 		weldParts(hrp, reactor, CFrame.new(0, -0.35 * s, -0.45 * s))
 		for _, fx in ipairs({ -0.72 * s, 0.72 * s }) do
-			local fork = makeRigPart(model, "ChopperFork", Vector3.new(0.3 * s, 3.8 * s, 0.3 * s), Color3.fromRGB(148, 163, 184), Enum.Material.Metal)
+			local fork = makeRigPart(model, "ChopperFork", Vector3.new(0.3 * s, 3.8 * s, 0.3 * s), deepPurple, Enum.Material.Metal)
 			weldParts(hrp, fork, CFrame.new(fx, 0.45 * s, -2.85 * s) * CFrame.Angles(math.rad(-32), 0, 0))
 			local spike = makeRigPart(model, "ArmorSpike", Vector3.new(0.35 * s, 1.15 * s, 0.35 * s), boss.accent, Enum.Material.Neon)
 			weldParts(hrp, spike, CFrame.new(fx * 1.65, 0.55 * s, 0.8 * s) * CFrame.Angles(math.rad(25), 0, fx < 0 and math.rad(22) or math.rad(-22)))
 			local pipe = makeRigPart(model, "PlasmaPipe", Vector3.new(0.45 * s, 0.45 * s, 2.3 * s), boss.accent, Enum.Material.Neon)
 			weldParts(hrp, pipe, CFrame.new(fx * 1.65, -0.05 * s, 2.9 * s) * CFrame.Angles(math.rad(16), 0, 0))
 		end
-		local bars = makeRigPart(model, "ChopperBars", Vector3.new(3.8 * s, 0.32 * s, 0.32 * s), Color3.fromRGB(148, 163, 184), Enum.Material.Metal)
+		local bars = makeRigPart(model, "ChopperBars", Vector3.new(3.8 * s, 0.32 * s, 0.32 * s), deepPurple, Enum.Material.Metal)
 		weldParts(hrp, bars, CFrame.new(0, 2.05 * s, -1.85 * s))
 		local headlight = makeRigPart(model, "SkullHeadlight", Vector3.new(1.05 * s, 1.05 * s, 0.65 * s), boss.accent, Enum.Material.Neon, Enum.PartType.Ball)
 		weldParts(hrp, headlight, CFrame.new(0, 1.15 * s, -2.75 * s))
@@ -408,10 +409,10 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		signHeight = 2.6 * s
 
 	elseif vType == "solar_chariot" then
-		-- Boss 5 (1,900 SPD, Yellow): Autonomous Golden Solar War-Chariot with 2 giant VERTICAL wheels
+		-- Boss 5 (1,900 SPD, Solar Gold): Autonomous Golden Solar War-Chariot with 2 giant VERTICAL wheels
 		local deck = makeRigPart(model, "ChariotDeck", Vector3.new(4.3 * s, 0.48 * s, 4.8 * s), boss.color, Enum.Material.Metal)
 		weldParts(hrp, deck, CFrame.new(0, -1.35 * s, 0))
-		local carpet = makeRigPart(model, "RoyalCarpet", Vector3.new(3.7 * s, 0.14 * s, 4.2 * s), Color3.fromRGB(185, 28, 28), Enum.Material.Fabric)
+		local carpet = makeRigPart(model, "RoyalCarpet", Vector3.new(3.7 * s, 0.14 * s, 4.2 * s), Color3.fromRGB(161, 98, 7), Enum.Material.Fabric)
 		weldParts(hrp, carpet, CFrame.new(0, -1.08 * s, 0))
 		local prow = makeRigPart(model, "ChariotProw", Vector3.new(4.3 * s, 2.85 * s, 0.52 * s), boss.color, Enum.Material.Metal)
 		weldParts(hrp, prow, CFrame.new(0, 0.25 * s, -2.35 * s) * CFrame.Angles(math.rad(-14), 0, 0))
@@ -436,8 +437,9 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		signHeight = 2.5 * s
 
 	elseif vType == "magma_hypercar" then
-		-- Boss 6 (3,600 SPD, Red): Autonomous Magma Formula Hyper-Dragster with 4 wide VERTICAL slicks
-		local body = makeRigPart(model, "HyperChassis", Vector3.new(3.9 * s, 1.4 * s, 7.8 * s), Color3.fromRGB(24, 24, 27), Enum.Material.Metal)
+		-- Boss 6 (3,600 SPD, Crimson Red): Autonomous Magma Formula Hyper-Dragster matching its Red platform
+		local deepRed = Color3.fromRGB(127, 29, 29)
+		local body = makeRigPart(model, "HyperChassis", Vector3.new(3.9 * s, 1.4 * s, 7.8 * s), boss.color, Enum.Material.Metal)
 		weldParts(hrp, body, CFrame.new(0, -0.6 * s, 0))
 		local canopy = makeRigPart(model, "AeroCanopy", Vector3.new(2.1 * s, 0.95 * s, 3.1 * s), boss.accent, Enum.Material.Neon)
 		canopy.Transparency = 0.25
@@ -447,11 +449,11 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		local frontWing = makeRigPart(model, "FrontWing", Vector3.new(5.0 * s, 0.28 * s, 1.2 * s), boss.accent, Enum.Material.Neon)
 		weldParts(hrp, frontWing, CFrame.new(0, -1.05 * s, -5.7 * s))
 		for _, sx in ipairs({ -2.05 * s, 2.05 * s }) do
-			local pod = makeRigPart(model, "SideIntake", Vector3.new(0.88 * s, 1.1 * s, 4.3 * s), boss.color, Enum.Material.Metal)
+			local pod = makeRigPart(model, "SideIntake", Vector3.new(0.88 * s, 1.1 * s, 4.3 * s), deepRed, Enum.Material.Metal)
 			weldParts(hrp, pod, CFrame.new(sx, -0.5 * s, 0.2 * s))
 			local vent = makeRigPart(model, "MagmaVent", Vector3.new(0.95 * s, 0.36 * s, 3.7 * s), boss.accent, Enum.Material.Neon)
 			weldParts(hrp, vent, CFrame.new(sx, -0.3 * s, 0.2 * s))
-			local strut = makeRigPart(model, "WingStrut", Vector3.new(0.28 * s, 2.25 * s, 0.82 * s), Color3.fromRGB(24, 24, 27), Enum.Material.Metal)
+			local strut = makeRigPart(model, "WingStrut", Vector3.new(0.28 * s, 2.25 * s, 0.82 * s), deepRed, Enum.Material.Metal)
 			weldParts(hrp, strut, CFrame.new(sx * 0.72, 0.9 * s, 3.55 * s))
 			local burner = makeRigPart(model, "Afterburner", Vector3.new(0.9 * s, 0.9 * s, 1.75 * s), boss.accent, Enum.Material.Neon)
 			weldParts(hrp, burner, CFrame.new(sx * 0.45, -0.45 * s, 4.35 * s))
@@ -468,29 +470,37 @@ local function buildBossVehicleModel(boss: any, spawnCFrame: CFrame, parent: Ins
 		signHeight = 2.6 * s
 
 	elseif vType == "cosmic_jet" then
-		-- Boss 7 (7,500 SPD, Grey): Autonomous Hovering Starlight Warp-Jet Starship
-		local hull = makeRigPart(model, "JetFuselage", Vector3.new(2.85 * s, 1.55 * s, 8.8 * s), Color3.fromRGB(71, 85, 105), Enum.Material.Metal)
+		-- Boss 7 (7,500 SPD, Black & White): Autonomous Hovering Black & White Warp-Jet Starship
+		local jetBlack = Color3.fromRGB(17, 17, 20)
+		local jetWhite = Color3.fromRGB(248, 250, 252)
+		local hull = makeRigPart(model, "JetFuselage", Vector3.new(2.85 * s, 1.55 * s, 8.8 * s), jetBlack, Enum.Material.SmoothPlastic)
 		weldParts(hrp, hull, CFrame.new(0, 0, 0))
-		local canopy = makeRigPart(model, "JetCanopy", Vector3.new(1.75 * s, 0.95 * s, 3.6 * s), boss.accent, Enum.Material.Neon)
-		canopy.Transparency = 0.2
+		-- Crisp white racing stripe down the black fuselage
+		local stripe = makeRigPart(model, "JetStripe", Vector3.new(1.1 * s, 1.62 * s, 8.6 * s), jetWhite, Enum.Material.SmoothPlastic)
+		weldParts(hrp, stripe, CFrame.new(0, 0.02 * s, 0))
+		local canopy = makeRigPart(model, "JetCanopy", Vector3.new(1.75 * s, 0.95 * s, 3.6 * s), jetWhite, Enum.Material.Neon)
+		canopy.Transparency = 0.15
 		weldParts(hrp, canopy, CFrame.new(0, 0.95 * s, -1.1 * s))
-		local nose = makeRigPart(model, "JetNose", Vector3.new(1.55 * s, 0.98 * s, 3.4 * s), Color3.fromRGB(148, 163, 184), Enum.Material.Metal)
+		local nose = makeRigPart(model, "JetNose", Vector3.new(1.55 * s, 0.98 * s, 3.4 * s), jetWhite, Enum.Material.SmoothPlastic)
 		weldParts(hrp, nose, CFrame.new(0, -0.1 * s, -5.4 * s))
-		local noseTip = makeRigPart(model, "NoseGlow", Vector3.new(0.68 * s, 0.68 * s, 1.45 * s), boss.accent, Enum.Material.Neon)
+		local noseTip = makeRigPart(model, "NoseTip", Vector3.new(0.75 * s, 0.75 * s, 1.45 * s), jetBlack, Enum.Material.SmoothPlastic)
 		weldParts(hrp, noseTip, CFrame.new(0, -0.1 * s, -7.2 * s))
 		for _, side in ipairs({ -1, 1 }) do
-			local delta = makeRigPart(model, "DeltaWing", Vector3.new(4.5 * s, 0.36 * s, 3.9 * s), Color3.fromRGB(51, 65, 85), Enum.Material.Metal)
+			local delta = makeRigPart(model, "DeltaWing", Vector3.new(4.5 * s, 0.36 * s, 3.9 * s), jetBlack, Enum.Material.SmoothPlastic)
 			weldParts(hrp, delta, CFrame.new(side * 3.25 * s, -0.05 * s, 1.15 * s) * CFrame.Angles(0, side * math.rad(-22), 0))
-			local wingEdge = makeRigPart(model, "WingEdge", Vector3.new(4.6 * s, 0.24 * s, 0.48 * s), boss.accent, Enum.Material.Neon)
+			local wingStripe = makeRigPart(model, "WingStripe", Vector3.new(4.4 * s, 0.42 * s, 1.1 * s), jetWhite, Enum.Material.SmoothPlastic)
+			weldParts(delta, wingStripe, CFrame.new(0, 0.02 * s, 0.1 * s))
+			local wingEdge = makeRigPart(model, "WingEdge", Vector3.new(4.6 * s, 0.24 * s, 0.48 * s), jetWhite, Enum.Material.Neon)
 			weldParts(delta, wingEdge, CFrame.new(0, 0.08 * s, -1.78 * s))
-			local fin = makeRigPart(model, "TailFin", Vector3.new(0.3 * s, 2.4 * s, 2.2 * s), boss.accent, Enum.Material.Neon)
-			fin.Transparency = 0.2
+			local fin = makeRigPart(model, "TailFin", Vector3.new(0.32 * s, 2.4 * s, 2.2 * s), jetWhite, Enum.Material.SmoothPlastic)
 			weldParts(hrp, fin, CFrame.new(side * 1.8 * s, 1.45 * s, 3.3 * s) * CFrame.Angles(0, 0, side * math.rad(-18)))
+			local finTrim = makeRigPart(model, "TailFinTrim", Vector3.new(0.36 * s, 2.42 * s, 0.55 * s), jetBlack, Enum.Material.SmoothPlastic)
+			weldParts(fin, finTrim, CFrame.new(0, 0, -0.65 * s))
 		end
-		local warpRing = makeRigPart(model, "WarpRing", Vector3.new(3.5 * s, 3.5 * s, 0.68 * s), boss.accent, Enum.Material.Neon)
-		warpRing.Transparency = 0.15
+		local warpRing = makeRigPart(model, "WarpRing", Vector3.new(3.5 * s, 3.5 * s, 0.68 * s), jetWhite, Enum.Material.Neon)
+		warpRing.Transparency = 0.1
 		weldParts(hrp, warpRing, CFrame.new(0, 0.1 * s, 4.65 * s))
-		local warpCore = makeRigPart(model, "WarpCore", Vector3.new(2.05 * s, 2.05 * s, 1.35 * s), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, Enum.PartType.Ball)
+		local warpCore = makeRigPart(model, "WarpCore", Vector3.new(2.05 * s, 2.05 * s, 1.35 * s), jetBlack, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		weldParts(hrp, warpCore, CFrame.new(0, 0.1 * s, 4.95 * s))
 		groundOffset = 3.2 * s
 		signAnchor = canopy
@@ -783,13 +793,13 @@ local function buildBossLineup(world: Folder)
 		local pedCenter = Vector3.new(rowX, 0, zPos)
 		local pedCF = CFrame.lookAt(pedCenter, Vector3.new(0, 0, zPos))
 
-		-- Color-coded Boss Platform (1: White, 2: Green, 3: Blue, 4: Purple, 5: Yellow, 6: Red, 7: Grey)
+		-- Tone-matched Boss Platform (1: White, 2: Green, 3: Blue, 4: Purple, 5: Gold/Yellow, 6: Red, 7: Black & White)
 		local base = Instance.new("Part")
 		base.Name = "BossPedestal_" .. tostring(boss.id)
 		base.Size = Vector3.new(11.5, 1.4, 12.0)
 		base.CFrame = pedCF * CFrame.new(0, 0.7, 0)
 		base.Anchored = true
-		base.Color = boss.platformColor
+		base.Color = boss.color
 		base.Material = Enum.Material.SmoothPlastic
 		base:SetAttribute("BossId", boss.id)
 		base.Parent = lineupFolder
@@ -799,9 +809,24 @@ local function buildBossLineup(world: Folder)
 		topRing.Size = Vector3.new(11.9, 0.24, 12.4)
 		topRing.CFrame = pedCF * CFrame.new(0, 1.48, 0)
 		topRing.Anchored = true
-		topRing.Color = boss.platformColor
+		topRing.Color = boss.id == 1 and boss.color or boss.accent
 		topRing.Material = Enum.Material.Neon
 		topRing.Parent = lineupFolder
+
+		-- Crisp Black & White stripes across Boss 7's platform so it matches the Black & White Warp-Jet
+		if boss.isBlackAndWhite then
+			for _, sx in ipairs({ -3.2, 0, 3.2 }) do
+				local whiteBand = Instance.new("Part")
+				whiteBand.Name = "Boss7WhiteStripe"
+				whiteBand.Size = Vector3.new(1.5, 0.12, 11.4)
+				whiteBand.CFrame = pedCF * CFrame.new(sx, 1.62, 0)
+				whiteBand.Anchored = true
+				whiteBand.CanCollide = false
+				whiteBand.Color = Color3.fromRGB(248, 250, 252)
+				whiteBand.Material = Enum.Material.SmoothPlastic
+				whiteBand.Parent = lineupFolder
+			end
+		end
 
 		-- Spawn standalone transportation Boss directly on its platform
 		local tempCF = pedCF * CFrame.new(0, 6, 0)
@@ -1342,7 +1367,7 @@ local function buildWorld()
 		base.Size = Vector3.new(7.5, 2, 7.5)
 		base.Position = Vector3.new(eggRowX, 1, zPos)
 		base.Anchored = true
-		base.Color = Color3.fromRGB(51, 65, 85)
+		base.Color = egg.isBlackAndWhite and Color3.fromRGB(17, 17, 20) or Color3.fromRGB(51, 65, 85)
 		base.Material = Enum.Material.Metal
 		base.Parent = world
 
@@ -1359,6 +1384,40 @@ local function buildWorld()
 		mesh.MeshType = Enum.MeshType.Sphere
 		mesh.Scale = Vector3.new(1, 1.3, 1)
 		mesh.Parent = eggPart
+
+		-- Black & White Secret Egg: crisp pure white sculpted shell bands & white pedestal rim
+		if egg.isBlackAndWhite then
+			local pedTrim = Instance.new("Part")
+			pedTrim.Name = "PedestalTrim_secret"
+			pedTrim.Size = Vector3.new(7.8, 0.28, 7.8)
+			pedTrim.Position = Vector3.new(eggRowX, 2.08, zPos)
+			pedTrim.Anchored = true
+			pedTrim.Color = Color3.fromRGB(248, 250, 252)
+			pedTrim.Material = Enum.Material.Neon
+			pedTrim.Parent = world
+
+			local bandSpecs = {
+				{ dy = -1.55, d = 3.92, h = 0.62 },
+				{ dy = 0.0,   d = 4.34, h = 0.74 },
+				{ dy = 1.55,  d = 3.92, h = 0.62 },
+				{ dy = 3.12,  d = 2.08, h = 0.45 },
+			}
+			for bIdx, spec in ipairs(bandSpecs) do
+				local band = Instance.new("Part")
+				band.Name = "SecretEggWhiteBand_" .. tostring(bIdx)
+				band.Size = Vector3.new(spec.d, spec.h, spec.d)
+				band.Position = Vector3.new(eggRowX, 5.0 + spec.dy, zPos)
+				band.Anchored = true
+				band.CanCollide = false
+				band.Color = Color3.fromRGB(248, 250, 252)
+				band.Material = Enum.Material.SmoothPlastic
+				band.Parent = world
+
+				local bMesh = Instance.new("SpecialMesh")
+				bMesh.MeshType = Enum.MeshType.Sphere
+				bMesh.Parent = band
+			end
+		end
 
 		makeSign(eggPart, "🥚 " .. shortName .. "\n🪙 " .. formatShort(egg.price), 4.6, 150, 56)
 
