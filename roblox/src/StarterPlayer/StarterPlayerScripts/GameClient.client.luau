@@ -285,188 +285,23 @@ screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- Custom crisp Speed Lightning Bolt icon (vivid sky-blue medallion + sharp golden lightning bolt)
-local function createSpeedIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
-	local z = zIndex or 4
-	local root = Instance.new("Frame")
-	root.Name = "SpeedIcon"
-	root.Size = UDim2.fromOffset(sizePx, sizePx)
-	root.BackgroundColor3 = Color3.new(1, 1, 1)
-	root.ZIndex = z
-	root.Parent = parent
-
-	local rc = Instance.new("UICorner")
-	rc.CornerRadius = UDim.new(1, 0)
-	rc.Parent = root
-
-	local grad = Instance.new("UIGradient")
-	grad.Rotation = 135
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.0, Color3.fromRGB(56, 189, 248)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(2, 132, 199)),
-		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(30, 58, 138)),
-	})
-	grad.Parent = root
-
-	local rim = Instance.new("UIStroke")
-	rim.Color = Color3.fromRGB(15, 23, 42)
-	rim.Thickness = math.max(1.8, sizePx * 0.065)
-	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	rim.Parent = root
-
-	local innerRing = Instance.new("Frame")
-	innerRing.AnchorPoint = Vector2.new(0.5, 0.5)
-	innerRing.Position = UDim2.fromScale(0.5, 0.5)
-	innerRing.Size = UDim2.fromScale(0.84, 0.84)
-	innerRing.BackgroundTransparency = 1
-	innerRing.ZIndex = z + 1
-	innerRing.Parent = root
-	local irc = Instance.new("UICorner")
-	irc.CornerRadius = UDim.new(1, 0)
-	irc.Parent = innerRing
-	local irs = Instance.new("UIStroke")
-	irs.Color = Color3.fromRGB(186, 230, 253)
-	irs.Thickness = 1
-	irs.Transparency = 0.35
-	irs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	irs.Parent = innerRing
-
-	-- Glossy top shine
-	local shine = Instance.new("Frame")
-	shine.Position = UDim2.fromScale(0.16, 0.1)
-	shine.Size = UDim2.fromScale(0.28, 0.18)
-	shine.BackgroundColor3 = Color3.new(1, 1, 1)
-	shine.BackgroundTransparency = 0.35
-	shine.Rotation = -25
-	shine.BorderSizePixel = 0
-	shine.ZIndex = z + 1
-	shine.Parent = root
-	local sc = Instance.new("UICorner")
-	sc.CornerRadius = UDim.new(1, 0)
-	sc.Parent = shine
-
-	-- Crisp 2-part jagged lightning bolt (dark backing + gleaming golden-yellow core)
-	local function boltSeg(x: number, y: number, w: number, h: number, rot: number, col: Color3, zOff: number)
-		local seg = Instance.new("Frame")
-		seg.AnchorPoint = Vector2.new(0.5, 0.5)
-		seg.Position = UDim2.fromScale(x, y)
-		seg.Size = UDim2.fromScale(w, h)
-		seg.BackgroundColor3 = col
-		seg.BorderSizePixel = 0
-		seg.Rotation = rot
-		seg.ZIndex = z + zOff
-		seg.Parent = root
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.22, 0)
-		c.Parent = seg
+-- Helper for crisp large classic symbol icons (⚡ Speed, 🍀 Luck) at the exact 36x36 size
+local function createSymbolIcon(symbol: string): (Instance, number, number?) -> GuiObject
+	return function(parent: Instance, sizePx: number, zIndex: number?): GuiObject
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "SymbolIcon"
+		lbl.Size = UDim2.fromOffset(sizePx, sizePx)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = math.floor(sizePx * 0.84)
+		lbl.TextColor3 = Color3.new(1, 1, 1)
+		lbl.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+		lbl.TextStrokeTransparency = 0.25
+		lbl.Text = symbol
+		lbl.ZIndex = zIndex or 4
+		lbl.Parent = parent
+		return lbl
 	end
-
-	local outlineCol = Color3.fromRGB(120, 53, 15)
-	local boltGold = Color3.fromRGB(254, 240, 138)
-	local boltCore = Color3.fromRGB(255, 255, 255)
-
-	-- Dark silhouette behind bolt
-	boltSeg(0.47, 0.36, 0.24, 0.44, 22, outlineCol, 2)
-	boltSeg(0.51, 0.50, 0.38, 0.17, 0, outlineCol, 2)
-	boltSeg(0.53, 0.65, 0.23, 0.44, 22, outlineCol, 2)
-	-- Bright golden bolt foreground
-	boltSeg(0.47, 0.36, 0.17, 0.38, 22, boltGold, 3)
-	boltSeg(0.51, 0.50, 0.31, 0.12, 0, boltGold, 3)
-	boltSeg(0.53, 0.65, 0.16, 0.38, 22, boltGold, 3)
-	-- White-hot specular core highlight
-	boltSeg(0.46, 0.35, 0.07, 0.24, 22, boltCore, 4)
-
-	return root
-end
-
--- Custom crisp Luck Four-Leaf Clover icon (4 rich emerald heart-leaves + lime shine + curved stem)
-local function createLuckIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
-	local z = zIndex or 4
-	local root = Instance.new("Frame")
-	root.Name = "LuckIcon"
-	root.Size = UDim2.fromOffset(sizePx, sizePx)
-	root.BackgroundTransparency = 1
-	root.ZIndex = z
-	root.Parent = parent
-
-	-- Curved stem at bottom-right
-	local stem = Instance.new("Frame")
-	stem.AnchorPoint = Vector2.new(0.5, 0.5)
-	stem.Position = UDim2.fromScale(0.52, 0.84)
-	stem.Size = UDim2.fromScale(0.13, 0.34)
-	stem.BackgroundColor3 = Color3.fromRGB(21, 128, 61)
-	stem.BorderSizePixel = 0
-	stem.Rotation = -14
-	stem.ZIndex = z + 1
-	stem.Parent = root
-	local stc = Instance.new("UICorner")
-	stc.CornerRadius = UDim.new(0.5, 0)
-	stc.Parent = stem
-	local sts = Instance.new("UIStroke")
-	sts.Color = Color3.fromRGB(15, 23, 42)
-	sts.Thickness = 1.6
-	sts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	sts.Parent = stem
-
-	-- 4 lush clover leaves positioned diagonally
-	local leafDefs = {
-		{ x = 0.31, y = 0.30, rot = -45 },
-		{ x = 0.69, y = 0.30, rot = 45 },
-		{ x = 0.31, y = 0.62, rot = -135 },
-		{ x = 0.69, y = 0.62, rot = 135 },
-	}
-	for _, ld in ipairs(leafDefs) do
-		local leaf = Instance.new("Frame")
-		leaf.AnchorPoint = Vector2.new(0.5, 0.5)
-		leaf.Position = UDim2.fromScale(ld.x, ld.y)
-		leaf.Size = UDim2.fromScale(0.41, 0.45)
-		leaf.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
-		leaf.BorderSizePixel = 0
-		leaf.Rotation = ld.rot
-		leaf.ZIndex = z + 2
-		leaf.Parent = root
-		local lc = Instance.new("UICorner")
-		lc.CornerRadius = UDim.new(0.5, 0)
-		lc.Parent = leaf
-		local ls = Instance.new("UIStroke")
-		ls.Color = Color3.fromRGB(15, 23, 42)
-		ls.Thickness = 1.8
-		ls.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		ls.Parent = leaf
-
-		local inner = Instance.new("Frame")
-		inner.AnchorPoint = Vector2.new(0.5, 0.5)
-		inner.Position = UDim2.fromScale(0.5, 0.42)
-		inner.Size = UDim2.fromScale(0.56, 0.58)
-		inner.BackgroundColor3 = Color3.fromRGB(134, 239, 172)
-		inner.BackgroundTransparency = 0.32
-		inner.BorderSizePixel = 0
-		inner.ZIndex = z + 3
-		inner.Parent = leaf
-		local ic = Instance.new("UICorner")
-		ic.CornerRadius = UDim.new(0.5, 0)
-		ic.Parent = inner
-	end
-
-	-- Golden lucky center sparkle
-	local centerDot = Instance.new("Frame")
-	centerDot.AnchorPoint = Vector2.new(0.5, 0.5)
-	centerDot.Position = UDim2.fromScale(0.5, 0.46)
-	centerDot.Size = UDim2.fromScale(0.22, 0.22)
-	centerDot.BackgroundColor3 = Color3.fromRGB(254, 240, 138)
-	centerDot.BorderSizePixel = 0
-	centerDot.ZIndex = z + 4
-	centerDot.Parent = root
-	local cdc = Instance.new("UICorner")
-	cdc.CornerRadius = UDim.new(1, 0)
-	cdc.Parent = centerDot
-	local cds = Instance.new("UIStroke")
-	cds.Color = Color3.fromRGB(21, 128, 61)
-	cds.Thickness = 1.4
-	cds.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	cds.Parent = centerDot
-
-	return root
 end
 
 -- Bannerless Top Attributes Row: Coins (Left), Speed (Middle), Luck (Right) with generous spacing
@@ -487,7 +322,7 @@ topStatsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 topStatsLayout.Padding = UDim.new(0, 52)
 topStatsLayout.Parent = topStatsRow
 
-local function createTopAttribute(order: number, iconFn: (Instance, number, number?) -> Frame, initialText: string, textColor: Color3): TextLabel
+local function createTopAttribute(order: number, iconFn: (Instance, number, number?) -> GuiObject, initialText: string, textColor: Color3): TextLabel
 	local slot = Instance.new("Frame")
 	slot.LayoutOrder = order
 	slot.Size = UDim2.fromOffset(0, 42)
@@ -524,8 +359,8 @@ local function createTopAttribute(order: number, iconFn: (Instance, number, numb
 end
 
 local hudCoinsLbl = createTopAttribute(1, createCoinIcon, "0", Color3.fromRGB(254, 240, 138))
-local hudSpeedLbl = createTopAttribute(2, createSpeedIcon, "15", Color3.fromRGB(125, 211, 252))
-local hudLuckLbl = createTopAttribute(3, createLuckIcon, "+0%", Color3.fromRGB(134, 239, 172))
+local hudSpeedLbl = createTopAttribute(2, createSymbolIcon("⚡"), "15", Color3.fromRGB(125, 211, 252))
+local hudLuckLbl = createTopAttribute(3, createSymbolIcon("🍀"), "+0%", Color3.fromRGB(134, 239, 172))
 
 -- Custom crisp illustrated Paw Print icon (layered main pad + 4 fanned toe beans)
 local function createPawIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
