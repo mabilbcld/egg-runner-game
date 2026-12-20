@@ -1346,6 +1346,58 @@ local function buildSpectacularTrack(world: Folder)
 			end
 			addTrackPart("StandRoof", Vector3.new(16, 0.8, 66), CFrame.new(roofX, 16.5, standZ) * CFrame.Angles(0, 0, side * math.rad(-10)), canopyCol, Enum.Material.Metal, false)
 			addTrackPart("StandRoofGlow", Vector3.new(0.6, 0.5, 66), CFrame.new(baseX - side * 2.2, 15.2, standZ), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, false)
+
+			-- Hidden Secret Code #2 ("spectatorbooth"): behind the last red spectator booth on the right, before the finish line
+			if standZ == -410 and side == 1 then
+				local boothCodePlaque = addTrackPart(
+					"SecretCodeSpectatorBooth",
+					Vector3.new(0.28, 2.1, 9.6),
+					CFrame.new(baseX + 3 * 3.2 + 1.78, 4.2, standZ),
+					Color3.fromRGB(15, 23, 42),
+					Enum.Material.SmoothPlastic,
+					false
+				)
+				local sg = Instance.new("SurfaceGui")
+				sg.Face = Enum.NormalId.Right
+				sg.LightInfluence = 0
+				sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				sg.PixelsPerStud = 70
+				sg.Parent = boothCodePlaque
+
+				local bg = Instance.new("Frame")
+				bg.Size = UDim2.fromScale(1, 1)
+				bg.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+				bg.BorderSizePixel = 0
+				bg.Parent = sg
+
+				local st = Instance.new("UIStroke")
+				st.Color = Color3.fromRGB(250, 204, 21)
+				st.Thickness = 4
+				st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				st.Parent = bg
+
+				local hdr = Instance.new("TextLabel")
+				hdr.Size = UDim2.new(1, -12, 0.34, 0)
+				hdr.Position = UDim2.new(0, 6, 0.06, 0)
+				hdr.BackgroundTransparency = 1
+				hdr.Font = Enum.Font.GothamBold
+				hdr.TextScaled = true
+				hdr.TextColor3 = Color3.fromRGB(148, 163, 184)
+				hdr.Text = "SECRET CODE"
+				hdr.Parent = bg
+
+				local lbl = Instance.new("TextLabel")
+				lbl.Size = UDim2.new(1, -12, 0.56, 0)
+				lbl.Position = UDim2.new(0, 6, 0.38, 0)
+				lbl.BackgroundTransparency = 1
+				lbl.Font = Enum.Font.GothamBlack
+				lbl.TextScaled = true
+				lbl.TextColor3 = Color3.fromRGB(254, 240, 138)
+				lbl.TextStrokeColor3 = Color3.fromRGB(2, 6, 23)
+				lbl.TextStrokeTransparency = 0.2
+				lbl.Text = "spectatorbooth"
+				lbl.Parent = bg
+			end
 		end
 	end
 

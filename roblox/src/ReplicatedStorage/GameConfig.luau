@@ -365,6 +365,17 @@ GameConfig.EXCLUSIVE_PETS = {
 		emoji = "🦈",
 		exclusive = true,
 	},
+	{
+		key = "exclusive:Roblox Noob",
+		eggId = "exclusive",
+		eggName = "Exclusive",
+		eggColor = Color3.fromRGB(245, 205, 48),
+		name = "Roblox Noob",
+		speed = 1425,
+		chance = 0,
+		emoji = "🟨",
+		exclusive = true,
+	},
 }
 
 -- Secret redeemable codes (lowercase keys)
@@ -372,6 +383,10 @@ GameConfig.CODES = {
 	["ohnocoloco1"] = {
 		code = "ohnocoloco1",
 		petKey = "exclusive:Megalodon",
+	},
+	["spectatorbooth"] = {
+		code = "spectatorbooth",
+		petKey = "exclusive:Roblox Noob",
 	},
 }
 

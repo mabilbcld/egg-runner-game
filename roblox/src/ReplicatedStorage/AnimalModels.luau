@@ -1109,7 +1109,53 @@ local function buildMegalodon(model: Model, root: BasePart, joints: { [string]: 
 	return 0.15
 end
 
--- Build any of the 42 named animals as an organically sculpted, articulated 3D Model
+-- Mini classic Roblox Noob companion scaled to match the other pets (~2.4 studs tall)
+-- Bright yellow head & arms, bright blue torso, bright green legs, classic Roblox face & full sprint limbs
+local function buildRobloxNoob(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
+	local yellow = Color3.fromRGB(245, 205, 48)
+	local blue = Color3.fromRGB(13, 105, 172)
+	local green = Color3.fromRGB(75, 151, 75)
+	local ink = Color3.fromRGB(15, 23, 42)
+	local s = 0.48 -- Scales classic 5-stud R6 avatar down to ~2.4 studs (same size as other pets)
+
+	-- Bright Blue Torso
+	local torso = basePart(model, "Torso", Vector3.new(2.0 * s, 2.0 * s, 1.0 * s), blue)
+	joint(joints, "body", root, torso, CFrame.new(0, 0, 0))
+
+	-- Classic Rounded-Cylinder Bright Yellow Head
+	local head = capsule(model, "Head", Vector3.new(1.25 * s, 1.25 * s, 1.25 * s), yellow)
+	joint(joints, "head", torso, head, CFrame.new(0, 1.62 * s, 0))
+
+	-- Classic Roblox Friendly Smile Face (:))
+	for _, side in ipairs({ -1, 1 }) do
+		local eye = ellipsoid(model, "Eye", Vector3.new(0.16 * s, 0.24 * s, 0.08 * s), ink)
+		weld(head, eye, CFrame.new(side * 0.22 * s, 0.14 * s, -0.61 * s))
+	end
+	local smileMid = ellipsoid(model, "SmileMid", Vector3.new(0.42 * s, 0.09 * s, 0.08 * s), ink)
+	weld(head, smileMid, CFrame.new(0, -0.22 * s, -0.61 * s))
+	for _, side in ipairs({ -1, 1 }) do
+		local corner = ellipsoid(model, "SmileCorner", Vector3.new(0.16 * s, 0.09 * s, 0.08 * s), ink)
+		weld(head, corner, CFrame.new(side * 0.22 * s, -0.15 * s, -0.60 * s) * CFrame.Angles(0, 0, side * math.rad(36)))
+	end
+
+	-- Articulated Yellow Arms (swinging at shoulders)
+	for _, side in ipairs({ -1, 1 }) do
+		local key = side < 0 and "legFL" or "legFR"
+		local arm = basePart(model, side < 0 and "LeftArm" or "RightArm", Vector3.new(1.0 * s, 2.0 * s, 1.0 * s), yellow)
+		joint(joints, key, torso, arm, CFrame.new(side * 1.5 * s, 0.72 * s, 0), CFrame.new(0, 0.72 * s, 0))
+	end
+
+	-- Articulated Bright Green Legs (sprinting at hips)
+	for _, side in ipairs({ -1, 1 }) do
+		local key = side < 0 and "legBL" or "legBR"
+		local leg = basePart(model, side < 0 and "LeftLeg" or "RightLeg", Vector3.new(1.0 * s, 2.0 * s, 1.0 * s), green)
+		joint(joints, key, torso, leg, CFrame.new(side * 0.5 * s, -1.0 * s, 0), CFrame.new(0, 1.0 * s, 0))
+	end
+
+	return -2.88 + 3.0 * s
+end
+
+-- Build any of the 42 named animals (plus exclusive pets) as an articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
 	model.Name = "Pet_" .. animalName
@@ -1660,6 +1706,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Megalodon" then
 		gait = "swim"
 		yOffset = buildMegalodon(model, root, joints)
+	elseif animalName == "Roblox Noob" then
+		gait = "noob"
+		yOffset = buildRobloxNoob(model, root, joints)
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -1834,6 +1883,24 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		if j.jaw then
 			local chomp = math.max(0, math.sin(t * (isMoving and 5.2 or 2.2) + phase))
 			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(-chomp * math.rad(isMoving and 26 or 12), 0, 0)
+		end
+
+	elseif rig.gait == "noob" then
+		local runRate = isMoving and 15.0 or 3.0
+		local runS = math.sin(t * runRate + phase)
+		local swing = isMoving and math.rad(50) or math.rad(6)
+		if j.body then
+			local bob = isMoving and (math.abs(runS) * 0.2) or (math.sin(t * 2.8 + phase) * 0.04)
+			local lean = isMoving and math.rad(-10) or 0
+			j.body.motor.C0 = j.body.baseC0 * CFrame.new(0, bob, 0) * CFrame.Angles(lean, 0, 0)
+		end
+		-- Classic opposite arm & leg running pump
+		if j.legBL then j.legBL.motor.C0 = j.legBL.baseC0 * CFrame.Angles(runS * swing, 0, 0) end
+		if j.legBR then j.legBR.motor.C0 = j.legBR.baseC0 * CFrame.Angles(-runS * swing, 0, 0) end
+		if j.legFL then j.legFL.motor.C0 = j.legFL.baseC0 * CFrame.Angles(-runS * swing * 0.9, 0, 0) end
+		if j.legFR then j.legFR.motor.C0 = j.legFR.baseC0 * CFrame.Angles(runS * swing * 0.9, 0, 0) end
+		if j.head then
+			j.head.motor.C0 = j.head.baseC0 * CFrame.Angles(math.sin(t * (isMoving and 15 or 2.5) + phase) * math.rad(isMoving and 6 or 3), 0, 0)
 		end
 	end
 end

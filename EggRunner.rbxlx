@@ -393,6 +393,17 @@ GameConfig.EXCLUSIVE_PETS = {
 		emoji = "🦈",
 		exclusive = true,
 	},
+	{
+		key = "exclusive:Roblox Noob",
+		eggId = "exclusive",
+		eggName = "Exclusive",
+		eggColor = Color3.fromRGB(245, 205, 48),
+		name = "Roblox Noob",
+		speed = 1425,
+		chance = 0,
+		emoji = "🟨",
+		exclusive = true,
+	},
 }
 
 -- Secret redeemable codes (lowercase keys)
@@ -400,6 +411,10 @@ GameConfig.CODES = {
 	["ohnocoloco1"] = {
 		code = "ohnocoloco1",
 		petKey = "exclusive:Megalodon",
+	},
+	["spectatorbooth"] = {
+		code = "spectatorbooth",
+		petKey = "exclusive:Roblox Noob",
 	},
 }
 
@@ -1286,6 +1301,27 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		for _, side in ipairs({ -1, 1 }) do
 			part(c, 0.5 + side * 0.18, 0.37, 0.16, 0.05, darkSlate, side * -18, 0.3, z + 6)
 		end
+	end,
+
+	["Roblox Noob"] = function(c, z)
+		local yellow = Color3.fromRGB(245, 205, 48)
+		local blue = Color3.fromRGB(13, 105, 172)
+		local green = Color3.fromRGB(75, 151, 75)
+		local ink = Color3.fromRGB(15, 23, 42)
+		-- Classic green legs peeking at bottom + bright blue torso + yellow arms
+		part(c, 0.40, 0.90, 0.17, 0.18, green, 0, 0.15, z + 1)
+		part(c, 0.60, 0.90, 0.17, 0.18, green, 0, 0.15, z + 1)
+		part(c, 0.50, 0.72, 0.40, 0.28, blue, 0, 0.14, z + 2)
+		part(c, 0.24, 0.72, 0.15, 0.28, yellow, 0, 0.18, z + 2)
+		part(c, 0.76, 0.72, 0.15, 0.28, yellow, 0, 0.18, z + 2)
+		-- Iconic rounded-cylinder bright yellow Roblox head
+		part(c, 0.50, 0.36, 0.48, 0.46, yellow, 0, 0.26, z + 3)
+		-- Classic Roblox friendly face (two crisp dark oval eyes + curved smile)
+		oval(c, 0.41, 0.32, 0.07, 0.11, ink, 0, z + 4)
+		oval(c, 0.59, 0.32, 0.07, 0.11, ink, 0, z + 4)
+		part(c, 0.50, 0.46, 0.22, 0.05, ink, 0, 0.4, z + 4)
+		part(c, 0.39, 0.43, 0.07, 0.05, ink, 38, 0.4, z + 4)
+		part(c, 0.61, 0.43, 0.07, 0.05, ink, -38, 0.4, z + 4)
 	end,
 }
 
@@ -2428,7 +2464,53 @@ local function buildMegalodon(model: Model, root: BasePart, joints: { [string]: 
 	return 0.15
 end
 
--- Build any of the 42 named animals as an organically sculpted, articulated 3D Model
+-- Mini classic Roblox Noob companion scaled to match the other pets (~2.4 studs tall)
+-- Bright yellow head & arms, bright blue torso, bright green legs, classic Roblox face & full sprint limbs
+local function buildRobloxNoob(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
+	local yellow = Color3.fromRGB(245, 205, 48)
+	local blue = Color3.fromRGB(13, 105, 172)
+	local green = Color3.fromRGB(75, 151, 75)
+	local ink = Color3.fromRGB(15, 23, 42)
+	local s = 0.48 -- Scales classic 5-stud R6 avatar down to ~2.4 studs (same size as other pets)
+
+	-- Bright Blue Torso
+	local torso = basePart(model, "Torso", Vector3.new(2.0 * s, 2.0 * s, 1.0 * s), blue)
+	joint(joints, "body", root, torso, CFrame.new(0, 0, 0))
+
+	-- Classic Rounded-Cylinder Bright Yellow Head
+	local head = capsule(model, "Head", Vector3.new(1.25 * s, 1.25 * s, 1.25 * s), yellow)
+	joint(joints, "head", torso, head, CFrame.new(0, 1.62 * s, 0))
+
+	-- Classic Roblox Friendly Smile Face (:))
+	for _, side in ipairs({ -1, 1 }) do
+		local eye = ellipsoid(model, "Eye", Vector3.new(0.16 * s, 0.24 * s, 0.08 * s), ink)
+		weld(head, eye, CFrame.new(side * 0.22 * s, 0.14 * s, -0.61 * s))
+	end
+	local smileMid = ellipsoid(model, "SmileMid", Vector3.new(0.42 * s, 0.09 * s, 0.08 * s), ink)
+	weld(head, smileMid, CFrame.new(0, -0.22 * s, -0.61 * s))
+	for _, side in ipairs({ -1, 1 }) do
+		local corner = ellipsoid(model, "SmileCorner", Vector3.new(0.16 * s, 0.09 * s, 0.08 * s), ink)
+		weld(head, corner, CFrame.new(side * 0.22 * s, -0.15 * s, -0.60 * s) * CFrame.Angles(0, 0, side * math.rad(36)))
+	end
+
+	-- Articulated Yellow Arms (swinging at shoulders)
+	for _, side in ipairs({ -1, 1 }) do
+		local key = side < 0 and "legFL" or "legFR"
+		local arm = basePart(model, side < 0 and "LeftArm" or "RightArm", Vector3.new(1.0 * s, 2.0 * s, 1.0 * s), yellow)
+		joint(joints, key, torso, arm, CFrame.new(side * 1.5 * s, 0.72 * s, 0), CFrame.new(0, 0.72 * s, 0))
+	end
+
+	-- Articulated Bright Green Legs (sprinting at hips)
+	for _, side in ipairs({ -1, 1 }) do
+		local key = side < 0 and "legBL" or "legBR"
+		local leg = basePart(model, side < 0 and "LeftLeg" or "RightLeg", Vector3.new(1.0 * s, 2.0 * s, 1.0 * s), green)
+		joint(joints, key, torso, leg, CFrame.new(side * 0.5 * s, -1.0 * s, 0), CFrame.new(0, 1.0 * s, 0))
+	end
+
+	return -2.88 + 3.0 * s
+end
+
+-- Build any of the 42 named animals (plus exclusive pets) as an articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
 	model.Name = "Pet_" .. animalName
@@ -2979,6 +3061,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Megalodon" then
 		gait = "swim"
 		yOffset = buildMegalodon(model, root, joints)
+	elseif animalName == "Roblox Noob" then
+		gait = "noob"
+		yOffset = buildRobloxNoob(model, root, joints)
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -3153,6 +3238,24 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		if j.jaw then
 			local chomp = math.max(0, math.sin(t * (isMoving and 5.2 or 2.2) + phase))
 			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(-chomp * math.rad(isMoving and 26 or 12), 0, 0)
+		end
+
+	elseif rig.gait == "noob" then
+		local runRate = isMoving and 15.0 or 3.0
+		local runS = math.sin(t * runRate + phase)
+		local swing = isMoving and math.rad(50) or math.rad(6)
+		if j.body then
+			local bob = isMoving and (math.abs(runS) * 0.2) or (math.sin(t * 2.8 + phase) * 0.04)
+			local lean = isMoving and math.rad(-10) or 0
+			j.body.motor.C0 = j.body.baseC0 * CFrame.new(0, bob, 0) * CFrame.Angles(lean, 0, 0)
+		end
+		-- Classic opposite arm & leg running pump
+		if j.legBL then j.legBL.motor.C0 = j.legBL.baseC0 * CFrame.Angles(runS * swing, 0, 0) end
+		if j.legBR then j.legBR.motor.C0 = j.legBR.baseC0 * CFrame.Angles(-runS * swing, 0, 0) end
+		if j.legFL then j.legFL.motor.C0 = j.legFL.baseC0 * CFrame.Angles(-runS * swing * 0.9, 0, 0) end
+		if j.legFR then j.legFR.motor.C0 = j.legFR.baseC0 * CFrame.Angles(runS * swing * 0.9, 0, 0) end
+		if j.head then
+			j.head.motor.C0 = j.head.baseC0 * CFrame.Angles(math.sin(t * (isMoving and 15 or 2.5) + phase) * math.rad(isMoving and 6 or 3), 0, 0)
 		end
 	end
 end
@@ -4518,6 +4621,58 @@ local function buildSpectacularTrack(world: Folder)
 			end
 			addTrackPart("StandRoof", Vector3.new(16, 0.8, 66), CFrame.new(roofX, 16.5, standZ) * CFrame.Angles(0, 0, side * math.rad(-10)), canopyCol, Enum.Material.Metal, false)
 			addTrackPart("StandRoofGlow", Vector3.new(0.6, 0.5, 66), CFrame.new(baseX - side * 2.2, 15.2, standZ), Color3.fromRGB(248, 250, 252), Enum.Material.Neon, false)
+
+			-- Hidden Secret Code #2 ("spectatorbooth"): behind the last red spectator booth on the right, before the finish line
+			if standZ == -410 and side == 1 then
+				local boothCodePlaque = addTrackPart(
+					"SecretCodeSpectatorBooth",
+					Vector3.new(0.28, 2.1, 9.6),
+					CFrame.new(baseX + 3 * 3.2 + 1.78, 4.2, standZ),
+					Color3.fromRGB(15, 23, 42),
+					Enum.Material.SmoothPlastic,
+					false
+				)
+				local sg = Instance.new("SurfaceGui")
+				sg.Face = Enum.NormalId.Right
+				sg.LightInfluence = 0
+				sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				sg.PixelsPerStud = 70
+				sg.Parent = boothCodePlaque
+
+				local bg = Instance.new("Frame")
+				bg.Size = UDim2.fromScale(1, 1)
+				bg.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+				bg.BorderSizePixel = 0
+				bg.Parent = sg
+
+				local st = Instance.new("UIStroke")
+				st.Color = Color3.fromRGB(250, 204, 21)
+				st.Thickness = 4
+				st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				st.Parent = bg
+
+				local hdr = Instance.new("TextLabel")
+				hdr.Size = UDim2.new(1, -12, 0.34, 0)
+				hdr.Position = UDim2.new(0, 6, 0.06, 0)
+				hdr.BackgroundTransparency = 1
+				hdr.Font = Enum.Font.GothamBold
+				hdr.TextScaled = true
+				hdr.TextColor3 = Color3.fromRGB(148, 163, 184)
+				hdr.Text = "SECRET CODE"
+				hdr.Parent = bg
+
+				local lbl = Instance.new("TextLabel")
+				lbl.Size = UDim2.new(1, -12, 0.56, 0)
+				lbl.Position = UDim2.new(0, 6, 0.38, 0)
+				lbl.BackgroundTransparency = 1
+				lbl.Font = Enum.Font.GothamBlack
+				lbl.TextScaled = true
+				lbl.TextColor3 = Color3.fromRGB(254, 240, 138)
+				lbl.TextStrokeColor3 = Color3.fromRGB(2, 6, 23)
+				lbl.TextStrokeTransparency = 0.2
+				lbl.Text = "spectatorbooth"
+				lbl.Parent = bg
+			end
 		end
 	end
 

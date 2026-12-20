@@ -787,6 +787,27 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 			part(c, 0.5 + side * 0.18, 0.37, 0.16, 0.05, darkSlate, side * -18, 0.3, z + 6)
 		end
 	end,
+
+	["Roblox Noob"] = function(c, z)
+		local yellow = Color3.fromRGB(245, 205, 48)
+		local blue = Color3.fromRGB(13, 105, 172)
+		local green = Color3.fromRGB(75, 151, 75)
+		local ink = Color3.fromRGB(15, 23, 42)
+		-- Classic green legs peeking at bottom + bright blue torso + yellow arms
+		part(c, 0.40, 0.90, 0.17, 0.18, green, 0, 0.15, z + 1)
+		part(c, 0.60, 0.90, 0.17, 0.18, green, 0, 0.15, z + 1)
+		part(c, 0.50, 0.72, 0.40, 0.28, blue, 0, 0.14, z + 2)
+		part(c, 0.24, 0.72, 0.15, 0.28, yellow, 0, 0.18, z + 2)
+		part(c, 0.76, 0.72, 0.15, 0.28, yellow, 0, 0.18, z + 2)
+		-- Iconic rounded-cylinder bright yellow Roblox head
+		part(c, 0.50, 0.36, 0.48, 0.46, yellow, 0, 0.26, z + 3)
+		-- Classic Roblox friendly face (two crisp dark oval eyes + curved smile)
+		oval(c, 0.41, 0.32, 0.07, 0.11, ink, 0, z + 4)
+		oval(c, 0.59, 0.32, 0.07, 0.11, ink, 0, z + 4)
+		part(c, 0.50, 0.46, 0.22, 0.05, ink, 0, 0.4, z + 4)
+		part(c, 0.39, 0.43, 0.07, 0.05, ink, 38, 0.4, z + 4)
+		part(c, 0.61, 0.43, 0.07, 0.05, ink, -38, 0.4, z + 4)
+	end,
 }
 
 function AnimalIcons.CreatePortrait(parent: Instance, animalName: string, sizePx: number, zIndex: number?): Frame
