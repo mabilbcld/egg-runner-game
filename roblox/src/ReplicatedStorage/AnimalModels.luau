@@ -1,8 +1,8 @@
 --!strict
--- Full-body articulated 3D animal companion builder & animator for all 42 animals in Egg Runner.
--- Every animal is a real 3D Model with body, head, species-specific anatomy (ears, antlers, horns,
--- wings, shell, mane, trunk, tusks, beak, spots/stripes, tail) and Motor6D joints animated smoothly
--- on Heartbeat according to its natural gait (quadruped, hop, fly, strut, slither, snail, spider, biped).
+-- Realistic, organically sculpted full-body 3D animal companions & gait animator for all 42 animals.
+-- Uses smooth 3-axis ellipsoids (SpecialMesh Sphere), rounded capsules (SpecialMesh Head),
+-- curved multi-segment necks/tails/trunks/horns, muscular two-segment limbs, and layered feathered/membranous
+-- wings so every companion has natural, lifelike anatomy instead of boxy cubes.
 
 local AnimalModels = {}
 
@@ -19,22 +19,12 @@ export type AnimalRig = {
 	joints: { [string]: JointEntry },
 }
 
-local function makePart(
-	model: Model,
-	name: string,
-	size: Vector3,
-	color: Color3,
-	material: Enum.Material?,
-	shape: Enum.PartType?
-): Part
+local function basePart(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
-	if shape then
-		p.Shape = shape
-	end
 	p.Anchored = false
 	p.CanCollide = false
 	p.CanQuery = false
@@ -43,6 +33,36 @@ local function makePart(
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = model
+	return p
+end
+
+-- Smooth 3-axis organic ellipsoid (scales independently along X, Y, Z with zero boxy corners)
+local function ellipsoid(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
+	local p = basePart(model, name, size, color, material)
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Scale = Vector3.new(1, 1, 1)
+	m.Parent = p
+	return p
+end
+
+-- Smooth rounded vertical cylinder/capsule along Y (great for legs, hooves, curved horn/antler segments)
+local function capsule(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
+	local p = basePart(model, name, size, color, material)
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Head
+	m.Scale = Vector3.new(1, 1, 1)
+	m.Parent = p
+	return p
+end
+
+-- Tapered wedge for sharp beaks, claws, spines
+local function wedge(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
+	local p = basePart(model, name, size, color, material)
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Wedge
+	m.Scale = Vector3.new(1, 1, 1)
+	m.Parent = p
 	return p
 end
 
@@ -73,13 +93,127 @@ local function joint(
 	return m
 end
 
+-- Bridge two local points on a parent part with a smooth organic ellipsoid (great for necks!)
+local function weldBridge(
+	model: Model,
+	parentPart: BasePart,
+	name: string,
+	pA: Vector3,
+	pB: Vector3,
+	widthX: number,
+	heightY: number,
+	color: Color3,
+	material: Enum.Material?
+): Part
+	local delta = pB - pA
+	local len = math.max(0.15, delta.Magnitude)
+	local mid = (pA + pB) * 0.5
+	local seg = ellipsoid(model, name, Vector3.new(widthX, heightY, len * 1.24), color, material)
+	weld(parentPart, seg, CFrame.lookAt(mid, pB))
+	return seg
+end
+
 local function addEyes(model: Model, head: BasePart, spreadX: number, y: number, z: number, size: number, irisCol: Color3?)
 	local col = irisCol or Color3.fromRGB(15, 23, 42)
 	for _, side in ipairs({ -1, 1 }) do
-		local eye = makePart(model, "Eye", Vector3.new(size, size, size * 0.65), col, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		local eye = ellipsoid(model, "Eye", Vector3.new(size, size * 1.05, size * 0.72), col)
 		weld(head, eye, CFrame.new(side * spreadX, y, z))
-		local glint = makePart(model, "EyeGlint", Vector3.new(size * 0.36, size * 0.36, size * 0.36), Color3.new(1, 1, 1), Enum.Material.Neon, Enum.PartType.Ball)
-		weld(eye, glint, CFrame.new(-side * size * 0.14, size * 0.18, -size * 0.25))
+		local glint = ellipsoid(model, "EyeGlint", Vector3.new(size * 0.36, size * 0.36, size * 0.36), Color3.new(1, 1, 1), Enum.Material.Neon)
+		weld(eye, glint, CFrame.new(-side * size * 0.14, size * 0.18, -size * 0.28))
+	end
+end
+
+-- Sculpted 2-part organic leg (muscular upper thigh/shoulder + slender lower shin + rounded paw/hoof)
+local function addOrganicLeg(
+	model: Model,
+	body: BasePart,
+	joints: { [string]: JointEntry },
+	key: string,
+	attachPos: Vector3,
+	legW: number,
+	legH: number,
+	legCol: Color3,
+	pawCol: Color3?,
+	isHoof: boolean?,
+	sprawlSign: number?,
+	isHind: boolean?
+)
+	local upperH = legH * 0.56
+	local lowerH = legH * 0.52
+	local upperW = legW * (isHind and 1.38 or 1.24)
+	local upperD = legW * (isHind and 1.48 or 1.26)
+	local lowerW = legW * 0.84
+
+	local upper = ellipsoid(model, key .. "_Upper", Vector3.new(upperW, upperH, upperD), legCol)
+	local roll = sprawlSign and (sprawlSign * math.rad(34)) or 0
+	local upperPitch = isHind and math.rad(10) or math.rad(-5)
+	joint(
+		joints,
+		key,
+		body,
+		upper,
+		CFrame.new(attachPos) * CFrame.Angles(upperPitch, 0, roll),
+		CFrame.new(0, upperH * 0.38, 0)
+	)
+
+	local lower = capsule(model, key .. "_Shin", Vector3.new(lowerW, lowerH, lowerW * 1.05), legCol)
+	local kneeRoll = sprawlSign and (-sprawlSign * math.rad(28)) or 0
+	local lowerPitch = isHind and math.rad(-14) or math.rad(6)
+	weld(upper, lower, CFrame.new(0, -upperH * 0.42 - lowerH * 0.34, isHind and (legW * 0.18) or 0) * CFrame.Angles(lowerPitch, 0, kneeRoll))
+
+	local footCol = pawCol or legCol
+	if isHoof then
+		local hoof = capsule(model, key .. "_Hoof", Vector3.new(lowerW * 1.08, legH * 0.18, lowerW * 1.18), footCol)
+		weld(lower, hoof, CFrame.new(0, -lowerH * 0.48, -lowerW * 0.08))
+	else
+		local paw = ellipsoid(model, key .. "_Paw", Vector3.new(lowerW * 1.26, legH * 0.18, lowerW * 1.52), footCol)
+		weld(lower, paw, CFrame.new(0, -lowerH * 0.48, -lowerW * 0.24))
+	end
+end
+
+-- Multi-segment smooth curved feathered/bushy/sleek tail
+local function addOrganicTail(
+	model: Model,
+	body: BasePart,
+	joints: { [string]: JointEntry },
+	attachPos: Vector3,
+	tailLen: number,
+	tailW: number,
+	tailCol: Color3,
+	tailTipCol: Color3?,
+	tailPitchDeg: number?,
+	bushy: boolean?
+)
+	if tailLen <= 0 then
+		return
+	end
+	local seg1Len = tailLen * 0.56
+	local seg2Len = tailLen * 0.54
+	local w1 = tailW * (bushy and 1.35 or 1.05)
+	local w2 = tailW * (bushy and 1.45 or 0.72)
+
+	local base = ellipsoid(model, "TailBase", Vector3.new(w1, w1, seg1Len), tailCol, bushy and Enum.Material.Fabric or Enum.Material.SmoothPlastic)
+	local pitch = math.rad(tailPitchDeg or 20)
+	joint(
+		joints,
+		"tail",
+		body,
+		base,
+		CFrame.new(attachPos) * CFrame.Angles(pitch, 0, 0),
+		CFrame.new(0, 0, -seg1Len * 0.42)
+	)
+
+	if tailLen > 0.45 then
+		local midCurve = math.rad(bushy and 10 or -14)
+		local seg2 = ellipsoid(model, "TailEnd", Vector3.new(w2, w2, seg2Len), tailCol, bushy and Enum.Material.Fabric or Enum.Material.SmoothPlastic)
+		weld(base, seg2, CFrame.new(0, seg2Len * 0.08, seg1Len * 0.42 + seg2Len * 0.32) * CFrame.Angles(midCurve, 0, 0))
+		if tailTipCol then
+			local tip = ellipsoid(model, "TailTip", Vector3.new(w2 * 1.32, w2 * 1.32, math.max(0.28, w2 * 1.55)), tailTipCol, Enum.Material.Fabric)
+			weld(seg2, tip, CFrame.new(0, 0, seg2Len * 0.46))
+		end
+	elseif tailTipCol then
+		local tip = ellipsoid(model, "TailTip", Vector3.new(w1 * 1.15, w1 * 1.15, w1 * 1.25), tailTipCol, Enum.Material.Fabric)
+		weld(base, tip, CFrame.new(0, 0, seg1Len * 0.44))
 	end
 end
 
@@ -97,18 +231,22 @@ type QuadSpec = {
 	legH: number,
 	legCol: Color3?,
 	pawCol: Color3?,
+	hoofed: boolean?,
 	tailLen: number,
 	tailW: number,
 	tailCol: Color3?,
 	tailTipCol: Color3?,
 	tailPitch: number?,
-	earStyle: string?, -- "pointed" | "floppy" | "round" | "tall" | "tufted" | "elephant" | "none"
+	bushyTail: boolean?,
+	earStyle: string?, -- "pointed" | "floppy" | "round" | "tufted" | "elephant" | "none"
 	earCol: Color3?,
 	innerEarCol: Color3?,
 	eyeCol: Color3?,
 	stripes: Color3?,
 	spots: Color3?,
+	rosetteInner: Color3?,
 	maneCol: Color3?,
+	neckRuffCol: Color3?,
 	hornStyle: string?, -- "antlers" | "moose" | "gazelle" | "sable" | "goat" | "rhino" | "tusks" | "mammoth"
 	hornCol: Color3?,
 	trunk: boolean?,
@@ -122,6 +260,8 @@ type QuadSpec = {
 	slopedBack: boolean?,
 	woolly: boolean?,
 	tearMarks: boolean?,
+	faceStripes: Color3?,
+	crocTeeth: boolean?,
 }
 
 local function buildQuadruped(model: Model, root: BasePart, joints: { [string]: JointEntry }, spec: QuadSpec): number
@@ -132,267 +272,324 @@ local function buildQuadruped(model: Model, root: BasePart, joints: { [string]: 
 	local headCol = spec.headCol or bodyCol
 	local legCol = spec.legCol or bodyCol
 	local tailCol = spec.tailCol or bodyCol
+	local furMat = (spec.woolly or spec.hornStyle == "mammoth") and Enum.Material.Fabric or Enum.Material.SmoothPlastic
 
-	local body = makePart(model, "Body", bs, bodyCol)
+	-- Sculpted organic torso: ribcage + muscular front chest + rounded haunches
+	local body = ellipsoid(model, "Body", Vector3.new(bs.X * 0.96, bs.Y * 0.98, bs.Z * 1.06), bodyCol, furMat)
 	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
 
+	local chest = ellipsoid(model, "Chest", Vector3.new(bs.X * 1.06, bs.Y * 1.04, bs.Z * 0.56), bodyCol, furMat)
+	weld(body, chest, CFrame.new(0, bs.Y * 0.04, -bs.Z * 0.28))
+
+	local rump = ellipsoid(model, "Haunches", Vector3.new(bs.X * 1.02, bs.Y * 1.0, bs.Z * 0.54), bodyCol, furMat)
+	weld(body, rump, CFrame.new(0, bs.Y * 0.02, bs.Z * 0.28))
+
 	if spec.bellyCol then
-		local belly = makePart(model, "Belly", Vector3.new(bs.X * 0.76, bs.Y * 0.32, bs.Z * 0.84), spec.bellyCol)
-		weld(body, belly, CFrame.new(0, -bs.Y * 0.36, 0))
+		local belly = ellipsoid(model, "Belly", Vector3.new(bs.X * 0.78, bs.Y * 0.44, bs.Z * 0.88), spec.bellyCol)
+		weld(body, belly, CFrame.new(0, -bs.Y * 0.34, 0))
 	end
 
 	if spec.woolly then
 		for _, pos in ipairs({
-			Vector3.new(0, bs.Y * 0.35, -bs.Z * 0.22),
-			Vector3.new(0, bs.Y * 0.38, bs.Z * 0.16),
-			Vector3.new(-bs.X * 0.35, bs.Y * 0.12, 0),
-			Vector3.new(bs.X * 0.35, bs.Y * 0.12, 0),
-			Vector3.new(0, bs.Y * 0.12, bs.Z * 0.38),
+			Vector3.new(0, bs.Y * 0.34, -bs.Z * 0.28),
+			Vector3.new(0, bs.Y * 0.38, 0.02),
+			Vector3.new(0, bs.Y * 0.34, bs.Z * 0.28),
+			Vector3.new(-bs.X * 0.38, bs.Y * 0.14, -bs.Z * 0.18),
+			Vector3.new(bs.X * 0.38, bs.Y * 0.14, -bs.Z * 0.18),
+			Vector3.new(-bs.X * 0.38, bs.Y * 0.14, bs.Z * 0.2),
+			Vector3.new(bs.X * 0.38, bs.Y * 0.14, bs.Z * 0.2),
+			Vector3.new(0, bs.Y * 0.14, bs.Z * 0.44),
 		}) do
-			local puff = makePart(model, "Wool", Vector3.new(bs.X * 0.62, bs.Y * 0.62, bs.Z * 0.45), bodyCol, Enum.Material.Fabric, Enum.PartType.Ball)
+			local puff = ellipsoid(model, "WoolPuff", Vector3.new(bs.X * 0.6, bs.Y * 0.58, bs.Z * 0.44), bodyCol, Enum.Material.Fabric)
 			weld(body, puff, CFrame.new(pos))
 		end
 	end
 
 	if spec.shellCol then
-		local dome = makePart(model, "ShellDome", Vector3.new(bs.X * 1.18, bs.Y * 1.15, bs.Z * 1.1), spec.shellCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		-- Realistic domed oval tortoise carapace with raised oval scutes and curved rim
+		local dome = ellipsoid(model, "ShellDome", Vector3.new(bs.X * 1.24, bs.Y * 1.38, bs.Z * 1.18), spec.shellCol)
 		weld(body, dome, CFrame.new(0, bs.Y * 0.32, 0))
-		local rim = makePart(model, "ShellRim", Vector3.new(bs.X * 1.24, bs.Y * 0.28, bs.Z * 1.16), spec.shellRimCol or Color3.fromRGB(120, 82, 34))
-		weld(body, rim, CFrame.new(0, -bs.Y * 0.05, 0))
-		-- Hex-style shell plates
-		for _, pz in ipairs({ -bs.Z * 0.22, 0.0, bs.Z * 0.22 }) do
-			local plate = makePart(model, "ShellPlate", Vector3.new(bs.X * 0.52, bs.Y * 0.24, bs.Z * 0.24), spec.shellRimCol or Color3.fromRGB(161, 118, 48))
-			weld(body, plate, CFrame.new(0, bs.Y * 0.82, pz))
+		local rim = ellipsoid(model, "ShellRim", Vector3.new(bs.X * 1.32, bs.Y * 0.36, bs.Z * 1.24), spec.shellRimCol or Color3.fromRGB(161, 118, 48))
+		weld(body, rim, CFrame.new(0, -bs.Y * 0.04, 0))
+		for _, pz in ipairs({ -bs.Z * 0.24, 0.0, bs.Z * 0.24 }) do
+			local scute = ellipsoid(model, "ShellScute", Vector3.new(bs.X * 0.54, bs.Y * 0.26, bs.Z * 0.26), spec.shellRimCol or Color3.fromRGB(180, 138, 62))
+			weld(body, scute, CFrame.new(0, bs.Y * 0.92, pz))
 		end
 	end
 
 	if spec.stripes then
 		for idx = -2, 2 do
-			local st = makePart(model, "Stripe_" .. tostring(idx), Vector3.new(bs.X + 0.05, bs.Y * 0.72, bs.Z * 0.09), spec.stripes)
-			weld(body, st, CFrame.new(0, bs.Y * 0.12, idx * bs.Z * 0.16))
+			local z = idx * bs.Z * 0.15
+			local taper = 1 - math.abs(idx) * 0.05
+			local st = ellipsoid(model, "Stripe_" .. tostring(idx), Vector3.new(bs.X * 1.04 * taper, bs.Y * 0.88 * taper, bs.Z * 0.095), spec.stripes)
+			weld(body, st, CFrame.new(0, bs.Y * 0.12, z))
 		end
 	end
 
 	if spec.spots then
 		for _, sp in ipairs({
-			Vector3.new(-bs.X * 0.51, bs.Y * 0.14, -bs.Z * 0.22),
-			Vector3.new(bs.X * 0.51, bs.Y * 0.18, -bs.Z * 0.16),
-			Vector3.new(-bs.X * 0.51, -bs.Y * 0.04, bs.Z * 0.08),
-			Vector3.new(bs.X * 0.51, -bs.Y * 0.02, bs.Z * 0.14),
-			Vector3.new(-bs.X * 0.51, bs.Y * 0.18, bs.Z * 0.28),
-			Vector3.new(bs.X * 0.51, bs.Y * 0.12, bs.Z * 0.30),
-			Vector3.new(0, bs.Y * 0.51, -bs.Z * 0.05),
-			Vector3.new(0, bs.Y * 0.51, bs.Z * 0.22),
+			Vector3.new(-bs.X * 0.47, bs.Y * 0.14, -bs.Z * 0.24),
+			Vector3.new(bs.X * 0.47, bs.Y * 0.16, -bs.Z * 0.18),
+			Vector3.new(-bs.X * 0.49, -bs.Y * 0.04, bs.Z * 0.02),
+			Vector3.new(bs.X * 0.49, -bs.Y * 0.02, bs.Z * 0.08),
+			Vector3.new(-bs.X * 0.46, bs.Y * 0.16, bs.Z * 0.26),
+			Vector3.new(bs.X * 0.46, bs.Y * 0.12, bs.Z * 0.28),
+			Vector3.new(-bs.X * 0.22, bs.Y * 0.46, -bs.Z * 0.08),
+			Vector3.new(bs.X * 0.22, bs.Y * 0.46, bs.Z * 0.16),
 		}) do
-			local dot = makePart(model, "Spot", Vector3.new(0.14, 0.2, 0.2), spec.spots, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			local dot = ellipsoid(model, "Spot", Vector3.new(0.18, 0.22, 0.22), spec.spots)
 			weld(body, dot, CFrame.new(sp))
+			if spec.rosetteInner then
+				local center = ellipsoid(model, "RosetteInner", Vector3.new(0.19, 0.11, 0.11), spec.rosetteInner)
+				weld(dot, center, CFrame.identity)
+			end
 		end
 	end
 
 	if spec.flankStripe then
 		for _, side in ipairs({ -1, 1 }) do
-			local fs = makePart(model, "FlankStripe", Vector3.new(0.08, bs.Y * 0.22, bs.Z * 0.78), spec.flankStripe)
-			weld(body, fs, CFrame.new(side * (bs.X * 0.49), -bs.Y * 0.12, 0))
+			local fs = ellipsoid(model, "FlankStripe", Vector3.new(0.12, bs.Y * 0.22, bs.Z * 0.78), spec.flankStripe)
+			weld(body, fs, CFrame.new(side * (bs.X * 0.46), -bs.Y * 0.12, 0))
 		end
 	end
 
 	if spec.dorsalScutes then
 		for idx = -3, 3 do
-			local sc = makePart(model, "Scute", Vector3.new(bs.X * 0.36, 0.18, bs.Z * 0.1), spec.dorsalScutes)
-			weld(body, sc, CFrame.new(0, bs.Y * 0.54, idx * bs.Z * 0.12))
+			for _, side in ipairs({ -1, 1 }) do
+				local sc = ellipsoid(model, "Scute", Vector3.new(bs.X * 0.2, 0.16, bs.Z * 0.11), spec.dorsalScutes)
+				weld(body, sc, CFrame.new(side * bs.X * 0.18, bs.Y * 0.46, idx * bs.Z * 0.12))
+			end
 		end
 	end
 
 	if spec.slopedBack then
-		local hump = makePart(model, "ShoulderHump", Vector3.new(bs.X * 0.96, bs.Y * 0.44, bs.Z * 0.46), bodyCol)
-		weld(body, hump, CFrame.new(0, bs.Y * 0.46, -bs.Z * 0.24))
+		local hump = ellipsoid(model, "ShoulderHump", Vector3.new(bs.X * 0.96, bs.Y * 0.62, bs.Z * 0.56), bodyCol, furMat)
+		weld(body, hump, CFrame.new(0, bs.Y * 0.38, -bs.Z * 0.24))
 	end
 
-	-- Neck & Head
+	-- Organic Curved Neck bridging chest seamlessly into head
 	local hs = spec.headSize
-	local head = makePart(model, "Head", hs, headCol)
+	local neckStart = Vector3.new(0, bs.Y * 0.14, -bs.Z * 0.36)
+	local neckEnd = spec.headOffset + Vector3.new(0, -hs.Y * 0.08, hs.Z * 0.26)
+	local neckW = math.min(bs.X * 0.64, hs.X * 0.88)
+	local neckH = math.min(bs.Y * 0.64, hs.Y * 0.92)
+	local neckMid = (neckStart + neckEnd) * 0.5 + Vector3.new(0, 0.06, -0.05)
+	if (neckEnd - neckStart).Magnitude > 0.35 then
+		weldBridge(model, body, "NeckLower", neckStart, neckMid, neckW * 1.12, neckH * 1.12, bodyCol, furMat)
+		weldBridge(model, body, "NeckUpper", neckMid, neckEnd, neckW * 0.92, neckH * 0.92, bodyCol, furMat)
+	else
+		weldBridge(model, body, "Neck", neckStart, neckEnd, neckW, neckH, bodyCol, furMat)
+	end
+
+	if spec.neckRuffCol then
+		local ruff = ellipsoid(model, "NeckRuff", Vector3.new(neckW * 1.48, neckH * 1.38, 0.52), spec.neckRuffCol, Enum.Material.Fabric)
+		weld(body, ruff, CFrame.new(neckMid + Vector3.new(0, -0.04, -0.06)))
+	end
+
+	-- Sculpted Rounded Head
+	local head = ellipsoid(model, "Head", Vector3.new(hs.X * 1.06, hs.Y * 1.04, hs.Z * 1.08), headCol, furMat)
 	joint(joints, "head", body, head, CFrame.new(spec.headOffset))
+
+	-- Subtle rounded cheek/brow fullness
+	local cheeks = ellipsoid(model, "Cheeks", Vector3.new(hs.X * 1.08, hs.Y * 0.56, hs.Z * 0.64), spec.bellyCol or headCol, furMat)
+	weld(head, cheeks, CFrame.new(0, -hs.Y * 0.16, -hs.Z * 0.1))
 
 	if spec.maneCol then
 		if spec.earStyle == "round" then
-			-- Full lion mane around head & chest
-			local mane = makePart(model, "LionMane", Vector3.new(hs.X * 1.48, hs.Y * 1.46, hs.Z * 0.85), spec.maneCol, Enum.Material.Fabric, Enum.PartType.Ball)
-			weld(head, mane, CFrame.new(0, -0.02, hs.Z * 0.22))
+			-- Lush layered lion mane encircling head & neck
+			local maneCore = ellipsoid(model, "LionMane", Vector3.new(hs.X * 1.62, hs.Y * 1.56, hs.Z * 1.06), spec.maneCol, Enum.Material.Fabric)
+			weld(head, maneCore, CFrame.new(0, -0.04, hs.Z * 0.24))
+			for idx = 0, 7 do
+				local ang = (idx / 8) * math.pi * 2
+				local tuft = ellipsoid(model, "ManeTuft", Vector3.new(hs.X * 0.58, hs.Y * 0.58, hs.Z * 0.58), spec.maneCol, Enum.Material.Fabric)
+				weld(head, tuft, CFrame.new(math.cos(ang) * hs.X * 0.58, math.sin(ang) * hs.Y * 0.56 - 0.04, hs.Z * 0.18))
+			end
 		else
-			-- Horse / Hyena / Boar neck/dorsal mane ridge
-			local ridge = makePart(model, "ManeRidge", Vector3.new(0.22, bs.Y * 0.45, bs.Z * 0.56), spec.maneCol, Enum.Material.Fabric)
-			weld(body, ridge, CFrame.new(0, bs.Y * 0.55, -bs.Z * 0.18))
+			-- Organic crest of flowing mane tufts along neck & shoulders (Horse / Hyena / Boar / Antelope)
+			for idx = 0, 4 do
+				local alpha = idx / 4
+				local p = neckStart:Lerp(neckEnd, alpha) + Vector3.new(0, neckH * 0.52, 0.1)
+				local tuft = ellipsoid(model, "ManeCrest_" .. tostring(idx), Vector3.new(0.24, 0.36, 0.36), spec.maneCol, Enum.Material.Fabric)
+				weld(body, tuft, CFrame.new(p))
+			end
 		end
 	end
 
-	-- Snout & Nose
+	-- Tapered Organic Snout, Lower Jaw & Glossy Nose
 	if spec.snoutSize then
 		local ss = spec.snoutSize
-		local snout = makePart(model, "Snout", ss, spec.snoutCol or headCol)
-		weld(head, snout, CFrame.new(0, -hs.Y * 0.16, -hs.Z * 0.5 - ss.Z * 0.35))
+		local snout = ellipsoid(model, "Snout", Vector3.new(ss.X * 1.06, ss.Y * 1.04, ss.Z * 1.24), spec.snoutCol or headCol)
+		weld(head, snout, CFrame.new(0, -hs.Y * 0.14, -hs.Z * 0.44 - ss.Z * 0.32))
+
+		local chin = ellipsoid(model, "Jaw", Vector3.new(ss.X * 0.84, ss.Y * 0.54, ss.Z * 1.0), spec.bellyCol or spec.snoutCol or headCol)
+		weld(snout, chin, CFrame.new(0, -ss.Y * 0.32, ss.Z * 0.06))
+
+		if spec.crocTeeth then
+			for _, side in ipairs({ -1, 1 }) do
+				for idx = -1, 1 do
+					local tooth = wedge(model, "CrocTooth", Vector3.new(0.08, 0.16, 0.08), Color3.new(1, 1, 1))
+					weld(snout, tooth, CFrame.new(side * ss.X * 0.42, -ss.Y * 0.32, idx * ss.Z * 0.26) * CFrame.Angles(math.rad(180), 0, 0))
+				end
+			end
+		end
+
 		local noseCol = spec.redNose and Color3.fromRGB(239, 68, 68) or (spec.noseCol or Color3.fromRGB(24, 24, 27))
 		local noseMat = spec.redNose and Enum.Material.Neon or Enum.Material.SmoothPlastic
-		local nose = makePart(model, "Nose", Vector3.new(ss.X * 0.48, ss.Y * 0.42, 0.16), noseCol, noseMat, Enum.PartType.Ball)
-		weld(snout, nose, CFrame.new(0, ss.Y * 0.14, -ss.Z * 0.5))
+		local nose = ellipsoid(model, "Nose", Vector3.new(ss.X * 0.48, ss.Y * 0.42, 0.2), noseCol, noseMat)
+		weld(snout, nose, CFrame.new(0, ss.Y * 0.14, -ss.Z * 0.56))
 	end
 
 	if spec.beardCol then
-		local beard = makePart(model, "Goatee", Vector3.new(0.24, 0.44, 0.22), spec.beardCol, Enum.Material.Fabric)
-		weld(head, beard, CFrame.new(0, -hs.Y * 0.62, -hs.Z * 0.38))
+		local beard = ellipsoid(model, "Goatee", Vector3.new(0.24, 0.46, 0.24), spec.beardCol, Enum.Material.Fabric)
+		weld(head, beard, CFrame.new(0, -hs.Y * 0.58, -hs.Z * 0.36))
 	end
 
 	if spec.tearMarks then
 		for _, side in ipairs({ -1, 1 }) do
-			local tm = makePart(model, "TearMark", Vector3.new(0.08, 0.34, 0.08), Color3.fromRGB(17, 17, 20))
-			weld(head, tm, CFrame.new(side * hs.X * 0.2, -hs.Y * 0.12, -hs.Z * 0.51))
+			local tm = ellipsoid(model, "TearMark", Vector3.new(0.09, 0.36, 0.09), Color3.fromRGB(17, 17, 20))
+			weld(head, tm, CFrame.new(side * hs.X * 0.2, -hs.Y * 0.1, -hs.Z * 0.48) * CFrame.Angles(0, 0, side * math.rad(12)))
 		end
 	end
 
-	-- Eyes
-	addEyes(model, head, hs.X * 0.28, hs.Y * 0.14, -hs.Z * 0.49, math.clamp(hs.X * 0.2, 0.14, 0.28), spec.eyeCol)
-
-	-- Trunk (Elephant / Mammoth)
-	if spec.trunk then
-		local trunk = makePart(model, "Trunk", Vector3.new(hs.X * 0.32, hs.Y * 1.18, hs.Z * 0.32), headCol)
-		joint(joints, "trunk", head, trunk, CFrame.new(0, -hs.Y * 0.24, -hs.Z * 0.52) * CFrame.Angles(math.rad(-16), 0, 0), CFrame.new(0, hs.Y * 0.45, 0))
+	if spec.faceStripes then
+		for _, side in ipairs({ -1, 1 }) do
+			local fs = ellipsoid(model, "FaceStripe", Vector3.new(0.09, 0.14, hs.Z * 0.64), spec.faceStripes)
+			weld(head, fs, CFrame.new(side * hs.X * 0.34, -hs.Y * 0.04, -hs.Z * 0.24))
+		end
 	end
 
-	-- Ears
+	-- Expressive Eyes
+	addEyes(model, head, hs.X * 0.3, hs.Y * 0.14, -hs.Z * 0.44, math.clamp(hs.X * 0.2, 0.14, 0.27), spec.eyeCol)
+
+	-- Multi-segment Curving Organic Trunk (Elephant / Mammoth)
+	if spec.trunk then
+		local t1 = ellipsoid(model, "TrunkBase", Vector3.new(hs.X * 0.38, hs.Y * 0.64, hs.Z * 0.38), headCol, furMat)
+		joint(joints, "trunk", head, t1, CFrame.new(0, -hs.Y * 0.22, -hs.Z * 0.52) * CFrame.Angles(math.rad(-14), 0, 0), CFrame.new(0, hs.Y * 0.26, 0))
+		local t2 = ellipsoid(model, "TrunkMid", Vector3.new(hs.X * 0.3, hs.Y * 0.56, hs.Z * 0.3), headCol, furMat)
+		weld(t1, t2, CFrame.new(0, -hs.Y * 0.44, -0.06) * CFrame.Angles(math.rad(14), 0, 0))
+		local t3 = ellipsoid(model, "TrunkTip", Vector3.new(hs.X * 0.22, hs.Y * 0.36, hs.Z * 0.22), headCol, furMat)
+		weld(t2, t3, CFrame.new(0, -hs.Y * 0.34, 0.06) * CFrame.Angles(math.rad(28), 0, 0))
+	end
+
+	-- Organic Sculpted Ears
 	local earStyle = spec.earStyle or "pointed"
 	local earCol = spec.earCol or headCol
 	if earStyle == "pointed" or earStyle == "tufted" then
 		for _, side in ipairs({ -1, 1 }) do
-			local ear = makePart(model, "Ear", Vector3.new(hs.X * 0.26, hs.Y * 0.44, hs.Z * 0.2), earCol)
-			weld(head, ear, CFrame.new(side * hs.X * 0.34, hs.Y * 0.56, hs.Z * 0.06) * CFrame.Angles(0, 0, side * math.rad(-14)))
+			local ear = ellipsoid(model, "Ear", Vector3.new(hs.X * 0.3, hs.Y * 0.54, hs.Z * 0.22), earCol)
+			weld(head, ear, CFrame.new(side * hs.X * 0.36, hs.Y * 0.54, hs.Z * 0.06) * CFrame.Angles(math.rad(8), side * math.rad(-14), side * math.rad(-20)))
 			if spec.innerEarCol then
-				local ie = makePart(model, "InnerEar", Vector3.new(hs.X * 0.14, hs.Y * 0.26, 0.06), spec.innerEarCol)
-				weld(ear, ie, CFrame.new(0, -0.02, -hs.Z * 0.1))
+				local ie = ellipsoid(model, "InnerEar", Vector3.new(hs.X * 0.16, hs.Y * 0.34, 0.08), spec.innerEarCol)
+				weld(ear, ie, CFrame.new(0, -0.02, -hs.Z * 0.09))
 			end
 			if earStyle == "tufted" then
-				local tuft = makePart(model, "EarTuft", Vector3.new(0.12, 0.26, 0.12), Color3.fromRGB(17, 17, 20))
-				weld(ear, tuft, CFrame.new(0, hs.Y * 0.3, 0))
+				local tuft = ellipsoid(model, "EarTuft", Vector3.new(0.1, 0.28, 0.1), Color3.fromRGB(17, 17, 20))
+				weld(ear, tuft, CFrame.new(0, hs.Y * 0.32, 0))
 			end
 		end
 	elseif earStyle == "floppy" then
 		for _, side in ipairs({ -1, 1 }) do
-			local ear = makePart(model, "FloppyEar", Vector3.new(hs.X * 0.22, hs.Y * 0.62, hs.Z * 0.34), earCol)
-			weld(head, ear, CFrame.new(side * (hs.X * 0.52), -hs.Y * 0.02, hs.Z * 0.04) * CFrame.Angles(0, 0, side * math.rad(14)))
+			local ear = ellipsoid(model, "FloppyEar", Vector3.new(hs.X * 0.24, hs.Y * 0.7, hs.Z * 0.42), earCol)
+			weld(head, ear, CFrame.new(side * (hs.X * 0.54), -hs.Y * 0.04, hs.Z * 0.06) * CFrame.Angles(math.rad(8), 0, side * math.rad(18)))
 		end
 	elseif earStyle == "round" then
 		for _, side in ipairs({ -1, 1 }) do
-			local ear = makePart(model, "RoundEar", Vector3.new(hs.X * 0.32, hs.Y * 0.32, hs.Z * 0.2), earCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			weld(head, ear, CFrame.new(side * hs.X * 0.42, hs.Y * 0.46, hs.Z * 0.05))
+			local ear = ellipsoid(model, "RoundEar", Vector3.new(hs.X * 0.34, hs.Y * 0.34, hs.Z * 0.2), earCol)
+			weld(head, ear, CFrame.new(side * hs.X * 0.42, hs.Y * 0.46, hs.Z * 0.06))
+			local ie = ellipsoid(model, "InnerRoundEar", Vector3.new(hs.X * 0.18, hs.Y * 0.18, 0.08), spec.innerEarCol or Color3.fromRGB(235, 195, 175))
+			weld(ear, ie, CFrame.new(0, 0, -0.08))
 		end
 	elseif earStyle == "elephant" then
 		for _, side in ipairs({ -1, 1 }) do
-			local ear = makePart(model, "ElephantEar", Vector3.new(hs.X * 0.85, hs.Y * 1.05, 0.16), earCol)
+			local ear = ellipsoid(model, "ElephantEar", Vector3.new(hs.X * 0.96, hs.Y * 1.18, 0.2), earCol)
 			local key = side < 0 and "wingL" or "wingR"
-			joint(joints, key, head, ear, CFrame.new(side * hs.X * 0.52, hs.Y * 0.05, hs.Z * 0.2), CFrame.new(-side * hs.X * 0.38, 0, 0))
+			joint(joints, key, head, ear, CFrame.new(side * hs.X * 0.48, hs.Y * 0.04, hs.Z * 0.2), CFrame.new(-side * hs.X * 0.42, 0, 0))
 		end
 	end
 
-	-- Horns / Antlers / Tusks
+	-- Smooth Curved Organic Horns / Antlers / Tusks
 	local hornCol = spec.hornCol or Color3.fromRGB(245, 240, 220)
 	if spec.hornStyle == "antlers" then
 		for _, side in ipairs({ -1, 1 }) do
-			local stem = makePart(model, "AntlerStem", Vector3.new(0.11, 0.95, 0.11), hornCol)
-			weld(head, stem, CFrame.new(side * hs.X * 0.32, hs.Y * 0.78, hs.Z * 0.04) * CFrame.Angles(math.rad(-14), 0, side * math.rad(-26)))
-			local tine1 = makePart(model, "AntlerTine1", Vector3.new(0.09, 0.44, 0.09), hornCol)
-			weld(stem, tine1, CFrame.new(side * 0.12, 0.05, -0.14) * CFrame.Angles(math.rad(42), 0, side * math.rad(-20)))
-			local tine2 = makePart(model, "AntlerTine2", Vector3.new(0.09, 0.42, 0.09), hornCol)
-			weld(stem, tine2, CFrame.new(-side * 0.1, 0.28, 0.05) * CFrame.Angles(0, 0, side * math.rad(34)))
+			local stem1 = capsule(model, "AntlerBase", Vector3.new(0.11, 0.58, 0.11), hornCol)
+			weld(head, stem1, CFrame.new(side * hs.X * 0.28, hs.Y * 0.68, hs.Z * 0.06) * CFrame.Angles(math.rad(-14), 0, side * math.rad(-26)))
+			local stem2 = capsule(model, "AntlerUpper", Vector3.new(0.09, 0.56, 0.09), hornCol)
+			weld(stem1, stem2, CFrame.new(side * 0.1, 0.44, -0.04) * CFrame.Angles(math.rad(16), 0, side * math.rad(-12)))
+			local tine1 = capsule(model, "AntlerTine1", Vector3.new(0.08, 0.42, 0.08), hornCol)
+			weld(stem1, tine1, CFrame.new(side * 0.06, 0.18, -0.14) * CFrame.Angles(math.rad(46), 0, side * math.rad(-18)))
+			local tine2 = capsule(model, "AntlerTine2", Vector3.new(0.075, 0.38, 0.075), hornCol)
+			weld(stem2, tine2, CFrame.new(-side * 0.08, 0.18, 0.04) * CFrame.Angles(0, 0, side * math.rad(38)))
 		end
 	elseif spec.hornStyle == "moose" then
 		for _, side in ipairs({ -1, 1 }) do
-			local palm = makePart(model, "MoosePalm", Vector3.new(1.05, 0.18, 0.72), hornCol)
-			weld(head, palm, CFrame.new(side * (hs.X * 0.68 + 0.35), hs.Y * 0.72, 0) * CFrame.Angles(0, 0, side * math.rad(-22)))
+			local brow = capsule(model, "MooseStalk", Vector3.new(0.14, 0.42, 0.14), hornCol)
+			weld(head, brow, CFrame.new(side * hs.X * 0.42, hs.Y * 0.56, 0.04) * CFrame.Angles(0, 0, side * math.rad(-56)))
+			local palm = ellipsoid(model, "MoosePalm", Vector3.new(1.12, 0.24, 0.86), hornCol)
+			weld(brow, palm, CFrame.new(side * 0.48, 0.28, 0) * CFrame.Angles(0, 0, side * math.rad(28)))
 			for p = -1, 1 do
-				local prong = makePart(model, "MooseProng", Vector3.new(0.12, 0.34, 0.12), hornCol)
-				weld(palm, prong, CFrame.new(side * 0.32, 0.22, p * 0.24))
+				local prong = capsule(model, "MooseProng", Vector3.new(0.1, 0.36, 0.1), hornCol)
+				weld(palm, prong, CFrame.new(side * 0.36, 0.22, p * 0.26) * CFrame.Angles(0, 0, side * math.rad(-12)))
 			end
 		end
 	elseif spec.hornStyle == "gazelle" then
 		for _, side in ipairs({ -1, 1 }) do
-			local h1 = makePart(model, "GazelleHorn", Vector3.new(0.1, 0.92, 0.1), hornCol)
-			weld(head, h1, CFrame.new(side * hs.X * 0.24, hs.Y * 0.82, hs.Z * 0.12) * CFrame.Angles(math.rad(-22), 0, side * math.rad(-12)))
+			local h1 = capsule(model, "GazelleH1", Vector3.new(0.1, 0.54, 0.1), hornCol)
+			weld(head, h1, CFrame.new(side * hs.X * 0.22, hs.Y * 0.66, hs.Z * 0.1) * CFrame.Angles(math.rad(-26), 0, side * math.rad(-12)))
+			local h2 = capsule(model, "GazelleH2", Vector3.new(0.08, 0.48, 0.08), hornCol)
+			weld(h1, h2, CFrame.new(0, 0.42, 0.08) * CFrame.Angles(math.rad(18), 0, side * math.rad(8)))
 		end
 	elseif spec.hornStyle == "sable" then
 		for _, side in ipairs({ -1, 1 }) do
-			local h1 = makePart(model, "SableHorn1", Vector3.new(0.12, 1.05, 0.12), hornCol)
-			weld(head, h1, CFrame.new(side * hs.X * 0.22, hs.Y * 0.78, hs.Z * 0.15) * CFrame.Angles(math.rad(-34), 0, side * math.rad(-10)))
-			local h2 = makePart(model, "SableHorn2", Vector3.new(0.1, 0.72, 0.1), hornCol)
-			weld(h1, h2, CFrame.new(0, 0.66, 0.28) * CFrame.Angles(math.rad(-42), 0, 0))
+			local h1 = capsule(model, "SableH1", Vector3.new(0.12, 0.68, 0.12), hornCol)
+			weld(head, h1, CFrame.new(side * hs.X * 0.22, hs.Y * 0.68, hs.Z * 0.12) * CFrame.Angles(math.rad(-28), 0, side * math.rad(-10)))
+			local h2 = capsule(model, "SableH2", Vector3.new(0.1, 0.66, 0.1), hornCol)
+			weld(h1, h2, CFrame.new(0, 0.54, 0.18) * CFrame.Angles(math.rad(-32), 0, 0))
+			local h3 = capsule(model, "SableH3", Vector3.new(0.08, 0.54, 0.08), hornCol)
+			weld(h2, h3, CFrame.new(0, 0.48, 0.18) * CFrame.Angles(math.rad(-32), 0, 0))
 		end
 	elseif spec.hornStyle == "goat" then
 		for _, side in ipairs({ -1, 1 }) do
-			local h = makePart(model, "GoatHorn", Vector3.new(0.12, 0.65, 0.12), hornCol)
-			weld(head, h, CFrame.new(side * hs.X * 0.24, hs.Y * 0.66, hs.Z * 0.16) * CFrame.Angles(math.rad(-38), 0, side * math.rad(-14)))
+			local h1 = capsule(model, "GoatH1", Vector3.new(0.12, 0.42, 0.12), hornCol)
+			weld(head, h1, CFrame.new(side * hs.X * 0.22, hs.Y * 0.58, hs.Z * 0.12) * CFrame.Angles(math.rad(-32), 0, side * math.rad(-14)))
+			local h2 = capsule(model, "GoatH2", Vector3.new(0.09, 0.36, 0.09), hornCol)
+			weld(h1, h2, CFrame.new(side * 0.04, 0.32, 0.1) * CFrame.Angles(math.rad(-28), 0, side * math.rad(-10)))
 		end
 	elseif spec.hornStyle == "rhino" then
-		local bigHorn = makePart(model, "RhinoHorn1", Vector3.new(0.24, 0.82, 0.24), hornCol)
-		weld(head, bigHorn, CFrame.new(0, hs.Y * 0.28, -hs.Z * 0.78) * CFrame.Angles(math.rad(28), 0, 0))
-		local smallHorn = makePart(model, "RhinoHorn2", Vector3.new(0.2, 0.44, 0.2), hornCol)
-		weld(head, smallHorn, CFrame.new(0, hs.Y * 0.36, -hs.Z * 0.46) * CFrame.Angles(math.rad(16), 0, 0))
+		local bigHorn = ellipsoid(model, "RhinoHorn1", Vector3.new(0.24, 0.88, 0.28), hornCol)
+		weld(head, bigHorn, CFrame.new(0, hs.Y * 0.34, -hs.Z * 0.76) * CFrame.Angles(math.rad(22), 0, 0))
+		local smallHorn = ellipsoid(model, "RhinoHorn2", Vector3.new(0.2, 0.46, 0.22), hornCol)
+		weld(head, smallHorn, CFrame.new(0, hs.Y * 0.38, -hs.Z * 0.44) * CFrame.Angles(math.rad(14), 0, 0))
 	elseif spec.hornStyle == "tusks" then
 		for _, side in ipairs({ -1, 1 }) do
-			local tusk = makePart(model, "Tusk", Vector3.new(0.14, 0.55, 0.14), hornCol)
-			weld(head, tusk, CFrame.new(side * hs.X * 0.34, -hs.Y * 0.28, -hs.Z * 0.56) * CFrame.Angles(math.rad(55), 0, side * math.rad(-16)))
+			local t1 = capsule(model, "Tusk1", Vector3.new(0.14, 0.42, 0.14), hornCol)
+			weld(head, t1, CFrame.new(side * hs.X * 0.34, -hs.Y * 0.28, -hs.Z * 0.52) * CFrame.Angles(math.rad(64), 0, side * math.rad(-16)))
+			local t2 = capsule(model, "Tusk2", Vector3.new(0.1, 0.32, 0.1), hornCol)
+			weld(t1, t2, CFrame.new(side * 0.04, 0.28, -0.06) * CFrame.Angles(math.rad(-36), 0, 0))
 		end
 	elseif spec.hornStyle == "mammoth" then
 		for _, side in ipairs({ -1, 1 }) do
-			local t1 = makePart(model, "MammothTusk1", Vector3.new(0.18, 0.88, 0.18), hornCol)
-			weld(head, t1, CFrame.new(side * hs.X * 0.38, -hs.Y * 0.35, -hs.Z * 0.62) * CFrame.Angles(math.rad(68), 0, side * math.rad(-18)))
-			local t2 = makePart(model, "MammothTusk2", Vector3.new(0.15, 0.78, 0.15), hornCol)
-			weld(t1, t2, CFrame.new(side * 0.12, 0.62, -0.22) * CFrame.Angles(math.rad(-62), 0, side * math.rad(16)))
+			local t1 = capsule(model, "MamTusk1", Vector3.new(0.18, 0.72, 0.18), hornCol)
+			weld(head, t1, CFrame.new(side * hs.X * 0.38, -hs.Y * 0.34, -hs.Z * 0.56) * CFrame.Angles(math.rad(72), 0, side * math.rad(-18)))
+			local t2 = capsule(model, "MamTusk2", Vector3.new(0.15, 0.68, 0.15), hornCol)
+			weld(t1, t2, CFrame.new(side * 0.1, 0.56, -0.14) * CFrame.Angles(math.rad(-42), 0, side * math.rad(14)))
+			local t3 = capsule(model, "MamTusk3", Vector3.new(0.11, 0.54, 0.11), hornCol)
+			weld(t2, t3, CFrame.new(side * 0.06, 0.5, -0.16) * CFrame.Angles(math.rad(-42), 0, side * math.rad(16)))
 		end
 	end
 
-	-- 4 Articulated Legs
-	local legX = bs.X * (spec.sprawl and 0.62 or 0.36)
-	local legZF = -bs.Z * 0.34
+	-- 4 Sculpted 2-Segment Organic Legs
+	local legX = bs.X * (spec.sprawl and 0.58 or 0.36)
+	local legZF = -bs.Z * 0.33
 	local legZB = bs.Z * 0.34
-	local legDefs = {
-		{ key = "legFL", x = -legX, z = legZF },
-		{ key = "legFR", x = legX,  z = legZF },
-		{ key = "legBL", x = -legX, z = legZB },
-		{ key = "legBR", x = legX,  z = legZB },
-	}
-	for _, ld in ipairs(legDefs) do
-		local leg = makePart(model, ld.key, Vector3.new(legW, legH, legW), legCol)
-		local roll = spec.sprawl and (ld.x < 0 and math.rad(36) or math.rad(-36)) or 0
-		joint(
-			joints,
-			ld.key,
-			body,
-			leg,
-			CFrame.new(ld.x, -bs.Y * 0.36, ld.z) * CFrame.Angles(0, 0, roll),
-			CFrame.new(0, legH * 0.44, 0)
-		)
-		if spec.pawCol then
-			local paw = makePart(model, ld.key .. "_Paw", Vector3.new(legW * 1.12, legH * 0.22, legW * 1.24), spec.pawCol)
-			weld(leg, paw, CFrame.new(0, -legH * 0.42, -legW * 0.1))
-		end
-	end
+	addOrganicLeg(model, body, joints, "legFL", Vector3.new(-legX, -bs.Y * 0.28, legZF), legW, legH, legCol, spec.pawCol, spec.hoofed, spec.sprawl and 1 or nil, false)
+	addOrganicLeg(model, body, joints, "legFR", Vector3.new(legX, -bs.Y * 0.28, legZF), legW, legH, legCol, spec.pawCol, spec.hoofed, spec.sprawl and -1 or nil, false)
+	addOrganicLeg(model, body, joints, "legBL", Vector3.new(-legX, -bs.Y * 0.28, legZB), legW, legH, legCol, spec.pawCol, spec.hoofed, spec.sprawl and 1 or nil, true)
+	addOrganicLeg(model, body, joints, "legBR", Vector3.new(legX, -bs.Y * 0.28, legZB), legW, legH, legCol, spec.pawCol, spec.hoofed, spec.sprawl and -1 or nil, true)
 
-	-- Articulated Tail
-	if spec.tailLen > 0 then
-		local tail = makePart(model, "Tail", Vector3.new(spec.tailW, spec.tailW, spec.tailLen), tailCol)
-		local pitch = math.rad(spec.tailPitch or 24)
-		joint(
-			joints,
-			"tail",
-			body,
-			tail,
-			CFrame.new(0, bs.Y * 0.22, bs.Z * 0.48) * CFrame.Angles(pitch, 0, 0),
-			CFrame.new(0, 0, -spec.tailLen * 0.45)
-		)
-		if spec.tailTipCol then
-			local tip = makePart(model, "TailTip", Vector3.new(spec.tailW * 1.45, spec.tailW * 1.45, spec.tailW * 1.65), spec.tailTipCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			weld(tail, tip, CFrame.new(0, 0, spec.tailLen * 0.5))
-		end
-	end
+	-- Curved Multi-Segment Organic Tail
+	addOrganicTail(model, body, joints, Vector3.new(0, bs.Y * 0.18, bs.Z * 0.48), spec.tailLen, spec.tailW, tailCol, spec.tailTipCol, spec.tailPitch, spec.bushyTail)
 
-	return -2.2 + bs.Y * 0.36 + legH * 0.9
+	return -2.88 + bs.Y * 0.28 + legH * 0.92
 end
 
 type BirdSpec = {
@@ -406,6 +603,7 @@ type BirdSpec = {
 	wingBarCol: Color3?,
 	beakCol: Color3,
 	beakLen: number,
+	hookedBeak: boolean?,
 	tailCol: Color3,
 	combCol: Color3?,
 	crestCol: Color3?,
@@ -415,74 +613,95 @@ type BirdSpec = {
 
 local function buildBird(model: Model, root: BasePart, joints: { [string]: JointEntry }, spec: BirdSpec): number
 	local bs = spec.bodySize
-	local body = makePart(model, "Body", bs, spec.bodyCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
 
-	if spec.bellyCol then
-		local belly = makePart(model, "Belly", Vector3.new(bs.X * 0.78, bs.Y * 0.6, bs.Z * 0.76), spec.bellyCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		weld(body, belly, CFrame.new(0, -bs.Y * 0.22, -bs.Z * 0.05))
+	-- Streamlined avian teardrop torso (plump breast + tapered tail fuselage)
+	local body = ellipsoid(model, "Body", Vector3.new(bs.X * 1.04, bs.Y * 1.02, bs.Z * 1.08), spec.bodyCol)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0) * CFrame.Angles(math.rad(spec.gait == "strut" and 12 or -6), 0, 0))
+
+	local breast = ellipsoid(model, "Breast", Vector3.new(bs.X * 0.96, bs.Y * 0.88, bs.Z * 0.68), spec.bellyCol or spec.bodyCol)
+	weld(body, breast, CFrame.new(0, -bs.Y * 0.1, -bs.Z * 0.2))
+
+	local tailBase = ellipsoid(model, "RearFuselage", Vector3.new(bs.X * 0.68, bs.Y * 0.62, bs.Z * 0.62), spec.bodyCol)
+	weld(body, tailBase, CFrame.new(0, bs.Y * 0.04, bs.Z * 0.36))
+
+	-- Smooth curved avian neck + rounded head
+	local headSize = Vector3.new(bs.X * 0.68, bs.Y * 0.68, bs.X * 0.74)
+	local headOff = Vector3.new(0, bs.Y * 0.48, -bs.Z * 0.48)
+	weldBridge(model, body, "AvianNeck", Vector3.new(0, bs.Y * 0.18, -bs.Z * 0.28), headOff, headSize.X * 0.78, headSize.Y * 0.78, spec.neckCol or spec.headCol)
+
+	local head = ellipsoid(model, "Head", headSize, spec.headCol)
+	joint(joints, "head", body, head, CFrame.new(headOff))
+
+	-- Sculpted tapered beak (hooked for Eagle!)
+	local upperBeak = wedge(model, "BeakUpper", Vector3.new(0.2, 0.16, spec.beakLen), spec.beakCol)
+	weld(head, upperBeak, CFrame.new(0, 0.01, -headSize.Z * 0.44 - spec.beakLen * 0.42))
+	local lowerBeak = ellipsoid(model, "BeakLower", Vector3.new(0.16, 0.1, spec.beakLen * 0.8), spec.beakCol)
+	weld(head, lowerBeak, CFrame.new(0, -0.06, -headSize.Z * 0.42 - spec.beakLen * 0.32))
+	if spec.hookedBeak then
+		local hook = wedge(model, "BeakHook", Vector3.new(0.14, 0.18, 0.14), spec.beakCol)
+		weld(upperBeak, hook, CFrame.new(0, -0.1, -spec.beakLen * 0.46) * CFrame.Angles(math.rad(165), 0, 0))
 	end
 
-	local headSize = Vector3.new(bs.X * 0.72, bs.Y * 0.72, bs.X * 0.74)
-	local head = makePart(model, "Head", headSize, spec.headCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	joint(joints, "head", body, head, CFrame.new(0, bs.Y * 0.42, -bs.Z * 0.44))
-
-	if spec.neckCol then
-		local neck = makePart(model, "NeckRing", Vector3.new(headSize.X * 0.96, 0.24, headSize.Z * 0.96), spec.neckCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		weld(head, neck, CFrame.new(0, -headSize.Y * 0.36, 0.08))
-	end
-
-	-- Beak
-	local beak = makePart(model, "Beak", Vector3.new(0.22, 0.18, spec.beakLen), spec.beakCol)
-	weld(head, beak, CFrame.new(0, -0.02, -headSize.Z * 0.48 - spec.beakLen * 0.42))
-
-	-- Eyes
-	addEyes(model, head, headSize.X * 0.36, headSize.Y * 0.12, -headSize.Z * 0.32, 0.16, spec.eyeCol)
+	addEyes(model, head, headSize.X * 0.36, headSize.Y * 0.12, -headSize.Z * 0.3, 0.15, spec.eyeCol)
 
 	if spec.combCol then
-		local comb = makePart(model, "Comb", Vector3.new(0.14, 0.38, 0.44), spec.combCol)
-		weld(head, comb, CFrame.new(0, headSize.Y * 0.56, -0.04))
-		local wattle = makePart(model, "Wattle", Vector3.new(0.18, 0.26, 0.14), spec.combCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		weld(head, wattle, CFrame.new(0, -headSize.Y * 0.36, -headSize.Z * 0.45))
+		for idx = -1, 1 do
+			local lobe = ellipsoid(model, "CombLobe", Vector3.new(0.14, 0.32 - math.abs(idx) * 0.05, 0.2), spec.combCol)
+			weld(head, lobe, CFrame.new(0, headSize.Y * 0.52, idx * 0.14 - 0.04))
+		end
+		local wattle = ellipsoid(model, "Wattle", Vector3.new(0.18, 0.28, 0.16), spec.combCol)
+		weld(head, wattle, CFrame.new(0, -headSize.Y * 0.38, -headSize.Z * 0.42))
 	end
 
 	if spec.crestCol then
-		local crest = makePart(model, "Crest", Vector3.new(0.24, 0.26, 0.48), spec.crestCol)
-		weld(head, crest, CFrame.new(0, headSize.Y * 0.44, 0.08) * CFrame.Angles(math.rad(-18), 0, 0))
+		local crest = ellipsoid(model, "Crest", Vector3.new(0.26, 0.24, 0.52), spec.crestCol)
+		weld(head, crest, CFrame.new(0, headSize.Y * 0.42, 0.12) * CFrame.Angles(math.rad(-22), 0, 0))
 	end
 
-	-- Articulated Flapping Wings
+	-- Sculpted Feathered Wings (rounded covert + swept primaries fanning at tips)
 	for _, side in ipairs({ -1, 1 }) do
-		local wing = makePart(model, side < 0 and "WingL" or "WingR", Vector3.new(spec.wingSpan, 0.16, bs.Z * 0.68), spec.wingCol)
+		local wing = ellipsoid(model, side < 0 and "WingL" or "WingR", Vector3.new(spec.wingSpan * 0.82, 0.18, bs.Z * 0.66), spec.wingCol)
 		joint(
 			joints,
 			side < 0 and "wingL" or "wingR",
 			body,
 			wing,
-			CFrame.new(side * bs.X * 0.42, bs.Y * 0.1, -bs.Z * 0.04),
-			CFrame.new(-side * spec.wingSpan * 0.48, 0, 0)
+			CFrame.new(side * bs.X * 0.44, bs.Y * 0.12, -bs.Z * 0.06),
+			CFrame.new(-side * spec.wingSpan * 0.36, 0, 0)
 		)
+		for fIdx = -1, 1 do
+			local feather = ellipsoid(model, "PrimaryFeather", Vector3.new(spec.wingSpan * 0.48, 0.1, 0.22), spec.wingCol)
+			weld(wing, feather, CFrame.new(side * spec.wingSpan * 0.34, 0, fIdx * 0.18 + 0.08) * CFrame.Angles(0, side * math.rad(-14 - fIdx * 10), 0))
+		end
 		if spec.wingBarCol then
-			local bar = makePart(model, "WingBar", Vector3.new(spec.wingSpan * 0.78, 0.18, 0.16), spec.wingBarCol)
-			weld(wing, bar, CFrame.new(0, 0.01, 0.1))
+			local bar = ellipsoid(model, "WingBar", Vector3.new(spec.wingSpan * 0.64, 0.2, 0.16), spec.wingBarCol)
+			weld(wing, bar, CFrame.new(0, 0.01, 0.06))
 		end
 	end
 
-	-- Tail fan
-	local tail = makePart(model, "TailFan", Vector3.new(bs.X * 0.62, 0.14, bs.Z * 0.62), spec.tailCol)
-	joint(joints, "tail", body, tail, CFrame.new(0, bs.Y * 0.14, bs.Z * 0.44) * CFrame.Angles(math.rad(22), 0, 0), CFrame.new(0, 0, -bs.Z * 0.28))
-
-	-- Legs
-	local legH = spec.gait == "strut" and 0.62 or 0.38
+	-- Fanned Feathered Tail (3 overlapping rounded tail plumes)
+	local tailCenter = ellipsoid(model, "TailCenter", Vector3.new(bs.X * 0.32, 0.12, bs.Z * 0.72), spec.tailCol)
+	joint(joints, "tail", body, tailCenter, CFrame.new(0, bs.Y * 0.14, bs.Z * 0.52) * CFrame.Angles(math.rad(18), 0, 0), CFrame.new(0, 0, -bs.Z * 0.32))
 	for _, side in ipairs({ -1, 1 }) do
-		local key = side < 0 and "legBL" or "legBR"
-		local leg = makePart(model, key, Vector3.new(0.14, legH, 0.14), Color3.fromRGB(234, 179, 8))
-		joint(joints, key, body, leg, CFrame.new(side * bs.X * 0.24, -bs.Y * 0.42, 0.04), CFrame.new(0, legH * 0.45, 0))
-		local foot = makePart(model, key .. "_Foot", Vector3.new(0.24, 0.08, 0.32), Color3.fromRGB(234, 179, 8))
-		weld(leg, foot, CFrame.new(0, -legH * 0.48, -0.08))
+		local plume = ellipsoid(model, "TailPlume", Vector3.new(bs.X * 0.28, 0.11, bs.Z * 0.68), spec.tailCol)
+		weld(tailCenter, plume, CFrame.new(side * bs.X * 0.2, 0, 0.04) * CFrame.Angles(0, side * math.rad(-18), 0))
 	end
 
-	return spec.gait == "fly" and 0.75 or (-2.2 + bs.Y * 0.42 + legH * 0.9)
+	-- Avian Drumstick + Slender Tarsus + 3-Toed Feet
+	local legH = spec.gait == "strut" and 0.66 or 0.4
+	for _, side in ipairs({ -1, 1 }) do
+		local key = side < 0 and "legBL" or "legBR"
+		local drum = ellipsoid(model, key .. "_Thigh", Vector3.new(0.24, legH * 0.5, 0.26), spec.bodyCol)
+		joint(joints, key, body, drum, CFrame.new(side * bs.X * 0.24, -bs.Y * 0.36, 0.04), CFrame.new(0, legH * 0.2, 0))
+		local shin = capsule(model, key .. "_Shin", Vector3.new(0.1, legH * 0.62, 0.1), Color3.fromRGB(234, 179, 8))
+		weld(drum, shin, CFrame.new(0, -legH * 0.46, 0))
+		for t = -1, 1 do
+			local toe = ellipsoid(model, "Toe", Vector3.new(0.08, 0.07, 0.26), Color3.fromRGB(234, 179, 8))
+			weld(shin, toe, CFrame.new(t * 0.07, -legH * 0.3, -0.1) * CFrame.Angles(0, t * math.rad(-20), 0))
+		end
+	end
+
+	return spec.gait == "fly" and 0.72 or (-2.88 + bs.Y * 0.36 + legH * 0.88)
 end
 
 local function buildHopper(model: Model, root: BasePart, joints: { [string]: JointEntry }, isKangaroo: boolean): number
@@ -490,142 +709,167 @@ local function buildHopper(model: Model, root: BasePart, joints: { [string]: Joi
 	local bellyCol = isKangaroo and Color3.fromRGB(245, 222, 185) or Color3.fromRGB(255, 241, 242)
 	local innerEar = isKangaroo and Color3.fromRGB(235, 185, 145) or Color3.fromRGB(249, 168, 212)
 
-	local bs = isKangaroo and Vector3.new(1.15, 1.45, 1.15) or Vector3.new(1.05, 0.95, 1.32)
-	local body = makePart(model, "Body", bs, bodyCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	joint(joints, "body", root, body, CFrame.new(0, 0, 0) * CFrame.Angles(isKangaroo and math.rad(16) or 0, 0, 0))
+	-- Pear-shaped organic hopper body (full rounded haunches, slimmer shoulders)
+	local bs = isKangaroo and Vector3.new(1.08, 1.48, 1.12) or Vector3.new(1.06, 0.94, 1.38)
+	local body = ellipsoid(model, "Body", bs, bodyCol)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0) * CFrame.Angles(isKangaroo and math.rad(18) or math.rad(8), 0, 0))
 
-	local belly = makePart(model, "Belly", Vector3.new(bs.X * 0.72, bs.Y * 0.65, bs.Z * 0.5), bellyCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	weld(body, belly, CFrame.new(0, -bs.Y * 0.08, -bs.Z * 0.32))
+	local haunch = ellipsoid(model, "Haunch", Vector3.new(bs.X * 1.14, bs.Y * 0.72, bs.Z * 0.74), bodyCol)
+	weld(body, haunch, CFrame.new(0, -bs.Y * 0.16, bs.Z * 0.18))
 
-	local hs = isKangaroo and Vector3.new(0.76, 0.74, 0.92) or Vector3.new(0.84, 0.76, 0.86)
-	local head = makePart(model, "Head", hs, bodyCol, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	joint(joints, "head", body, head, CFrame.new(0, bs.Y * 0.56, -bs.Z * 0.34))
+	local belly = ellipsoid(model, "Belly", Vector3.new(bs.X * 0.76, bs.Y * 0.72, bs.Z * 0.56), bellyCol)
+	weld(body, belly, CFrame.new(0, -bs.Y * 0.06, -bs.Z * 0.28))
 
-	local nose = makePart(model, "Nose", Vector3.new(0.2, 0.16, 0.16), isKangaroo and Color3.fromRGB(30, 20, 15) or Color3.fromRGB(244, 114, 182), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	weld(head, nose, CFrame.new(0, -0.06, -hs.Z * 0.5))
-	addEyes(model, head, hs.X * 0.28, hs.Y * 0.12, -hs.Z * 0.44, 0.16)
+	local hs = isKangaroo and Vector3.new(0.74, 0.72, 0.96) or Vector3.new(0.86, 0.76, 0.88)
+	local headOff = Vector3.new(0, bs.Y * 0.58, -bs.Z * 0.34)
+	weldBridge(model, body, "HopperNeck", Vector3.new(0, bs.Y * 0.28, -bs.Z * 0.18), headOff, hs.X * 0.72, hs.Y * 0.72, bodyCol)
 
-	-- Tall upright ears
-	local earH = isKangaroo and 0.68 or 0.92
+	local head = ellipsoid(model, "Head", hs, bodyCol)
+	joint(joints, "head", body, head, CFrame.new(headOff))
+
+	-- Chubby cheeks & cute snout
+	local cheeks = ellipsoid(model, "Cheeks", Vector3.new(hs.X * 1.12, hs.Y * 0.54, hs.Z * 0.62), bodyCol)
+	weld(head, cheeks, CFrame.new(0, -hs.Y * 0.14, -hs.Z * 0.14))
+	local snout = ellipsoid(model, "Snout", Vector3.new(hs.X * 0.52, hs.Y * 0.42, hs.Z * 0.48), bodyCol)
+	weld(head, snout, CFrame.new(0, -hs.Y * 0.1, -hs.Z * 0.44))
+	local nose = ellipsoid(model, "Nose", Vector3.new(0.2, 0.15, 0.16), isKangaroo and Color3.fromRGB(30, 20, 15) or Color3.fromRGB(244, 114, 182))
+	weld(snout, nose, CFrame.new(0, 0.04, -hs.Z * 0.24))
+	addEyes(model, head, hs.X * 0.3, hs.Y * 0.12, -hs.Z * 0.4, 0.16)
+
+	-- Sculpted Leaf-Shaped Curved Upright Ears
+	local earH = isKangaroo and 0.72 or 0.98
 	for _, side in ipairs({ -1, 1 }) do
-		local ear = makePart(model, "TallEar", Vector3.new(0.24, earH, 0.16), bodyCol)
-		weld(head, ear, CFrame.new(side * hs.X * 0.28, hs.Y * 0.5 + earH * 0.38, 0.05) * CFrame.Angles(math.rad(-10), 0, side * math.rad(-10)))
-		local ie = makePart(model, "InnerEar", Vector3.new(0.13, earH * 0.72, 0.06), innerEar)
-		weld(ear, ie, CFrame.new(0, 0, -0.07))
+		local ear = ellipsoid(model, "TallEar", Vector3.new(0.28, earH, 0.18), bodyCol)
+		weld(head, ear, CFrame.new(side * hs.X * 0.28, hs.Y * 0.48 + earH * 0.36, 0.06) * CFrame.Angles(math.rad(-12), side * math.rad(-10), side * math.rad(-12)))
+		local ie = ellipsoid(model, "InnerEar", Vector3.new(0.15, earH * 0.74, 0.08), innerEar)
+		weld(ear, ie, CFrame.new(0, -0.02, -0.07))
 	end
 
-	-- Small front paws
+	-- Cute tucked front paws
 	for _, side in ipairs({ -1, 1 }) do
 		local key = side < 0 and "legFL" or "legFR"
-		local arm = makePart(model, key, Vector3.new(0.22, 0.55, 0.24), bodyCol)
-		joint(joints, key, body, arm, CFrame.new(side * bs.X * 0.4, 0.02, -bs.Z * 0.35) * CFrame.Angles(math.rad(35), 0, 0), CFrame.new(0, 0.2, 0))
+		local arm = ellipsoid(model, key, Vector3.new(0.24, 0.56, 0.26), bodyCol)
+		joint(joints, key, body, arm, CFrame.new(side * bs.X * 0.38, 0.04, -bs.Z * 0.34) * CFrame.Angles(math.rad(38), 0, 0), CFrame.new(0, 0.2, 0))
 	end
 
-	-- Powerful hind legs
-	local legH = isKangaroo and 1.1 or 0.68
+	-- Powerful sculpted hind thighs + elongated jumping feet
+	local legH = isKangaroo and 1.15 or 0.68
 	for _, side in ipairs({ -1, 1 }) do
 		local key = side < 0 and "legBL" or "legBR"
-		local leg = makePart(model, key, Vector3.new(0.32, legH, 0.38), bodyCol)
-		joint(joints, key, body, leg, CFrame.new(side * bs.X * 0.42, -bs.Y * 0.32, bs.Z * 0.15), CFrame.new(0, legH * 0.4, 0))
-		local foot = makePart(model, key .. "_Foot", Vector3.new(0.3, 0.16, isKangaroo and 0.85 or 0.58), bodyCol)
-		weld(leg, foot, CFrame.new(0, -legH * 0.46, -0.22))
+		local thigh = ellipsoid(model, key .. "_Thigh", Vector3.new(0.42, legH * 0.74, 0.56), bodyCol)
+		joint(joints, key, body, thigh, CFrame.new(side * bs.X * 0.44, -bs.Y * 0.26, bs.Z * 0.16), CFrame.new(0, legH * 0.26, 0))
+		local shin = capsule(model, key .. "_Shin", Vector3.new(0.22, legH * 0.56, 0.24), bodyCol)
+		weld(thigh, shin, CFrame.new(0, -legH * 0.42, 0.06) * CFrame.Angles(math.rad(-18), 0, 0))
+		local foot = ellipsoid(model, key .. "_Foot", Vector3.new(0.3, 0.18, isKangaroo and 0.92 or 0.64), bodyCol)
+		weld(shin, foot, CFrame.new(0, -legH * 0.3, -0.26))
 	end
 
-	-- Tail (long balancing tail for kangaroo, fluffy cotton puff for rabbit)
 	if isKangaroo then
-		local tail = makePart(model, "Tail", Vector3.new(0.32, 0.32, 1.75), bodyCol)
-		joint(joints, "tail", body, tail, CFrame.new(0, -bs.Y * 0.3, bs.Z * 0.45) * CFrame.Angles(math.rad(-16), 0, 0), CFrame.new(0, 0, -0.82))
+		addOrganicTail(model, body, joints, Vector3.new(0, -bs.Y * 0.28, bs.Z * 0.44), 1.85, 0.38, bodyCol, nil, -18, false)
 	else
-		local tail = makePart(model, "CottonTail", Vector3.new(0.42, 0.42, 0.42), Color3.new(1, 1, 1), Enum.Material.Fabric, Enum.PartType.Ball)
-		joint(joints, "tail", body, tail, CFrame.new(0, -0.05, bs.Z * 0.54))
+		local tail = ellipsoid(model, "CottonTail", Vector3.new(0.48, 0.48, 0.48), Color3.new(1, 1, 1), Enum.Material.Fabric)
+		joint(joints, "tail", body, tail, CFrame.new(0, -0.06, bs.Z * 0.54))
 	end
 
-	return -2.2 + bs.Y * 0.32 + legH * 0.85
+	return -2.88 + bs.Y * 0.26 + legH * 0.88
 end
 
 local function buildSnail(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
-	local foot = makePart(model, "Body", Vector3.new(0.75, 0.38, 1.95), Color3.fromRGB(224, 186, 134))
+	local skinCol = Color3.fromRGB(228, 192, 142)
+	local foot = ellipsoid(model, "Body", Vector3.new(0.76, 0.42, 2.08), skinCol)
 	joint(joints, "body", root, foot, CFrame.new(0, 0, 0))
+	local tailTap = ellipsoid(model, "SnailTail", Vector3.new(0.44, 0.24, 0.68), skinCol)
+	weld(foot, tailTap, CFrame.new(0, -0.06, 0.92))
 
-	local shell = makePart(model, "Shell", Vector3.new(1.15, 1.15, 1.18), Color3.fromRGB(168, 108, 56), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	weld(foot, shell, CFrame.new(0, 0.62, 0.22))
-	local spiral = makePart(model, "Spiral", Vector3.new(1.22, 0.64, 0.64), Color3.fromRGB(109, 64, 30), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-	weld(shell, spiral, CFrame.new(0, 0, 0))
+	-- Layered coiled organic shell
+	local shell = ellipsoid(model, "ShellOuter", Vector3.new(1.12, 1.24, 1.32), Color3.fromRGB(168, 108, 56))
+	weld(foot, shell, CFrame.new(0, 0.58, 0.18) * CFrame.Angles(math.rad(-10), 0, 0))
+	local whorl1 = ellipsoid(model, "ShellWhorl1", Vector3.new(1.22, 0.78, 0.84), Color3.fromRGB(128, 76, 36))
+	weld(shell, whorl1, CFrame.new(0, 0.04, 0.04))
+	local whorl2 = ellipsoid(model, "ShellWhorl2", Vector3.new(1.28, 0.42, 0.44), Color3.fromRGB(88, 50, 22))
+	weld(shell, whorl2, CFrame.new(0, 0.04, 0.04))
 
-	local head = makePart(model, "Head", Vector3.new(0.56, 0.44, 0.54), Color3.fromRGB(234, 198, 148), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	joint(joints, "head", foot, head, CFrame.new(0, 0.24, -0.86))
+	local head = ellipsoid(model, "Head", Vector3.new(0.58, 0.48, 0.62), Color3.fromRGB(236, 204, 156))
+	joint(joints, "head", foot, head, CFrame.new(0, 0.24, -0.88))
 
 	for _, side in ipairs({ -1, 1 }) do
 		local key = side < 0 and "stalkL" or "stalkR"
-		local stalk = makePart(model, key, Vector3.new(0.08, 0.46, 0.08), Color3.fromRGB(224, 186, 134))
-		joint(joints, key, head, stalk, CFrame.new(side * 0.16, 0.2, -0.14) * CFrame.Angles(math.rad(16), 0, side * math.rad(-14)), CFrame.new(0, -0.2, 0))
-		local tip = makePart(model, key .. "_Eye", Vector3.new(0.14, 0.14, 0.14), Color3.fromRGB(15, 23, 42), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		weld(stalk, tip, CFrame.new(0, 0.24, 0))
+		local stalk = capsule(model, key, Vector3.new(0.08, 0.5, 0.08), skinCol)
+		joint(joints, key, head, stalk, CFrame.new(side * 0.16, 0.22, -0.16) * CFrame.Angles(math.rad(18), 0, side * math.rad(-16)), CFrame.new(0, -0.22, 0))
+		local tip = ellipsoid(model, key .. "_Eye", Vector3.new(0.15, 0.15, 0.15), Color3.fromRGB(15, 23, 42))
+		weld(stalk, tip, CFrame.new(0, 0.26, 0))
 	end
 
-	return -2.2 + 0.22
+	return -2.88 + 0.22
 end
 
 local function buildAnaconda(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
 	local snakeCol = Color3.fromRGB(63, 122, 54)
-	local blotchCol = Color3.fromRGB(34, 62, 28)
+	local bellyCol = Color3.fromRGB(186, 206, 134)
+	local blotchCol = Color3.fromRGB(30, 56, 26)
 
-	local head = makePart(model, "Head", Vector3.new(0.68, 0.42, 0.88), snakeCol)
-	joint(joints, "body", root, head, CFrame.new(0, 0, -0.85))
-	addEyes(model, head, 0.24, 0.1, -0.32, 0.15, Color3.fromRGB(250, 204, 21))
-	local tongue = makePart(model, "Tongue", Vector3.new(0.08, 0.04, 0.42), Color3.fromRGB(239, 68, 68))
-	weld(head, tongue, CFrame.new(0, -0.06, -0.62))
+	local head = ellipsoid(model, "Head", Vector3.new(0.72, 0.44, 0.98), snakeCol)
+	joint(joints, "body", root, head, CFrame.new(0, 0, -0.92))
+	addEyes(model, head, 0.26, 0.1, -0.28, 0.15, Color3.fromRGB(250, 204, 21))
+	local tongue = ellipsoid(model, "Tongue", Vector3.new(0.07, 0.04, 0.44), Color3.fromRGB(239, 68, 68))
+	weld(head, tongue, CFrame.new(0, -0.06, -0.64))
 
 	local prev: BasePart = head
-	for s = 1, 6 do
-		local w = math.max(0.22, 0.56 - s * 0.055)
-		local seg = makePart(model, "Seg_" .. tostring(s), Vector3.new(w, w * 0.82, 0.62), snakeCol)
-		joint(joints, "seg" .. tostring(s), prev, seg, CFrame.new(0, 0, s == 1 and 0.46 or 0.34), CFrame.new(0, 0, -0.28))
-		local spot = makePart(model, "Blotch", Vector3.new(w * 0.7, 0.08, 0.32), blotchCol)
-		weld(seg, spot, CFrame.new(0, w * 0.42, 0))
+	for s = 1, 7 do
+		local w = math.max(0.18, 0.62 - s * 0.062)
+		local seg = ellipsoid(model, "Seg_" .. tostring(s), Vector3.new(w, w * 0.84, 0.72), snakeCol)
+		joint(joints, "seg" .. tostring(s), prev, seg, CFrame.new(0, 0, s == 1 and 0.42 or 0.34), CFrame.new(0, 0, -0.28))
+		local under = ellipsoid(model, "Belly", Vector3.new(w * 0.72, w * 0.42, 0.56), bellyCol)
+		weld(seg, under, CFrame.new(0, -w * 0.26, 0))
+		local spot = ellipsoid(model, "Saddle", Vector3.new(w * 0.66, 0.14, 0.34), blotchCol)
+		weld(seg, spot, CFrame.new(0, w * 0.38, 0))
 		prev = seg
 	end
 
-	return -2.2 + 0.26
+	return -2.88 + 0.26
 end
 
 local function buildSpider(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
-	local black = Color3.fromRGB(20, 20, 26)
+	local black = Color3.fromRGB(22, 22, 28)
 	local crimson = Color3.fromRGB(220, 38, 38)
 
-	local body = makePart(model, "Cephalothorax", Vector3.new(0.86, 0.58, 0.86), black, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	joint(joints, "body", root, body, CFrame.new(0, 0, -0.25))
+	local body = ellipsoid(model, "Cephalothorax", Vector3.new(0.88, 0.62, 0.92), black)
+	joint(joints, "body", root, body, CFrame.new(0, 0, -0.24))
 
-	local abd = makePart(model, "Abdomen", Vector3.new(1.22, 1.02, 1.32), black, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-	weld(body, abd, CFrame.new(0, 0.14, 0.92))
-	local mark = makePart(model, "Hourglass", Vector3.new(0.32, 0.14, 0.48), crimson, Enum.Material.Neon)
+	local abd = ellipsoid(model, "Abdomen", Vector3.new(1.26, 1.06, 1.42), black)
+	weld(body, abd, CFrame.new(0, 0.16, 0.94))
+	local mark = ellipsoid(model, "Hourglass", Vector3.new(0.32, 0.16, 0.48), crimson, Enum.Material.Neon)
 	weld(abd, mark, CFrame.new(0, 0.48, 0))
 
-	-- 4 glowing red eyes
-	addEyes(model, body, 0.16, 0.12, -0.4, 0.13, crimson)
-	addEyes(model, body, 0.32, 0.04, -0.34, 0.09, crimson)
+	-- Fangs + 4 glowing red spider eyes
+	for _, side in ipairs({ -1, 1 }) do
+		local fang = capsule(model, "Fang", Vector3.new(0.11, 0.26, 0.11), Color3.fromRGB(45, 45, 55))
+		weld(body, fang, CFrame.new(side * 0.14, -0.14, -0.44) * CFrame.Angles(math.rad(20), 0, 0))
+	end
+	addEyes(model, body, 0.15, 0.12, -0.42, 0.13, crimson)
+	addEyes(model, body, 0.31, 0.04, -0.36, 0.09, crimson)
 
-	-- 8 articulated spider legs
+	-- 8 smooth arched 2-segment spider legs
 	for _, side in ipairs({ -1, 1 }) do
 		for idx = 1, 4 do
-			local zOff = -0.32 + (idx - 1) * 0.28
+			local zOff = -0.3 + (idx - 1) * 0.26
 			local yaw = side * math.rad((2.5 - idx) * 18)
 			local key = (side < 0 and "spL" or "spR") .. tostring(idx)
-			local upper = makePart(model, key, Vector3.new(0.92, 0.12, 0.12), black)
+			local femur = ellipsoid(model, key, Vector3.new(0.96, 0.14, 0.14), black)
 			joint(
 				joints,
 				key,
 				body,
-				upper,
-				CFrame.new(side * 0.38, 0.02, zOff) * CFrame.Angles(0, yaw, side * math.rad(28)),
+				femur,
+				CFrame.new(side * 0.36, 0.04, zOff) * CFrame.Angles(0, yaw, side * math.rad(32)),
 				CFrame.new(-side * 0.44, 0, 0)
 			)
-			local lower = makePart(model, key .. "_Low", Vector3.new(0.11, 0.85, 0.11), black)
-			weld(upper, lower, CFrame.new(side * 0.44, -0.4, 0) * CFrame.Angles(0, 0, side * math.rad(-14)))
+			local tibia = capsule(model, key .. "_Low", Vector3.new(0.11, 0.92, 0.11), black)
+			weld(femur, tibia, CFrame.new(side * 0.46, -0.42, 0) * CFrame.Angles(0, 0, side * math.rad(-14)))
 		end
 	end
 
-	return -2.2 + 0.65
+	return -2.88 + 0.68
 end
 
 local function buildTRex(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
@@ -633,130 +877,151 @@ local function buildTRex(model: Model, root: BasePart, joints: { [string]: Joint
 	local darkGreen = Color3.fromRGB(27, 88, 44)
 	local belly = Color3.fromRGB(163, 214, 128)
 
-	local body = makePart(model, "Body", Vector3.new(1.35, 1.32, 2.05), green)
+	local body = ellipsoid(model, "Body", Vector3.new(1.38, 1.32, 2.2), green)
 	joint(joints, "body", root, body, CFrame.new(0, 0, 0) * CFrame.Angles(math.rad(14), 0, 0))
-	local bPanel = makePart(model, "Belly", Vector3.new(1.05, 0.36, 1.65), belly)
-	weld(body, bPanel, CFrame.new(0, -0.58, 0))
+	local bPanel = ellipsoid(model, "Belly", Vector3.new(1.06, 0.56, 1.75), belly)
+	weld(body, bPanel, CFrame.new(0, -0.46, -0.05))
 
-	local head = makePart(model, "Head", Vector3.new(1.02, 0.88, 1.48), green)
-	joint(joints, "head", body, head, CFrame.new(0, 0.86, -1.32))
-	addEyes(model, head, 0.44, 0.18, -0.25, 0.2, Color3.fromRGB(250, 204, 21))
+	-- Muscular curved theropod neck
+	local headOff = Vector3.new(0, 0.94, -1.42)
+	weldBridge(model, body, "RexNeck", Vector3.new(0, 0.26, -0.78), headOff, 0.88, 0.92, green)
 
-	local jaw = makePart(model, "Jaw", Vector3.new(0.86, 0.3, 1.24), darkGreen)
-	joint(joints, "jaw", head, jaw, CFrame.new(0, -0.46, -0.08), CFrame.new(0, 0.1, 0.3))
-	-- White teeth
+	-- Fierce sculpted T-Rex skull + snapping lower jaw + conical teeth
+	local head = ellipsoid(model, "Head", Vector3.new(1.02, 0.84, 1.56), green)
+	joint(joints, "head", body, head, CFrame.new(headOff))
+	local snout = ellipsoid(model, "Snout", Vector3.new(0.84, 0.62, 0.96), green)
+	weld(head, snout, CFrame.new(0, -0.04, -0.58))
+	addEyes(model, head, 0.44, 0.18, -0.22, 0.2, Color3.fromRGB(250, 204, 21))
+
+	local jaw = ellipsoid(model, "Jaw", Vector3.new(0.82, 0.34, 1.32), darkGreen)
+	joint(joints, "jaw", head, jaw, CFrame.new(0, -0.38, -0.14), CFrame.new(0, 0.1, 0.32))
 	for t = -2, 2 do
-		local tooth = makePart(model, "Tooth", Vector3.new(0.1, 0.16, 0.1), Color3.new(1, 1, 1))
-		weld(head, tooth, CFrame.new(t * 0.18, -0.42, -0.68))
+		local tooth = wedge(model, "Tooth", Vector3.new(0.1, 0.18, 0.1), Color3.new(1, 1, 1))
+		weld(snout, tooth, CFrame.new(t * 0.16, -0.28, -0.32) * CFrame.Angles(math.rad(180), 0, 0))
 	end
 
 	-- Tiny T-Rex arms
 	for _, side in ipairs({ -1, 1 }) do
-		local arm = makePart(model, "TinyArm", Vector3.new(0.18, 0.48, 0.18), green)
-		weld(body, arm, CFrame.new(side * 0.68, -0.12, -0.78) * CFrame.Angles(math.rad(48), 0, 0))
+		local arm = ellipsoid(model, "TinyArm", Vector3.new(0.2, 0.5, 0.2), green)
+		weld(body, arm, CFrame.new(side * 0.64, -0.12, -0.78) * CFrame.Angles(math.rad(48), 0, 0))
 	end
 
-	-- 2 Massive stomping hind legs
+	-- Huge muscular thighs + angled shins + 3-toed dino feet
 	for _, side in ipairs({ -1, 1 }) do
 		local key = side < 0 and "legBL" or "legBR"
-		local leg = makePart(model, key, Vector3.new(0.46, 1.38, 0.56), darkGreen)
-		joint(joints, key, body, leg, CFrame.new(side * 0.66, -0.48, 0.15), CFrame.new(0, 0.6, 0))
-		local foot = makePart(model, key .. "_Foot", Vector3.new(0.52, 0.2, 0.78), darkGreen)
-		weld(leg, foot, CFrame.new(0, -0.68, -0.18))
+		local thigh = ellipsoid(model, key .. "_Thigh", Vector3.new(0.62, 1.02, 0.86), darkGreen)
+		joint(joints, key, body, thigh, CFrame.new(side * 0.66, -0.36, 0.14), CFrame.new(0, 0.36, 0))
+		local shin = capsule(model, key .. "_Shin", Vector3.new(0.32, 0.86, 0.36), darkGreen)
+		weld(thigh, shin, CFrame.new(0, -0.74, 0.12) * CFrame.Angles(math.rad(-14), 0, 0))
+		local foot = ellipsoid(model, key .. "_Foot", Vector3.new(0.56, 0.22, 0.82), darkGreen)
+		weld(shin, foot, CFrame.new(0, -0.44, -0.22))
 	end
 
-	-- Heavy balancing tail
-	local tail = makePart(model, "Tail", Vector3.new(0.66, 0.64, 2.25), green)
-	joint(joints, "tail", body, tail, CFrame.new(0, 0.12, 1.05) * CFrame.Angles(math.rad(-8), 0, 0), CFrame.new(0, 0, -1.05))
+	-- 2-segment heavy tapering dinosaur tail
+	addOrganicTail(model, body, joints, Vector3.new(0, 0.12, 1.02), 2.45, 0.68, green, nil, -6, false)
 
-	return -2.2 + 1.65
+	return -2.88 + 1.72
 end
 
 local function buildMythicWinged(model: Model, root: BasePart, joints: { [string]: JointEntry }, isDragon: boolean): number
 	local bodyCol = isDragon and Color3.fromRGB(185, 28, 28) or Color3.fromRGB(217, 155, 58)
 	local chestCol = isDragon and Color3.fromRGB(30, 30, 36) or Color3.fromRGB(248, 250, 252)
 	local wingCol = isDragon and Color3.fromRGB(127, 29, 29) or Color3.fromRGB(234, 179, 8)
-	local wingTrim = isDragon and Color3.fromRGB(17, 17, 20) or Color3.fromRGB(254, 240, 138)
+	local wingTrim = isDragon and Color3.fromRGB(24, 24, 28) or Color3.fromRGB(254, 240, 138)
 	local headCol = isDragon and Color3.fromRGB(185, 28, 28) or Color3.fromRGB(248, 250, 252)
 
-	local bs = isDragon and Vector3.new(1.38, 1.12, 2.25) or Vector3.new(1.22, 1.02, 1.95)
-	local body = makePart(model, "Body", bs, bodyCol)
+	local bs = isDragon and Vector3.new(1.36, 1.14, 2.32) or Vector3.new(1.22, 1.04, 2.02)
+	local body = ellipsoid(model, "Body", bs, bodyCol)
 	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
 
-	local chest = makePart(model, "Chest", Vector3.new(bs.X * 1.04, bs.Y * 0.96, bs.Z * 0.48), chestCol)
-	weld(body, chest, CFrame.new(0, 0.04, -bs.Z * 0.28))
+	local chest = ellipsoid(model, "Chest", Vector3.new(bs.X * 1.12, bs.Y * 1.06, bs.Z * 0.56), chestCol)
+	weld(body, chest, CFrame.new(0, 0.06, -bs.Z * 0.28))
 
-	local hs = isDragon and Vector3.new(0.95, 0.82, 1.38) or Vector3.new(0.84, 0.82, 0.92)
-	local head = makePart(model, "Head", hs, headCol)
-	joint(joints, "head", body, head, CFrame.new(0, bs.Y * 0.56, -bs.Z * 0.56))
+	local hs = isDragon and Vector3.new(0.96, 0.82, 1.44) or Vector3.new(0.86, 0.84, 0.96)
+	local headOff = Vector3.new(0, bs.Y * 0.66, -bs.Z * 0.62)
+	weldBridge(model, body, "MythicNeck", Vector3.new(0, bs.Y * 0.22, -bs.Z * 0.36), headOff, hs.X * 0.84, hs.Y * 0.84, headCol)
 
-	addEyes(model, head, hs.X * 0.34, hs.Y * 0.14, -hs.Z * 0.42, 0.2, Color3.fromRGB(250, 204, 21))
+	local head = ellipsoid(model, "Head", hs, headCol)
+	joint(joints, "head", body, head, CFrame.new(headOff))
+	addEyes(model, head, hs.X * 0.34, hs.Y * 0.14, -hs.Z * 0.38, 0.2, Color3.fromRGB(250, 204, 21))
 
 	if isDragon then
-		-- Swept dragon horns + spine spikes
+		local snout = ellipsoid(model, "DragonSnout", Vector3.new(0.68, 0.52, 0.92), headCol)
+		weld(head, snout, CFrame.new(0, -0.06, -0.58))
 		for _, side in ipairs({ -1, 1 }) do
-			local horn = makePart(model, "DragonHorn", Vector3.new(0.16, 0.82, 0.16), Color3.fromRGB(245, 235, 210))
-			weld(head, horn, CFrame.new(side * 0.34, 0.54, 0.34) * CFrame.Angles(math.rad(-44), 0, side * math.rad(-18)))
+			local h1 = capsule(model, "DragonHorn1", Vector3.new(0.15, 0.56, 0.15), Color3.fromRGB(245, 235, 210))
+			weld(head, h1, CFrame.new(side * 0.32, 0.44, 0.28) * CFrame.Angles(math.rad(-42), 0, side * math.rad(-18)))
+			local h2 = capsule(model, "DragonHorn2", Vector3.new(0.11, 0.48, 0.11), Color3.fromRGB(245, 235, 210))
+			weld(h1, h2, CFrame.new(side * 0.04, 0.4, 0.1) * CFrame.Angles(math.rad(-16), 0, side * math.rad(-8)))
 		end
 		for idx = -2, 2 do
-			local sp = makePart(model, "SpineSpike", Vector3.new(0.16, 0.36, 0.22), Color3.fromRGB(250, 204, 21))
-			weld(body, sp, CFrame.new(0, bs.Y * 0.62, idx * 0.38))
+			local sp = wedge(model, "SpineSpike", Vector3.new(0.16, 0.38, 0.28), Color3.fromRGB(250, 204, 21))
+			weld(body, sp, CFrame.new(0, bs.Y * 0.56, idx * 0.4))
 		end
 	else
-		-- Griffin hooked golden eagle beak + feathered ears
-		local beak = makePart(model, "EagleBeak", Vector3.new(0.32, 0.28, 0.56), Color3.fromRGB(245, 158, 11))
-		weld(head, beak, CFrame.new(0, -0.06, -hs.Z * 0.68))
-		local tip = makePart(model, "BeakHook", Vector3.new(0.24, 0.22, 0.2), Color3.fromRGB(217, 119, 6))
-		weld(beak, tip, CFrame.new(0, -0.14, -0.22))
+		-- Griffin hooked golden eagle beak + swept feathered ear tufts
+		local beak = wedge(model, "EagleBeak", Vector3.new(0.3, 0.26, 0.56), Color3.fromRGB(245, 158, 11))
+		weld(head, beak, CFrame.new(0, -0.04, -hs.Z * 0.64))
+		local hook = wedge(model, "BeakHook", Vector3.new(0.22, 0.24, 0.2), Color3.fromRGB(217, 119, 6))
+		weld(beak, hook, CFrame.new(0, -0.14, -0.22) * CFrame.Angles(math.rad(165), 0, 0))
 		for _, side in ipairs({ -1, 1 }) do
-			local ear = makePart(model, "GriffinEar", Vector3.new(0.16, 0.36, 0.24), Color3.fromRGB(234, 179, 8))
-			weld(head, ear, CFrame.new(side * 0.34, 0.42, 0.18) * CFrame.Angles(math.rad(-25), 0, side * math.rad(-16)))
+			local ear = ellipsoid(model, "GriffinEar", Vector3.new(0.18, 0.42, 0.26), Color3.fromRGB(234, 179, 8))
+			weld(head, ear, CFrame.new(side * 0.34, 0.42, 0.16) * CFrame.Angles(math.rad(-28), 0, side * math.rad(-18)))
 		end
 	end
 
-	-- Huge articulated flapping wings
-	local span = isDragon and 2.55 or 2.15
+	-- Huge Sculpted Articulated Wings (bat-membrane + fingers for Dragon, layered feathered wings for Griffin)
+	local span = isDragon and 2.6 or 2.25
 	for _, side in ipairs({ -1, 1 }) do
-		local wing = makePart(model, side < 0 and "WingL" or "WingR", Vector3.new(span, 0.18, 1.35), wingCol)
+		local wing = ellipsoid(model, side < 0 and "WingL" or "WingR", Vector3.new(span * 0.85, 0.18, 1.32), wingCol)
 		joint(
 			joints,
 			side < 0 and "wingL" or "wingR",
 			body,
 			wing,
-			CFrame.new(side * bs.X * 0.48, bs.Y * 0.32, -0.12),
-			CFrame.new(-side * span * 0.48, 0, 0)
+			CFrame.new(side * bs.X * 0.46, bs.Y * 0.32, -0.12),
+			CFrame.new(-side * span * 0.4, 0, 0)
 		)
-		local bone = makePart(model, "WingEdge", Vector3.new(span, 0.22, 0.22), wingTrim)
-		weld(wing, bone, CFrame.new(0, 0.04, -0.58))
+		local bone = capsule(model, "WingEdge", Vector3.new(0.18, span * 0.92, 0.18), wingTrim)
+		weld(wing, bone, CFrame.new(0, 0.04, -0.54) * CFrame.Angles(0, 0, math.rad(90)))
+		for fIdx = -1, 1 do
+			local tip = ellipsoid(model, isDragon and "WingFinger" or "PrimaryFeather", Vector3.new(span * 0.5, 0.12, 0.28), isDragon and wingTrim or wingCol)
+			weld(wing, tip, CFrame.new(side * span * 0.36, 0, fIdx * 0.34 + 0.12) * CFrame.Angles(0, side * math.rad(-16 - fIdx * 14), 0))
+		end
 	end
 
-	-- 4 clawed legs
-	local legH = 0.85
-	for _, ld in ipairs({
-		{ key = "legFL", x = -bs.X * 0.38, z = -bs.Z * 0.32 },
-		{ key = "legFR", x = bs.X * 0.38,  z = -bs.Z * 0.32 },
-		{ key = "legBL", x = -bs.X * 0.38, z = bs.Z * 0.34 },
-		{ key = "legBR", x = bs.X * 0.38,  z = bs.Z * 0.34 },
-	}) do
-		local leg = makePart(model, ld.key, Vector3.new(0.28, legH, 0.28), bodyCol)
-		joint(joints, ld.key, body, leg, CFrame.new(ld.x, -bs.Y * 0.36, ld.z), CFrame.new(0, legH * 0.44, 0))
-	end
+	-- 4 Sculpted Organic Legs (Eagle talons front / Lion paws back for Griffin)
+	local legH = 0.86
+	local frontPaw = isDragon and Color3.fromRGB(24, 24, 28) or Color3.fromRGB(245, 158, 11)
+	addOrganicLeg(model, body, joints, "legFL", Vector3.new(-bs.X * 0.38, -bs.Y * 0.3, -bs.Z * 0.32), 0.28, legH, bodyCol, frontPaw, false, nil, false)
+	addOrganicLeg(model, body, joints, "legFR", Vector3.new(bs.X * 0.38, -bs.Y * 0.3, -bs.Z * 0.32), 0.28, legH, bodyCol, frontPaw, false, nil, false)
+	addOrganicLeg(model, body, joints, "legBL", Vector3.new(-bs.X * 0.38, -bs.Y * 0.3, bs.Z * 0.34), 0.28, legH, bodyCol, nil, false, nil, true)
+	addOrganicLeg(model, body, joints, "legBR", Vector3.new(bs.X * 0.38, -bs.Y * 0.3, bs.Z * 0.34), 0.28, legH, bodyCol, nil, false, nil, true)
 
-	-- Long tail (flame-tipped for Dragon, lion-tufted for Griffin)
-	local tail = makePart(model, "Tail", Vector3.new(0.28, 0.28, isDragon and 2.1 or 1.45), bodyCol)
-	joint(joints, "tail", body, tail, CFrame.new(0, 0.1, bs.Z * 0.5) * CFrame.Angles(math.rad(14), 0, 0), CFrame.new(0, 0, -(isDragon and 1.0 or 0.68)))
+	-- Curved Multi-Segment Tail (Flame-tipped for Dragon, Tufted for Griffin)
+	addOrganicTail(
+		model,
+		body,
+		joints,
+		Vector3.new(0, 0.1, bs.Z * 0.48),
+		isDragon and 2.25 or 1.55,
+		0.3,
+		bodyCol,
+		isDragon and Color3.fromRGB(251, 146, 60) or Color3.fromRGB(146, 64, 14),
+		12,
+		not isDragon
+	)
 	if isDragon then
-		local flame = makePart(model, "DragonFlame", Vector3.new(0.45, 0.45, 0.55), Color3.fromRGB(251, 146, 60), Enum.Material.Neon, Enum.PartType.Ball)
-		weld(tail, flame, CFrame.new(0, 0, 1.08))
-	else
-		local tuft = makePart(model, "TailTuft", Vector3.new(0.38, 0.38, 0.46), Color3.fromRGB(146, 64, 14), Enum.Material.Fabric, Enum.PartType.Ball)
-		weld(tail, tuft, CFrame.new(0, 0, 0.75))
+		local tailEnd = model:FindFirstChild("TailTip") :: BasePart?
+		if tailEnd then
+			tailEnd.Material = Enum.Material.Neon
+		end
 	end
 
-	return 0.95
+	return 0.92
 end
 
--- Build any of the 42 named animals as an articulated 3D Model
+-- Build any of the 42 named animals as an organically sculpted, articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
 	model.Name = "Pet_" .. animalName
@@ -788,7 +1053,7 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(248, 250, 252),
 			headCol = Color3.fromRGB(248, 250, 252),
 			wingCol = Color3.fromRGB(241, 245, 249),
-			wingSpan = 0.72,
+			wingSpan = 0.76,
 			beakCol = Color3.fromRGB(245, 158, 11),
 			beakLen = 0.34,
 			tailCol = Color3.fromRGB(241, 245, 249),
@@ -797,33 +1062,33 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		})
 	elseif animalName == "Cat" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(0.88, 0.78, 1.55),
+			bodySize = Vector3.new(0.86, 0.78, 1.56),
 			bodyCol = Color3.fromRGB(249, 148, 56),
 			bellyCol = Color3.fromRGB(255, 243, 224),
 			headSize = Vector3.new(0.82, 0.74, 0.78),
-			headOffset = Vector3.new(0, 0.42, -0.92),
+			headOffset = Vector3.new(0, 0.44, -0.94),
 			snoutSize = Vector3.new(0.36, 0.24, 0.22),
 			snoutCol = Color3.fromRGB(255, 243, 224),
 			noseCol = Color3.fromRGB(244, 114, 182),
-			legW = 0.22, legH = 0.72,
+			legW = 0.21, legH = 0.74,
 			pawCol = Color3.fromRGB(255, 250, 245),
-			tailLen = 1.15, tailW = 0.16, tailPitch = 42,
+			tailLen = 1.24, tailW = 0.16, tailPitch = 42,
 			earStyle = "pointed", innerEarCol = Color3.fromRGB(249, 168, 212),
 			eyeCol = Color3.fromRGB(34, 197, 94),
 			stripes = Color3.fromRGB(194, 88, 22),
 		})
 	elseif animalName == "Dog" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(0.98, 0.88, 1.72),
+			bodySize = Vector3.new(0.96, 0.88, 1.74),
 			bodyCol = Color3.fromRGB(217, 155, 76),
 			bellyCol = Color3.fromRGB(248, 224, 180),
 			headSize = Vector3.new(0.86, 0.8, 0.86),
-			headOffset = Vector3.new(0, 0.48, -1.0),
-			snoutSize = Vector3.new(0.46, 0.34, 0.44),
+			headOffset = Vector3.new(0, 0.5, -1.04),
+			snoutSize = Vector3.new(0.46, 0.34, 0.46),
 			snoutCol = Color3.fromRGB(238, 194, 130),
 			noseCol = Color3.fromRGB(20, 20, 24),
-			legW = 0.25, legH = 0.82,
-			tailLen = 0.95, tailW = 0.2, tailPitch = 36,
+			legW = 0.24, legH = 0.84,
+			tailLen = 1.02, tailW = 0.2, tailPitch = 36, bushyTail = true,
 			earStyle = "floppy", earCol = Color3.fromRGB(168, 108, 46),
 		})
 	elseif animalName == "Rabbit" then
@@ -831,15 +1096,15 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		yOffset = buildHopper(model, root, joints, false)
 	elseif animalName == "Horse" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.18, 1.12, 2.25),
+			bodySize = Vector3.new(1.16, 1.12, 2.28),
 			bodyCol = Color3.fromRGB(146, 82, 42),
-			headSize = Vector3.new(0.68, 0.78, 1.24),
-			headOffset = Vector3.new(0, 1.05, -1.32),
-			snoutSize = Vector3.new(0.52, 0.44, 0.48),
-			snoutCol = Color3.fromRGB(122, 66, 32),
-			legW = 0.26, legH = 1.32,
-			pawCol = Color3.fromRGB(24, 24, 27),
-			tailLen = 1.25, tailW = 0.24, tailCol = Color3.fromRGB(48, 28, 16), tailPitch = -28,
+			headSize = Vector3.new(0.66, 0.76, 1.16),
+			headOffset = Vector3.new(0, 1.12, -1.36),
+			snoutSize = Vector3.new(0.5, 0.44, 0.52),
+			snoutCol = Color3.fromRGB(118, 64, 30),
+			legW = 0.24, legH = 1.34,
+			pawCol = Color3.fromRGB(24, 24, 27), hoofed = true,
+			tailLen = 1.35, tailW = 0.24, tailCol = Color3.fromRGB(48, 28, 16), tailPitch = -32, bushyTail = true,
 			earStyle = "pointed",
 			maneCol = Color3.fromRGB(48, 28, 16),
 		})
@@ -852,7 +1117,7 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			headCol = Color3.fromRGB(217, 119, 6),
 			neckCol = Color3.fromRGB(250, 204, 21),
 			wingCol = Color3.fromRGB(154, 52, 18),
-			wingSpan = 0.82,
+			wingSpan = 0.86,
 			beakCol = Color3.fromRGB(250, 204, 21),
 			beakLen = 0.36,
 			tailCol = Color3.fromRGB(15, 118, 110),
@@ -864,8 +1129,8 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodySize = Vector3.new(1.32, 0.72, 1.56),
 			bodyCol = Color3.fromRGB(101, 134, 68),
 			headSize = Vector3.new(0.56, 0.5, 0.66),
-			headOffset = Vector3.new(0, 0.08, -1.04),
-			legW = 0.3, legH = 0.44,
+			headOffset = Vector3.new(0, 0.1, -1.08),
+			legW = 0.28, legH = 0.46,
 			tailLen = 0.28, tailW = 0.16, tailPitch = -10,
 			earStyle = "none",
 			shellCol = Color3.fromRGB(113, 82, 42),
@@ -880,7 +1145,7 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			neckCol = Color3.fromRGB(16, 185, 129),
 			wingCol = Color3.fromRGB(100, 116, 139),
 			wingBarCol = Color3.fromRGB(30, 41, 59),
-			wingSpan = 1.35,
+			wingSpan = 1.45,
 			beakCol = Color3.fromRGB(251, 146, 60),
 			beakLen = 0.32,
 			tailCol = Color3.fromRGB(71, 85, 105),
@@ -892,26 +1157,26 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(168, 136, 98),
 			bellyCol = Color3.fromRGB(224, 206, 180),
 			headSize = Vector3.new(0.84, 0.74, 0.82),
-			headOffset = Vector3.new(0, 0.44, -0.96),
+			headOffset = Vector3.new(0, 0.46, -0.98),
 			snoutSize = Vector3.new(0.38, 0.26, 0.24),
 			snoutCol = Color3.fromRGB(224, 206, 180),
-			legW = 0.23, legH = 0.78,
-			tailLen = 1.15, tailW = 0.2, tailTipCol = Color3.fromRGB(30, 24, 20), tailPitch = 30,
+			legW = 0.22, legH = 0.8,
+			tailLen = 1.22, tailW = 0.2, tailTipCol = Color3.fromRGB(30, 24, 20), tailPitch = 28, bushyTail = true,
 			earStyle = "pointed", innerEarCol = Color3.fromRGB(196, 154, 132),
 			eyeCol = Color3.fromRGB(234, 179, 8),
 			stripes = Color3.fromRGB(78, 60, 42),
 		})
 	elseif animalName == "Lynx" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.02, 0.9, 1.68),
+			bodySize = Vector3.new(1.0, 0.9, 1.68),
 			bodyCol = Color3.fromRGB(196, 166, 130),
 			bellyCol = Color3.fromRGB(245, 236, 224),
 			headSize = Vector3.new(0.88, 0.78, 0.82),
-			headOffset = Vector3.new(0, 0.48, -0.96),
+			headOffset = Vector3.new(0, 0.5, -0.98),
 			snoutSize = Vector3.new(0.38, 0.26, 0.24),
 			snoutCol = Color3.fromRGB(245, 236, 224),
-			legW = 0.27, legH = 0.88,
-			tailLen = 0.42, tailW = 0.22, tailTipCol = Color3.fromRGB(17, 17, 20), tailPitch = 12,
+			legW = 0.26, legH = 0.9,
+			tailLen = 0.44, tailW = 0.22, tailTipCol = Color3.fromRGB(17, 17, 20), tailPitch = 12,
 			earStyle = "tufted", innerEarCol = Color3.fromRGB(230, 186, 172),
 			eyeCol = Color3.fromRGB(250, 204, 21),
 			spots = Color3.fromRGB(115, 86, 58),
@@ -922,14 +1187,15 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(224, 158, 48),
 			bellyCol = Color3.fromRGB(252, 234, 192),
 			headSize = Vector3.new(0.94, 0.82, 0.92),
-			headOffset = Vector3.new(0, 0.48, -1.14),
-			snoutSize = Vector3.new(0.46, 0.32, 0.32),
+			headOffset = Vector3.new(0, 0.5, -1.16),
+			snoutSize = Vector3.new(0.46, 0.32, 0.34),
 			snoutCol = Color3.fromRGB(246, 214, 156),
-			legW = 0.28, legH = 0.92,
-			tailLen = 1.25, tailW = 0.2, tailTipCol = Color3.fromRGB(24, 20, 16), tailPitch = 18,
+			legW = 0.27, legH = 0.94,
+			tailLen = 1.32, tailW = 0.2, tailTipCol = Color3.fromRGB(24, 20, 16), tailPitch = 16,
 			earStyle = "round",
 			eyeCol = Color3.fromRGB(250, 204, 21),
 			spots = Color3.fromRGB(36, 24, 14),
+			rosetteInner = Color3.fromRGB(180, 118, 32),
 		})
 	elseif animalName == "Sparrow" then
 		gait = "fly"
@@ -940,7 +1206,7 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			headCol = Color3.fromRGB(120, 68, 36),
 			neckCol = Color3.fromRGB(30, 24, 20),
 			wingCol = Color3.fromRGB(108, 72, 42),
-			wingSpan = 1.15,
+			wingSpan = 1.24,
 			beakCol = Color3.fromRGB(180, 140, 68),
 			beakLen = 0.26,
 			tailCol = Color3.fromRGB(92, 60, 34),
@@ -955,7 +1221,7 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			headCol = Color3.fromRGB(24, 24, 27),
 			wingCol = Color3.fromRGB(17, 17, 20),
 			wingBarCol = Color3.fromRGB(248, 250, 252),
-			wingSpan = 1.32,
+			wingSpan = 1.42,
 			beakCol = Color3.fromRGB(148, 163, 184),
 			beakLen = 0.56,
 			tailCol = Color3.fromRGB(17, 17, 20),
@@ -969,7 +1235,7 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(20, 22, 28),
 			headCol = Color3.fromRGB(17, 17, 22),
 			wingCol = Color3.fromRGB(28, 30, 38),
-			wingSpan = 1.65,
+			wingSpan = 1.75,
 			beakCol = Color3.fromRGB(51, 55, 65),
 			beakLen = 0.46,
 			tailCol = Color3.fromRGB(17, 17, 22),
@@ -978,14 +1244,14 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		})
 	elseif animalName == "Hyena" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.04, 0.94, 1.82),
+			bodySize = Vector3.new(1.02, 0.94, 1.82),
 			bodyCol = Color3.fromRGB(194, 162, 114),
 			headSize = Vector3.new(0.88, 0.82, 0.94),
-			headOffset = Vector3.new(0, 0.62, -1.04),
-			snoutSize = Vector3.new(0.46, 0.36, 0.42),
+			headOffset = Vector3.new(0, 0.66, -1.08),
+			snoutSize = Vector3.new(0.46, 0.36, 0.44),
 			snoutCol = Color3.fromRGB(58, 46, 36),
-			legW = 0.26, legH = 0.94,
-			tailLen = 0.72, tailW = 0.2, tailTipCol = Color3.fromRGB(36, 28, 20), tailPitch = -18,
+			legW = 0.25, legH = 0.96,
+			tailLen = 0.78, tailW = 0.2, tailTipCol = Color3.fromRGB(36, 28, 20), tailPitch = -18, bushyTail = true,
 			earStyle = "round", earCol = Color3.fromRGB(115, 92, 64),
 			spots = Color3.fromRGB(68, 52, 36),
 			maneCol = Color3.fromRGB(84, 64, 44),
@@ -993,30 +1259,31 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		})
 	elseif animalName == "Wolf" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.02, 0.94, 1.92),
+			bodySize = Vector3.new(1.0, 0.94, 1.94),
 			bodyCol = Color3.fromRGB(130, 142, 158),
 			bellyCol = Color3.fromRGB(226, 232, 240),
 			headSize = Vector3.new(0.84, 0.8, 0.94),
-			headOffset = Vector3.new(0, 0.56, -1.1),
-			snoutSize = Vector3.new(0.42, 0.32, 0.52),
+			headOffset = Vector3.new(0, 0.6, -1.14),
+			snoutSize = Vector3.new(0.42, 0.32, 0.54),
 			snoutCol = Color3.fromRGB(203, 213, 225),
-			legW = 0.24, legH = 0.98,
-			tailLen = 1.15, tailW = 0.28, tailTipCol = Color3.fromRGB(51, 65, 85), tailPitch = 14,
+			legW = 0.23, legH = 1.0,
+			tailLen = 1.24, tailW = 0.26, tailTipCol = Color3.fromRGB(51, 65, 85), tailPitch = 14, bushyTail = true,
 			earStyle = "pointed", innerEarCol = Color3.fromRGB(203, 213, 225),
 			eyeCol = Color3.fromRGB(250, 204, 21),
+			neckRuffCol = Color3.fromRGB(226, 232, 240),
 		})
 	elseif animalName == "Tiger" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.18, 1.04, 2.15),
+			bodySize = Vector3.new(1.18, 1.04, 2.16),
 			bodyCol = Color3.fromRGB(245, 130, 32),
 			bellyCol = Color3.fromRGB(248, 250, 252),
 			headSize = Vector3.new(0.98, 0.88, 0.96),
-			headOffset = Vector3.new(0, 0.52, -1.22),
-			snoutSize = Vector3.new(0.48, 0.34, 0.34),
+			headOffset = Vector3.new(0, 0.54, -1.24),
+			snoutSize = Vector3.new(0.48, 0.34, 0.36),
 			snoutCol = Color3.fromRGB(248, 250, 252),
-			legW = 0.3, legH = 0.98,
+			legW = 0.29, legH = 1.0,
 			pawCol = Color3.fromRGB(248, 250, 252),
-			tailLen = 1.38, tailW = 0.2, tailTipCol = Color3.fromRGB(17, 17, 20), tailPitch = 16,
+			tailLen = 1.44, tailW = 0.2, tailTipCol = Color3.fromRGB(17, 17, 20), tailPitch = 16,
 			earStyle = "round",
 			eyeCol = Color3.fromRGB(250, 204, 21),
 			stripes = Color3.fromRGB(20, 20, 24),
@@ -1026,10 +1293,10 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodySize = Vector3.new(0.76, 0.44, 1.56),
 			bodyCol = Color3.fromRGB(74, 222, 128),
 			bellyCol = Color3.fromRGB(220, 252, 231),
-			headSize = Vector3.new(0.72, 0.46, 0.72),
-			headOffset = Vector3.new(0, 0.08, -0.96),
-			legW = 0.18, legH = 0.48,
-			tailLen = 1.32, tailW = 0.24, tailPitch = 6,
+			headSize = Vector3.new(0.74, 0.46, 0.74),
+			headOffset = Vector3.new(0, 0.08, -0.98),
+			legW = 0.17, legH = 0.48,
+			tailLen = 1.4, tailW = 0.26, tailPitch = 4,
 			earStyle = "none",
 			eyeCol = Color3.fromRGB(250, 204, 21),
 			spots = Color3.fromRGB(249, 115, 22),
@@ -1041,24 +1308,25 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(34, 108, 56),
 			bellyCol = Color3.fromRGB(163, 204, 134),
 			headSize = Vector3.new(0.88, 0.46, 0.88),
-			headOffset = Vector3.new(0, 0.08, -1.42),
-			snoutSize = Vector3.new(0.64, 0.32, 1.05),
+			headOffset = Vector3.new(0, 0.08, -1.44),
+			snoutSize = Vector3.new(0.62, 0.32, 1.12),
 			snoutCol = Color3.fromRGB(28, 92, 46),
 			legW = 0.24, legH = 0.46,
-			tailLen = 1.85, tailW = 0.42, tailPitch = 0,
+			tailLen = 1.95, tailW = 0.44, tailPitch = 0,
 			earStyle = "none",
 			eyeCol = Color3.fromRGB(250, 204, 21),
 			dorsalScutes = Color3.fromRGB(20, 68, 34),
 			sprawl = true,
+			crocTeeth = true,
 		})
 	elseif animalName == "Rhino" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.52, 1.32, 2.45),
+			bodySize = Vector3.new(1.52, 1.32, 2.46),
 			bodyCol = Color3.fromRGB(118, 126, 138),
 			headSize = Vector3.new(0.98, 0.92, 1.28),
-			headOffset = Vector3.new(0, 0.28, -1.52),
-			legW = 0.42, legH = 0.92,
-			tailLen = 0.65, tailW = 0.16, tailPitch = -35,
+			headOffset = Vector3.new(0, 0.28, -1.56),
+			legW = 0.4, legH = 0.94,
+			tailLen = 0.68, tailW = 0.16, tailPitch = -35,
 			earStyle = "pointed",
 			hornStyle = "rhino", hornCol = Color3.fromRGB(236, 228, 210),
 		})
@@ -1070,15 +1338,15 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		yOffset = buildAnaconda(model, root, joints)
 	elseif animalName == "Cheetah" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(0.88, 0.84, 2.02),
+			bodySize = Vector3.new(0.86, 0.84, 2.04),
 			bodyCol = Color3.fromRGB(245, 196, 82),
 			bellyCol = Color3.fromRGB(254, 243, 210),
 			headSize = Vector3.new(0.76, 0.72, 0.78),
-			headOffset = Vector3.new(0, 0.56, -1.16),
+			headOffset = Vector3.new(0, 0.6, -1.2),
 			snoutSize = Vector3.new(0.36, 0.26, 0.28),
 			snoutCol = Color3.fromRGB(254, 243, 210),
-			legW = 0.21, legH = 1.12,
-			tailLen = 1.45, tailW = 0.16, tailTipCol = Color3.fromRGB(248, 250, 252), tailPitch = 14,
+			legW = 0.2, legH = 1.14,
+			tailLen = 1.52, tailW = 0.16, tailTipCol = Color3.fromRGB(248, 250, 252), tailPitch = 14,
 			earStyle = "round",
 			spots = Color3.fromRGB(24, 20, 16),
 			tearMarks = true,
@@ -1091,12 +1359,12 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodySize = Vector3.new(1.16, 0.98, 1.78),
 			bodyCol = Color3.fromRGB(98, 70, 50),
 			headSize = Vector3.new(0.86, 0.78, 0.94),
-			headOffset = Vector3.new(0, 0.14, -1.12),
-			snoutSize = Vector3.new(0.46, 0.36, 0.42),
+			headOffset = Vector3.new(0, 0.14, -1.14),
+			snoutSize = Vector3.new(0.46, 0.36, 0.44),
 			snoutCol = Color3.fromRGB(218, 148, 142),
-			legW = 0.26, legH = 0.68,
-			pawCol = Color3.fromRGB(28, 24, 22),
-			tailLen = 0.48, tailW = 0.14, tailPitch = 28,
+			legW = 0.25, legH = 0.7,
+			pawCol = Color3.fromRGB(28, 24, 22), hoofed = true,
+			tailLen = 0.52, tailW = 0.14, tailPitch = 28,
 			earStyle = "pointed",
 			maneCol = Color3.fromRGB(54, 38, 28),
 			hornStyle = "tusks",
@@ -1104,15 +1372,15 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		})
 	elseif animalName == "Bear" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.42, 1.28, 2.15),
+			bodySize = Vector3.new(1.42, 1.28, 2.16),
 			bodyCol = Color3.fromRGB(112, 68, 38),
 			headSize = Vector3.new(0.98, 0.92, 0.96),
-			headOffset = Vector3.new(0, 0.46, -1.26),
-			snoutSize = Vector3.new(0.5, 0.4, 0.44),
+			headOffset = Vector3.new(0, 0.48, -1.28),
+			snoutSize = Vector3.new(0.5, 0.4, 0.46),
 			snoutCol = Color3.fromRGB(168, 122, 82),
-			legW = 0.38, legH = 0.96,
+			legW = 0.36, legH = 0.98,
 			pawCol = Color3.fromRGB(52, 34, 22),
-			tailLen = 0.26, tailW = 0.28, tailPitch = -10,
+			tailLen = 0.28, tailW = 0.28, tailPitch = -10,
 			earStyle = "round",
 			slopedBack = true,
 		})
@@ -1121,9 +1389,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodySize = Vector3.new(1.68, 1.52, 2.48),
 			bodyCol = Color3.fromRGB(142, 150, 162),
 			headSize = Vector3.new(1.18, 1.15, 1.12),
-			headOffset = Vector3.new(0, 0.46, -1.52),
-			legW = 0.46, legH = 1.12,
-			tailLen = 0.82, tailW = 0.14, tailTipCol = Color3.fromRGB(51, 65, 85), tailPitch = -42,
+			headOffset = Vector3.new(0, 0.48, -1.54),
+			legW = 0.44, legH = 1.14,
+			tailLen = 0.88, tailW = 0.14, tailTipCol = Color3.fromRGB(51, 65, 85), tailPitch = -42,
 			earStyle = "elephant", earCol = Color3.fromRGB(130, 138, 150),
 			hornStyle = "tusks",
 			trunk = true,
@@ -1133,9 +1401,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodySize = Vector3.new(1.76, 1.62, 2.58),
 			bodyCol = Color3.fromRGB(122, 72, 42),
 			headSize = Vector3.new(1.22, 1.28, 1.16),
-			headOffset = Vector3.new(0, 0.56, -1.56),
-			legW = 0.48, legH = 1.16,
-			tailLen = 0.72, tailW = 0.18, tailPitch = -38,
+			headOffset = Vector3.new(0, 0.58, -1.58),
+			legW = 0.46, legH = 1.18,
+			tailLen = 0.78, tailW = 0.18, tailPitch = -38,
 			earStyle = "round",
 			hornStyle = "mammoth",
 			trunk = true,
@@ -1148,9 +1416,10 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(88, 52, 28),
 			headCol = Color3.fromRGB(248, 250, 252),
 			wingCol = Color3.fromRGB(72, 42, 22),
-			wingSpan = 2.25,
+			wingSpan = 2.38,
 			beakCol = Color3.fromRGB(245, 158, 11),
 			beakLen = 0.48,
+			hookedBeak = true,
 			tailCol = Color3.fromRGB(248, 250, 252),
 			gait = "fly",
 			eyeCol = Color3.fromRGB(250, 204, 21),
@@ -1161,65 +1430,67 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(248, 250, 252),
 			headSize = Vector3.new(0.68, 0.68, 0.78),
 			headCol = Color3.fromRGB(36, 38, 44),
-			headOffset = Vector3.new(0, 0.36, -1.04),
-			legW = 0.22, legH = 0.76, legCol = Color3.fromRGB(36, 38, 44),
-			tailLen = 0.32, tailW = 0.28, tailPitch = -14,
+			headOffset = Vector3.new(0, 0.4, -1.06),
+			legW = 0.21, legH = 0.78, legCol = Color3.fromRGB(36, 38, 44), hoofed = true,
+			tailLen = 0.34, tailW = 0.28, tailPitch = -14,
 			earStyle = "floppy", earCol = Color3.fromRGB(36, 38, 44),
 			woolly = true,
 		})
 	elseif animalName == "Fox" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(0.86, 0.78, 1.64),
+			bodySize = Vector3.new(0.84, 0.78, 1.64),
 			bodyCol = Color3.fromRGB(234, 88, 12),
 			bellyCol = Color3.fromRGB(248, 250, 252),
 			headSize = Vector3.new(0.76, 0.72, 0.86),
-			headOffset = Vector3.new(0, 0.44, -0.98),
-			snoutSize = Vector3.new(0.34, 0.26, 0.48),
+			headOffset = Vector3.new(0, 0.46, -1.0),
+			snoutSize = Vector3.new(0.32, 0.24, 0.5),
 			snoutCol = Color3.fromRGB(248, 250, 252),
-			legW = 0.2, legH = 0.78, legCol = Color3.fromRGB(30, 24, 20),
-			tailLen = 1.28, tailW = 0.34, tailTipCol = Color3.fromRGB(248, 250, 252), tailPitch = 16,
+			legW = 0.19, legH = 0.8, legCol = Color3.fromRGB(30, 24, 20),
+			tailLen = 1.38, tailW = 0.34, tailTipCol = Color3.fromRGB(248, 250, 252), tailPitch = 16, bushyTail = true,
 			earStyle = "pointed", earCol = Color3.fromRGB(30, 24, 20), innerEarCol = Color3.fromRGB(248, 250, 252),
 		})
 	elseif animalName == "Deer" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(0.98, 0.96, 1.92),
+			bodySize = Vector3.new(0.96, 0.96, 1.94),
 			bodyCol = Color3.fromRGB(168, 108, 62),
 			bellyCol = Color3.fromRGB(245, 232, 210),
-			headSize = Vector3.new(0.66, 0.68, 0.92),
-			headOffset = Vector3.new(0, 0.94, -1.12),
-			snoutSize = Vector3.new(0.38, 0.3, 0.34),
+			headSize = Vector3.new(0.64, 0.68, 0.92),
+			headOffset = Vector3.new(0, 1.0, -1.16),
+			snoutSize = Vector3.new(0.36, 0.28, 0.36),
 			snoutCol = Color3.fromRGB(224, 194, 162),
-			legW = 0.2, legH = 1.24,
-			pawCol = Color3.fromRGB(30, 24, 20),
+			legW = 0.19, legH = 1.26,
+			pawCol = Color3.fromRGB(30, 24, 20), hoofed = true,
 			tailLen = 0.34, tailW = 0.22, tailCol = Color3.fromRGB(248, 250, 252), tailPitch = 22,
 			earStyle = "pointed",
 			hornStyle = "antlers", hornCol = Color3.fromRGB(214, 194, 162),
 		})
 	elseif animalName == "Gazelle" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(0.84, 0.86, 1.78),
+			bodySize = Vector3.new(0.82, 0.86, 1.8),
 			bodyCol = Color3.fromRGB(214, 166, 106),
 			bellyCol = Color3.fromRGB(248, 250, 252),
-			headSize = Vector3.new(0.58, 0.62, 0.84),
-			headOffset = Vector3.new(0, 0.92, -1.04),
-			legW = 0.17, legH = 1.22,
-			pawCol = Color3.fromRGB(24, 24, 27),
-			tailLen = 0.42, tailW = 0.14, tailCol = Color3.fromRGB(24, 24, 27), tailPitch = -12,
+			headSize = Vector3.new(0.56, 0.62, 0.84),
+			headOffset = Vector3.new(0, 0.98, -1.08),
+			snoutSize = Vector3.new(0.3, 0.24, 0.34),
+			snoutCol = Color3.fromRGB(245, 232, 210),
+			legW = 0.16, legH = 1.24,
+			pawCol = Color3.fromRGB(24, 24, 27), hoofed = true,
+			tailLen = 0.44, tailW = 0.14, tailCol = Color3.fromRGB(24, 24, 27), tailPitch = -12,
 			earStyle = "pointed",
 			flankStripe = Color3.fromRGB(24, 24, 27),
 			hornStyle = "gazelle", hornCol = Color3.fromRGB(58, 52, 46),
 		})
 	elseif animalName == "Lion" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.18, 1.06, 2.15),
+			bodySize = Vector3.new(1.18, 1.06, 2.16),
 			bodyCol = Color3.fromRGB(217, 164, 72),
 			bellyCol = Color3.fromRGB(245, 220, 164),
 			headSize = Vector3.new(0.96, 0.9, 0.96),
-			headOffset = Vector3.new(0, 0.56, -1.24),
-			snoutSize = Vector3.new(0.48, 0.36, 0.36),
+			headOffset = Vector3.new(0, 0.58, -1.26),
+			snoutSize = Vector3.new(0.48, 0.36, 0.38),
 			snoutCol = Color3.fromRGB(238, 206, 146),
-			legW = 0.3, legH = 1.0,
-			tailLen = 1.38, tailW = 0.18, tailTipCol = Color3.fromRGB(108, 54, 18), tailPitch = 16,
+			legW = 0.29, legH = 1.02,
+			tailLen = 1.44, tailW = 0.18, tailTipCol = Color3.fromRGB(108, 54, 18), tailPitch = 16,
 			earStyle = "round",
 			maneCol = Color3.fromRGB(132, 68, 22),
 			eyeCol = Color3.fromRGB(250, 204, 21),
@@ -1232,23 +1503,26 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodySize = Vector3.new(0.94, 0.88, 1.66),
 			bodyCol = Color3.fromRGB(238, 236, 228),
 			headSize = Vector3.new(0.66, 0.68, 0.86),
-			headOffset = Vector3.new(0, 0.66, -1.0),
-			legW = 0.22, legH = 0.94,
-			pawCol = Color3.fromRGB(36, 36, 40),
-			tailLen = 0.32, tailW = 0.18, tailPitch = 38,
+			headOffset = Vector3.new(0, 0.7, -1.04),
+			snoutSize = Vector3.new(0.34, 0.28, 0.36),
+			snoutCol = Color3.fromRGB(232, 228, 220),
+			legW = 0.21, legH = 0.96,
+			pawCol = Color3.fromRGB(36, 36, 40), hoofed = true,
+			tailLen = 0.34, tailW = 0.18, tailPitch = 38,
 			earStyle = "floppy",
 			beardCol = Color3.fromRGB(220, 218, 210),
 			hornStyle = "goat", hornCol = Color3.fromRGB(98, 92, 84),
 		})
 	elseif animalName == "Moose" then
 		yOffset = buildQuadruped(model, root, joints, {
-			bodySize = Vector3.new(1.32, 1.24, 2.35),
+			bodySize = Vector3.new(1.32, 1.24, 2.36),
 			bodyCol = Color3.fromRGB(82, 54, 36),
 			headSize = Vector3.new(0.78, 0.82, 1.18),
-			headOffset = Vector3.new(0, 0.96, -1.42),
-			snoutSize = Vector3.new(0.62, 0.52, 0.56),
+			headOffset = Vector3.new(0, 1.02, -1.46),
+			snoutSize = Vector3.new(0.62, 0.52, 0.62),
 			snoutCol = Color3.fromRGB(68, 44, 28),
-			legW = 0.28, legH = 1.38, legCol = Color3.fromRGB(115, 96, 80),
+			legW = 0.26, legH = 1.4, legCol = Color3.fromRGB(115, 96, 80),
+			pawCol = Color3.fromRGB(30, 24, 20), hoofed = true,
 			tailLen = 0.28, tailW = 0.2, tailPitch = -14,
 			earStyle = "pointed",
 			beardCol = Color3.fromRGB(68, 44, 28),
@@ -1261,13 +1535,14 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(142, 118, 98),
 			bellyCol = Color3.fromRGB(238, 236, 230),
 			headSize = Vector3.new(0.7, 0.72, 0.96),
-			headOffset = Vector3.new(0, 0.92, -1.2),
-			snoutSize = Vector3.new(0.42, 0.34, 0.4),
+			headOffset = Vector3.new(0, 0.98, -1.24),
+			snoutSize = Vector3.new(0.42, 0.34, 0.42),
 			snoutCol = Color3.fromRGB(186, 168, 150),
-			legW = 0.22, legH = 1.22,
-			pawCol = Color3.fromRGB(36, 32, 28),
-			tailLen = 0.32, tailW = 0.22, tailCol = Color3.fromRGB(248, 250, 252), tailPitch = 18,
+			legW = 0.21, legH = 1.24,
+			pawCol = Color3.fromRGB(36, 32, 28), hoofed = true,
+			tailLen = 0.34, tailW = 0.22, tailCol = Color3.fromRGB(248, 250, 252), tailPitch = 18,
 			earStyle = "pointed",
+			neckRuffCol = Color3.fromRGB(238, 236, 230),
 			hornStyle = "antlers", hornCol = Color3.fromRGB(214, 198, 172),
 			redNose = true,
 		})
@@ -1277,13 +1552,15 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 			bodyCol = Color3.fromRGB(48, 38, 34),
 			bellyCol = Color3.fromRGB(248, 250, 252),
 			headSize = Vector3.new(0.64, 0.68, 0.92),
-			headOffset = Vector3.new(0, 0.96, -1.12),
-			snoutSize = Vector3.new(0.38, 0.3, 0.38),
+			headOffset = Vector3.new(0, 1.02, -1.16),
+			snoutSize = Vector3.new(0.38, 0.3, 0.4),
 			snoutCol = Color3.fromRGB(248, 250, 252),
-			legW = 0.2, legH = 1.26,
-			tailLen = 0.56, tailW = 0.16, tailTipCol = Color3.fromRGB(17, 17, 20), tailPitch = -22,
+			legW = 0.19, legH = 1.28,
+			pawCol = Color3.fromRGB(20, 18, 16), hoofed = true,
+			tailLen = 0.62, tailW = 0.16, tailTipCol = Color3.fromRGB(17, 17, 20), tailPitch = -22,
 			earStyle = "pointed",
 			maneCol = Color3.fromRGB(24, 20, 18),
+			faceStripes = Color3.fromRGB(248, 250, 252),
 			hornStyle = "sable", hornCol = Color3.fromRGB(82, 76, 70),
 		})
 	elseif animalName == "Griffin" then
@@ -1293,7 +1570,6 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 		gait = "fly"
 		yOffset = buildMythicWinged(model, root, joints, true)
 	else
-		-- Safe fallback quadruped
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
 			bodyCol = Color3.fromRGB(148, 163, 184),
@@ -1397,10 +1673,10 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		if j.body then
 			j.body.motor.C0 = j.body.baseC0 * CFrame.new(math.sin(t * wRate + phase) * (isMoving and 0.22 or 0.05), 0, 0)
 		end
-		for idx = 1, 6 do
+		for idx = 1, 7 do
 			local seg = j["seg" .. tostring(idx)]
 			if seg then
-				seg.motor.C0 = seg.baseC0 * CFrame.Angles(0, math.sin(t * wRate + phase - idx * 0.75) * wAmp, 0)
+				seg.motor.C0 = seg.baseC0 * CFrame.Angles(0, math.sin(t * wRate + phase - idx * 0.72) * wAmp, 0)
 			end
 		end
 
