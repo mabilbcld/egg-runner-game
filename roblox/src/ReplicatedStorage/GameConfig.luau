@@ -376,6 +376,17 @@ GameConfig.EXCLUSIVE_PETS = {
 		emoji = "🟨",
 		exclusive = true,
 	},
+	{
+		key = "exclusive:Bug",
+		eggId = "exclusive",
+		eggName = "Exclusive",
+		eggColor = Color3.fromRGB(132, 204, 22),
+		name = "Bug",
+		speed = 593,
+		chance = 0,
+		emoji = "🪲",
+		exclusive = true,
+	},
 }
 
 -- Secret redeemable codes (lowercase keys)
@@ -387,6 +398,10 @@ GameConfig.CODES = {
 	["spectatorbooth"] = {
 		code = "spectatorbooth",
 		petKey = "exclusive:Roblox Noob",
+	},
+	["i eat bugs"] = {
+		code = "i eat bugs",
+		petKey = "exclusive:Bug",
 	},
 }
 

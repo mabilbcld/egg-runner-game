@@ -808,6 +808,31 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		part(c, 0.39, 0.43, 0.07, 0.05, ink, 38, 0.4, z + 4)
 		part(c, 0.61, 0.43, 0.07, 0.05, ink, -38, 0.4, z + 4)
 	end,
+
+	["Bug"] = function(c, z)
+		local shell = Color3.fromRGB(101, 163, 13)
+		local shellHi = Color3.fromRGB(163, 230, 53)
+		local dark = Color3.fromRGB(22, 44, 24)
+		-- 6 little curved insect legs peeking out from sides
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.36, 0.46, 0.22, 0.06, dark, side * -26, 0.4, z + 1)
+			part(c, 0.5 + side * 0.39, 0.60, 0.24, 0.06, dark, side * 4, 0.4, z + 1)
+			part(c, 0.5 + side * 0.35, 0.74, 0.22, 0.06, dark, side * 28, 0.4, z + 1)
+			-- Curved antennae at top
+			part(c, 0.5 + side * 0.14, 0.16, 0.06, 0.22, dark, side * 24, 0.4, z + 1)
+			oval(c, 0.5 + side * 0.19, 0.08, 0.08, 0.08, shellHi, 0, z + 2)
+		end
+		-- Glossy emerald-lime beetle wing-shell body + center seam + spots
+		oval(c, 0.50, 0.62, 0.56, 0.58, shell, 0, z + 2)
+		part(c, 0.50, 0.64, 0.04, 0.50, dark, 0, 0.3, z + 3)
+		oval(c, 0.36, 0.55, 0.11, 0.14, shellHi, -14, z + 3)
+		oval(c, 0.64, 0.55, 0.11, 0.14, shellHi, 14, z + 3)
+		oval(c, 0.37, 0.73, 0.09, 0.09, dark, 0, z + 3)
+		oval(c, 0.63, 0.73, 0.09, 0.09, dark, 0, z + 3)
+		-- Dark shiny beetle head + big expressive eyes
+		oval(c, 0.50, 0.32, 0.38, 0.28, dark, 0, z + 4)
+		eyes(c, 0.30, 0.11, 0.10, z + 5, Color3.fromRGB(250, 204, 21))
+	end,
 }
 
 function AnimalIcons.CreatePortrait(parent: Instance, animalName: string, sizePx: number, zIndex: number?): Frame

@@ -1288,8 +1288,30 @@ local function buildSpectacularTrack(world: Folder)
 			)
 		end
 		-- Overhead arched crown beam + glowing neon under-strip
-		addTrackPart("ArchTop_" .. tostring(idx), Vector3.new(49.5, 2.2, 2.4), CFrame.new(0, 20.4, az), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, false)
+		local archTopBar = addTrackPart("ArchTop_" .. tostring(idx), Vector3.new(49.5, 2.2, 2.4), CFrame.new(0, 20.4, az), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, false)
 		addTrackPart("ArchGlow_" .. tostring(idx), Vector3.new(48.5, 0.75, 1.3), CFrame.new(0, 19.1, az), aCol, Enum.Material.Neon, false)
+
+		-- Hidden Secret Code #3 ("i eat bugs"): text painted directly on the top surface of the purple gate/bar (idx == 3), no plate
+		if idx == 3 then
+			local sg = Instance.new("SurfaceGui")
+			sg.Name = "SecretCodeSurface"
+			sg.Face = Enum.NormalId.Top
+			sg.LightInfluence = 0
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 50
+			sg.Parent = archTopBar
+
+			local codeTxt = Instance.new("TextLabel")
+			codeTxt.Size = UDim2.fromScale(1, 1)
+			codeTxt.BackgroundTransparency = 1
+			codeTxt.Font = Enum.Font.GothamBlack
+			codeTxt.TextScaled = true
+			codeTxt.TextColor3 = Color3.fromRGB(233, 213, 255)
+			codeTxt.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+			codeTxt.TextStrokeTransparency = 0.2
+			codeTxt.Text = "i eat bugs"
+			codeTxt.Parent = sg
+		end
 		-- Glowing corner diamond accents
 		for _, side in ipairs({ -1, 1 }) do
 			addTrackPart(

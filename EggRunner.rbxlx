@@ -404,6 +404,17 @@ GameConfig.EXCLUSIVE_PETS = {
 		emoji = "🟨",
 		exclusive = true,
 	},
+	{
+		key = "exclusive:Bug",
+		eggId = "exclusive",
+		eggName = "Exclusive",
+		eggColor = Color3.fromRGB(132, 204, 22),
+		name = "Bug",
+		speed = 593,
+		chance = 0,
+		emoji = "🪲",
+		exclusive = true,
+	},
 }
 
 -- Secret redeemable codes (lowercase keys)
@@ -415,6 +426,10 @@ GameConfig.CODES = {
 	["spectatorbooth"] = {
 		code = "spectatorbooth",
 		petKey = "exclusive:Roblox Noob",
+	},
+	["i eat bugs"] = {
+		code = "i eat bugs",
+		petKey = "exclusive:Bug",
 	},
 }
 
@@ -1322,6 +1337,31 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		part(c, 0.50, 0.46, 0.22, 0.05, ink, 0, 0.4, z + 4)
 		part(c, 0.39, 0.43, 0.07, 0.05, ink, 38, 0.4, z + 4)
 		part(c, 0.61, 0.43, 0.07, 0.05, ink, -38, 0.4, z + 4)
+	end,
+
+	["Bug"] = function(c, z)
+		local shell = Color3.fromRGB(101, 163, 13)
+		local shellHi = Color3.fromRGB(163, 230, 53)
+		local dark = Color3.fromRGB(22, 44, 24)
+		-- 6 little curved insect legs peeking out from sides
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.36, 0.46, 0.22, 0.06, dark, side * -26, 0.4, z + 1)
+			part(c, 0.5 + side * 0.39, 0.60, 0.24, 0.06, dark, side * 4, 0.4, z + 1)
+			part(c, 0.5 + side * 0.35, 0.74, 0.22, 0.06, dark, side * 28, 0.4, z + 1)
+			-- Curved antennae at top
+			part(c, 0.5 + side * 0.14, 0.16, 0.06, 0.22, dark, side * 24, 0.4, z + 1)
+			oval(c, 0.5 + side * 0.19, 0.08, 0.08, 0.08, shellHi, 0, z + 2)
+		end
+		-- Glossy emerald-lime beetle wing-shell body + center seam + spots
+		oval(c, 0.50, 0.62, 0.56, 0.58, shell, 0, z + 2)
+		part(c, 0.50, 0.64, 0.04, 0.50, dark, 0, 0.3, z + 3)
+		oval(c, 0.36, 0.55, 0.11, 0.14, shellHi, -14, z + 3)
+		oval(c, 0.64, 0.55, 0.11, 0.14, shellHi, 14, z + 3)
+		oval(c, 0.37, 0.73, 0.09, 0.09, dark, 0, z + 3)
+		oval(c, 0.63, 0.73, 0.09, 0.09, dark, 0, z + 3)
+		-- Dark shiny beetle head + big expressive eyes
+		oval(c, 0.50, 0.32, 0.38, 0.28, dark, 0, z + 4)
+		eyes(c, 0.30, 0.11, 0.10, z + 5, Color3.fromRGB(250, 204, 21))
 	end,
 }
 
@@ -2510,6 +2550,84 @@ local function buildRobloxNoob(model: Model, root: BasePart, joints: { [string]:
 	return -2.88 + 3.0 * s
 end
 
+-- Organically sculpted iridescent 3D Bug (emerald-lime beetle with domed wing covers,
+-- 6 articulated insect legs, buzzing translucent wings, mandibles, and curved bobbing antennae)
+local function buildBug(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
+	local shell = Color3.fromRGB(101, 163, 13)
+	local shellHi = Color3.fromRGB(163, 230, 53)
+	local dark = Color3.fromRGB(22, 44, 24)
+	local wingMembrane = Color3.fromRGB(217, 249, 157)
+
+	-- Rounded glossy beetle abdomen + dual domed elytra wing covers
+	local body = ellipsoid(model, "Body", Vector3.new(1.16, 0.72, 1.48), dark)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0.14))
+
+	for _, side in ipairs({ -1, 1 }) do
+		local ely = ellipsoid(model, side < 0 and "ShellL" or "ShellR", Vector3.new(0.68, 0.64, 1.44), shell)
+		weld(body, ely, CFrame.new(side * 0.28, 0.18, 0.04) * CFrame.Angles(0, side * math.rad(-4), side * math.rad(-10)))
+		local spot1 = ellipsoid(model, "ShellSpot", Vector3.new(0.24, 0.14, 0.28), dark)
+		weld(ely, spot1, CFrame.new(side * 0.14, 0.28, -0.18))
+		local spot2 = ellipsoid(model, "ShellSpot2", Vector3.new(0.2, 0.12, 0.22), dark)
+		weld(ely, spot2, CFrame.new(side * 0.12, 0.24, 0.28))
+		local sheen = ellipsoid(model, "ShellSheen", Vector3.new(0.22, 0.14, 0.44), shellHi)
+		weld(ely, sheen, CFrame.new(side * 0.06, 0.3, -0.02))
+
+		-- Translucent buzzing underwings peeking beneath the shell
+		local wing = ellipsoid(model, side < 0 and "WingL" or "WingR", Vector3.new(1.05, 0.08, 0.62), wingMembrane)
+		wing.Transparency = 0.35
+		joint(
+			joints,
+			side < 0 and "wingL" or "wingR",
+			body,
+			wing,
+			CFrame.new(side * 0.32, 0.22, -0.18),
+			CFrame.new(-side * 0.48, 0, 0)
+		)
+	end
+
+	-- Shiny pronotum thorax & rounded beetle head + mandibles + expressive golden eyes
+	local thorax = ellipsoid(model, "Thorax", Vector3.new(0.92, 0.56, 0.64), Color3.fromRGB(34, 84, 34))
+	weld(body, thorax, CFrame.new(0, 0.04, -0.78))
+
+	local head = ellipsoid(model, "Head", Vector3.new(0.72, 0.52, 0.58), dark)
+	joint(joints, "head", body, head, CFrame.new(0, 0.0, -1.16))
+	addEyes(model, head, 0.26, 0.1, -0.22, 0.18, Color3.fromRGB(250, 204, 21))
+
+	for _, side in ipairs({ -1, 1 }) do
+		-- Cute curved mandibles
+		local mand = capsule(model, "Mandible", Vector3.new(0.09, 0.28, 0.09), shellHi)
+		weld(head, mand, CFrame.new(side * 0.16, -0.12, -0.34) * CFrame.Angles(math.rad(72), side * math.rad(-22), 0))
+		-- Curved bobbing antennae
+		local key = side < 0 and "stalkL" or "stalkR"
+		local ant = capsule(model, key, Vector3.new(0.07, 0.56, 0.07), dark)
+		joint(joints, key, head, ant, CFrame.new(side * 0.18, 0.22, -0.22) * CFrame.Angles(math.rad(34), 0, side * math.rad(-24)), CFrame.new(0, -0.24, 0))
+		local tip = ellipsoid(model, key .. "_Tip", Vector3.new(0.14, 0.14, 0.14), shellHi)
+		weld(ant, tip, CFrame.new(0, 0.28, 0))
+	end
+
+	-- 6 articulated jointed insect legs (3 pairs)
+	for _, side in ipairs({ -1, 1 }) do
+		for idx = 1, 3 do
+			local zOff = -0.58 + (idx - 1) * 0.48
+			local yaw = side * math.rad((2 - idx) * 24)
+			local key = (side < 0 and "bugL" or "bugR") .. tostring(idx)
+			local femur = ellipsoid(model, key, Vector3.new(0.64, 0.12, 0.12), dark)
+			joint(
+				joints,
+				key,
+				body,
+				femur,
+				CFrame.new(side * 0.5, -0.14, zOff) * CFrame.Angles(0, yaw, side * math.rad(18)),
+				CFrame.new(-side * 0.3, 0, 0)
+			)
+			local tibia = capsule(model, key .. "_Low", Vector3.new(0.1, 0.58, 0.1), dark)
+			weld(femur, tibia, CFrame.new(side * 0.32, -0.28, 0) * CFrame.Angles(0, 0, side * math.rad(-14)))
+		end
+	end
+
+	return -2.88 + 0.58
+end
+
 -- Build any of the 42 named animals (plus exclusive pets) as an articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
@@ -3064,6 +3182,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Roblox Noob" then
 		gait = "noob"
 		yOffset = buildRobloxNoob(model, root, joints)
+	elseif animalName == "Bug" then
+		gait = "bug"
+		yOffset = buildBug(model, root, joints)
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -3257,6 +3378,30 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		if j.head then
 			j.head.motor.C0 = j.head.baseC0 * CFrame.Angles(math.sin(t * (isMoving and 15 or 2.5) + phase) * math.rad(isMoving and 6 or 3), 0, 0)
 		end
+
+	elseif rig.gait == "bug" then
+		local scRate = isMoving and 20.0 or 4.0
+		local scAmp = isMoving and math.rad(28) or math.rad(5)
+		if j.body then
+			j.body.motor.C0 = j.body.baseC0 * CFrame.new(0, math.abs(math.sin(t * scRate + phase)) * (isMoving and 0.14 or 0.03), 0)
+		end
+		-- 6-leg alternating tripod insect scuttle
+		for idx = 1, 3 do
+			local dir = (idx % 2 == 0) and 1 or -1
+			local a = math.sin(t * scRate + phase) * scAmp * dir
+			local l = j["bugL" .. tostring(idx)]
+			local r = j["bugR" .. tostring(idx)]
+			if l then l.motor.C0 = l.baseC0 * CFrame.Angles(0, a, math.abs(a) * 0.35) end
+			if r then r.motor.C0 = r.baseC0 * CFrame.Angles(0, a, -math.abs(a) * 0.35) end
+		end
+		-- Rapid buzzing underwings while running + gentle flutter when idle
+		local buzz = math.sin(t * (isMoving and 34 or 6) + phase) * math.rad(isMoving and 28 or 5)
+		if j.wingL then j.wingL.motor.C0 = j.wingL.baseC0 * CFrame.Angles(0, 0, -buzz) end
+		if j.wingR then j.wingR.motor.C0 = j.wingR.baseC0 * CFrame.Angles(0, 0, buzz) end
+		-- Lively bobbing antennae
+		local antSway = math.sin(t * 7.5 + phase) * math.rad(14)
+		if j.stalkL then j.stalkL.motor.C0 = j.stalkL.baseC0 * CFrame.Angles(antSway, 0, 0) end
+		if j.stalkR then j.stalkR.motor.C0 = j.stalkR.baseC0 * CFrame.Angles(-antSway, 0, 0) end
 	end
 end
 
@@ -4563,8 +4708,30 @@ local function buildSpectacularTrack(world: Folder)
 			)
 		end
 		-- Overhead arched crown beam + glowing neon under-strip
-		addTrackPart("ArchTop_" .. tostring(idx), Vector3.new(49.5, 2.2, 2.4), CFrame.new(0, 20.4, az), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, false)
+		local archTopBar = addTrackPart("ArchTop_" .. tostring(idx), Vector3.new(49.5, 2.2, 2.4), CFrame.new(0, 20.4, az), Color3.fromRGB(15, 23, 42), Enum.Material.Metal, false)
 		addTrackPart("ArchGlow_" .. tostring(idx), Vector3.new(48.5, 0.75, 1.3), CFrame.new(0, 19.1, az), aCol, Enum.Material.Neon, false)
+
+		-- Hidden Secret Code #3 ("i eat bugs"): text painted directly on the top surface of the purple gate/bar (idx == 3), no plate
+		if idx == 3 then
+			local sg = Instance.new("SurfaceGui")
+			sg.Name = "SecretCodeSurface"
+			sg.Face = Enum.NormalId.Top
+			sg.LightInfluence = 0
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 50
+			sg.Parent = archTopBar
+
+			local codeTxt = Instance.new("TextLabel")
+			codeTxt.Size = UDim2.fromScale(1, 1)
+			codeTxt.BackgroundTransparency = 1
+			codeTxt.Font = Enum.Font.GothamBlack
+			codeTxt.TextScaled = true
+			codeTxt.TextColor3 = Color3.fromRGB(233, 213, 255)
+			codeTxt.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+			codeTxt.TextStrokeTransparency = 0.2
+			codeTxt.Text = "i eat bugs"
+			codeTxt.Parent = sg
+		end
 		-- Glowing corner diamond accents
 		for _, side in ipairs({ -1, 1 }) do
 			addTrackPart(
