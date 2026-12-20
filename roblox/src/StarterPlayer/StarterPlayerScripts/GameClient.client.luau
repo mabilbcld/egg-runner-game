@@ -285,22 +285,90 @@ screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- Helper for crisp large classic symbol icons (⚡ Speed, 🍀 Luck) at the exact 36x36 size
-local function createSymbolIcon(symbol: string): (Instance, number, number?) -> GuiObject
-	return function(parent: Instance, sizePx: number, zIndex: number?): GuiObject
-		local lbl = Instance.new("TextLabel")
-		lbl.Name = "SymbolIcon"
-		lbl.Size = UDim2.fromOffset(sizePx, sizePx)
-		lbl.BackgroundTransparency = 1
-		lbl.Font = Enum.Font.GothamBold
-		lbl.TextSize = math.floor(sizePx * 0.84)
-		lbl.TextColor3 = Color3.new(1, 1, 1)
-		lbl.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
-		lbl.TextStrokeTransparency = 0.25
-		lbl.Text = symbol
-		lbl.ZIndex = zIndex or 4
-		lbl.Parent = parent
-		return lbl
+-- Coin-style circular medallion helper for Speed (⚡) and Luck (🍀) matching createCoinIcon
+local function createCircleBadgeIcon(
+	symbol: string,
+	gradTop: Color3,
+	gradMid: Color3,
+	gradBot: Color3,
+	outerRimCol: Color3,
+	innerFillCol: Color3,
+	innerRimCol: Color3
+): (Instance, number, number?) -> Frame
+	local gradSeq = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.0, gradTop),
+		ColorSequenceKeypoint.new(0.5, gradMid),
+		ColorSequenceKeypoint.new(1.0, gradBot),
+	})
+	return function(parent: Instance, sizePx: number, zIndex: number?): Frame
+		local z = zIndex or 4
+		local badge = Instance.new("Frame")
+		badge.Name = "StatCircleIcon"
+		badge.Size = UDim2.fromOffset(sizePx, sizePx)
+		badge.BackgroundColor3 = Color3.new(1, 1, 1)
+		badge.ZIndex = z
+		badge.Parent = parent
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = badge
+
+		local grad = Instance.new("UIGradient")
+		grad.Rotation = 45
+		grad.Color = gradSeq
+		grad.Parent = badge
+
+		local rim = Instance.new("UIStroke")
+		rim.Color = outerRimCol
+		rim.Thickness = math.max(1.2, sizePx * 0.08)
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Parent = badge
+
+		local inner = Instance.new("Frame")
+		inner.Size = UDim2.fromScale(0.74, 0.74)
+		inner.AnchorPoint = Vector2.new(0.5, 0.5)
+		inner.Position = UDim2.fromScale(0.5, 0.5)
+		inner.BackgroundColor3 = innerFillCol
+		inner.ZIndex = z + 1
+		inner.Parent = badge
+
+		local innerCorner = Instance.new("UICorner")
+		innerCorner.CornerRadius = UDim.new(1, 0)
+		innerCorner.Parent = inner
+
+		local innerRim = Instance.new("UIStroke")
+		innerRim.Color = innerRimCol
+		innerRim.Thickness = 1
+		innerRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		innerRim.Parent = inner
+
+		local glint = Instance.new("Frame")
+		glint.Size = UDim2.fromScale(0.24, 0.24)
+		glint.Position = UDim2.fromScale(0.16, 0.14)
+		glint.BackgroundColor3 = Color3.new(1, 1, 1)
+		glint.BackgroundTransparency = 0.25
+		glint.ZIndex = z + 2
+		glint.Parent = badge
+
+		local glintCorner = Instance.new("UICorner")
+		glintCorner.CornerRadius = UDim.new(1, 0)
+		glintCorner.Parent = glint
+
+		local mark = Instance.new("TextLabel")
+		mark.Size = UDim2.fromScale(0.84, 0.84)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.BackgroundTransparency = 1
+		mark.Font = Enum.Font.GothamBlack
+		mark.Text = symbol
+		mark.TextScaled = true
+		mark.TextColor3 = Color3.new(1, 1, 1)
+		mark.TextStrokeColor3 = outerRimCol
+		mark.TextStrokeTransparency = 0.2
+		mark.ZIndex = z + 2
+		mark.Parent = inner
+
+		return badge
 	end
 end
 
@@ -358,9 +426,29 @@ local function createTopAttribute(order: number, iconFn: (Instance, number, numb
 	return lbl
 end
 
+local createSpeedCircleIcon = createCircleBadgeIcon(
+	"⚡",
+	Color3.fromRGB(186, 230, 253),
+	Color3.fromRGB(56, 189, 248),
+	Color3.fromRGB(3, 105, 161),
+	Color3.fromRGB(12, 74, 110),
+	Color3.fromRGB(2, 132, 199),
+	Color3.fromRGB(224, 242, 254)
+)
+
+local createLuckCircleIcon = createCircleBadgeIcon(
+	"🍀",
+	Color3.fromRGB(187, 247, 208),
+	Color3.fromRGB(34, 197, 94),
+	Color3.fromRGB(21, 128, 61),
+	Color3.fromRGB(20, 83, 45),
+	Color3.fromRGB(22, 163, 74),
+	Color3.fromRGB(220, 252, 231)
+)
+
 local hudCoinsLbl = createTopAttribute(1, createCoinIcon, "0", Color3.fromRGB(254, 240, 138))
-local hudSpeedLbl = createTopAttribute(2, createSymbolIcon("⚡"), "15", Color3.fromRGB(125, 211, 252))
-local hudLuckLbl = createTopAttribute(3, createSymbolIcon("🍀"), "+0%", Color3.fromRGB(134, 239, 172))
+local hudSpeedLbl = createTopAttribute(2, createSpeedCircleIcon, "15", Color3.fromRGB(125, 211, 252))
+local hudLuckLbl = createTopAttribute(3, createLuckCircleIcon, "+0%", Color3.fromRGB(134, 239, 172))
 
 -- Custom crisp illustrated Paw Print icon (layered main pad + 4 fanned toe beans)
 local function createPawIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
