@@ -323,20 +323,150 @@ statsLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
 statsLabel.Text = "⚡ 15   🐾 0/9   🍀 +0%"
 statsLabel.Parent = hudRow
 
--- Bottom-Left Inventory Button (opens Companion Inventory directly instead of a Menu)
+-- Custom crisp illustrated Paw Print icon (layered main pad + 4 fanned toe beans)
+local function createPawIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
+	local z = zIndex or 12
+	local root = Instance.new("Frame")
+	root.Name = "PawIcon"
+	root.Size = UDim2.fromOffset(sizePx, sizePx)
+	root.BackgroundTransparency = 1
+	root.ZIndex = z
+	root.Parent = parent
+
+	local function addPad(x: number, y: number, w: number, h: number, rot: number, outerCol: Color3, innerCol: Color3?, zOff: number)
+		local p = Instance.new("Frame")
+		p.AnchorPoint = Vector2.new(0.5, 0.5)
+		p.Position = UDim2.fromScale(x, y)
+		p.Size = UDim2.fromScale(w, h)
+		p.BackgroundColor3 = outerCol
+		p.BorderSizePixel = 0
+		p.Rotation = rot
+		p.ZIndex = z + zOff
+		p.Parent = root
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = p
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(30, 41, 59)
+		st.Thickness = 1.4
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = p
+
+		if innerCol then
+			local inner = Instance.new("Frame")
+			inner.AnchorPoint = Vector2.new(0.5, 0.5)
+			inner.Position = UDim2.fromScale(0.5, 0.52)
+			inner.Size = UDim2.fromScale(0.64, 0.64)
+			inner.BackgroundColor3 = innerCol
+			inner.BorderSizePixel = 0
+			inner.ZIndex = z + zOff + 1
+			inner.Parent = p
+			local ic = Instance.new("UICorner")
+			ic.CornerRadius = UDim.new(0.5, 0)
+			ic.Parent = inner
+		end
+	end
+
+	local cream = Color3.fromRGB(255, 247, 237)
+	local pink = Color3.fromRGB(244, 114, 182)
+	local deepPink = Color3.fromRGB(236, 72, 153)
+
+	-- 4 fanned toe beans arcing across the top
+	addPad(0.18, 0.42, 0.23, 0.29, -30, cream, pink, 1)
+	addPad(0.39, 0.23, 0.24, 0.31, -10, cream, pink, 1)
+	addPad(0.61, 0.23, 0.24, 0.31, 10, cream, pink, 1)
+	addPad(0.82, 0.42, 0.23, 0.29, 30, cream, pink, 1)
+
+	-- Sculpted heart/bean central metacarpal pad (base + two rounded bottom lobes + glossy pink cushion)
+	addPad(0.38, 0.72, 0.36, 0.34, -14, cream, nil, 2)
+	addPad(0.62, 0.72, 0.36, 0.34, 14, cream, nil, 2)
+
+	local padMain = Instance.new("Frame")
+	padMain.AnchorPoint = Vector2.new(0.5, 0.5)
+	padMain.Position = UDim2.fromScale(0.5, 0.65)
+	padMain.Size = UDim2.fromScale(0.52, 0.42)
+	padMain.BackgroundColor3 = cream
+	padMain.BorderSizePixel = 0
+	padMain.ZIndex = z + 3
+	padMain.Parent = root
+	local pmc = Instance.new("UICorner")
+	pmc.CornerRadius = UDim.new(0.5, 0)
+	pmc.Parent = padMain
+
+	local cushion = Instance.new("Frame")
+	cushion.AnchorPoint = Vector2.new(0.5, 0.5)
+	cushion.Position = UDim2.fromScale(0.5, 0.68)
+	cushion.Size = UDim2.fromScale(0.42, 0.3)
+	cushion.BackgroundColor3 = deepPink
+	cushion.BorderSizePixel = 0
+	cushion.ZIndex = z + 4
+	cushion.Parent = root
+	local cc = Instance.new("UICorner")
+	cc.CornerRadius = UDim.new(0.5, 0)
+	cc.Parent = cushion
+
+	local glint = Instance.new("Frame")
+	glint.AnchorPoint = Vector2.new(0.5, 0.5)
+	glint.Position = UDim2.fromScale(0.36, 0.34)
+	glint.Size = UDim2.fromScale(0.24, 0.28)
+	glint.BackgroundColor3 = Color3.fromRGB(253, 242, 248)
+	glint.BackgroundTransparency = 0.25
+	glint.BorderSizePixel = 0
+	glint.ZIndex = z + 5
+	glint.Parent = cushion
+	local gc = Instance.new("UICorner")
+	gc.CornerRadius = UDim.new(1, 0)
+	gc.Parent = glint
+
+	return root
+end
+
+-- Left-Side Inventory Button (doubled height 96px, lower than middle-left, custom Paw picture + text)
 local inventoryBtn = Instance.new("TextButton")
 inventoryBtn.Name = "InventoryButton"
-inventoryBtn.Size = UDim2.fromOffset(156, 48)
-inventoryBtn.Position = UDim2.new(0, 18, 1, -66)
-inventoryBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
-inventoryBtn.TextColor3 = Color3.new(1, 1, 1)
-inventoryBtn.Font = Enum.Font.GothamBold
-inventoryBtn.TextSize = 16
-inventoryBtn.Text = "🐾 Inventory"
+inventoryBtn.AnchorPoint = Vector2.new(0, 0.5)
+inventoryBtn.Size = UDim2.fromOffset(108, 96)
+inventoryBtn.Position = UDim2.new(0, 18, 0.58, 0)
+inventoryBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+inventoryBtn.Text = ""
+inventoryBtn.AutoButtonColor = true
 inventoryBtn.ZIndex = 10
 inventoryBtn.Parent = screenGui
-addCorner(inventoryBtn, 12)
-addStroke(inventoryBtn, Color3.fromRGB(147, 197, 253), 1.5)
+addCorner(inventoryBtn, 16)
+addStroke(inventoryBtn, Color3.fromRGB(147, 197, 253), 2)
+
+local invBtnGrad = Instance.new("UIGradient")
+invBtnGrad.Rotation = 90
+invBtnGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(59, 130, 246)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(29, 78, 216)),
+})
+invBtnGrad.Parent = inventoryBtn
+
+local pawBadge = Instance.new("Frame")
+pawBadge.AnchorPoint = Vector2.new(0.5, 0)
+pawBadge.Size = UDim2.fromOffset(58, 58)
+pawBadge.Position = UDim2.new(0.5, 0, 0, 8)
+pawBadge.BackgroundColor3 = Color3.fromRGB(30, 58, 138)
+pawBadge.BackgroundTransparency = 0.25
+pawBadge.ZIndex = 11
+pawBadge.Parent = inventoryBtn
+addCorner(pawBadge, 29)
+
+local pawArt = createPawIcon(pawBadge, 48, 12)
+pawArt.AnchorPoint = Vector2.new(0.5, 0.5)
+pawArt.Position = UDim2.fromScale(0.5, 0.5)
+
+local invBtnLabel = Instance.new("TextLabel")
+invBtnLabel.Size = UDim2.new(1, -8, 0, 22)
+invBtnLabel.Position = UDim2.new(0, 4, 1, -26)
+invBtnLabel.BackgroundTransparency = 1
+invBtnLabel.Font = Enum.Font.GothamBlack
+invBtnLabel.TextSize = 15
+invBtnLabel.TextColor3 = Color3.new(1, 1, 1)
+invBtnLabel.Text = "Inventory"
+invBtnLabel.ZIndex = 12
+invBtnLabel.Parent = inventoryBtn
 
 -- Compact Race / Result Toast Banner (with optional Gold Coin Icon)
 local raceBanner = Instance.new("Frame")
@@ -1334,11 +1464,7 @@ renderContent = function()
 			robuxBtn.MouseButton1Click:Connect(function()
 				local res = ActionRF:InvokeServer("BuyExtraPetSlot")
 				if res and res.unlocked then
-					if res.studioTest then
-						showResultToast("⭐ 10 Pet Slots unlocked! (Studio Test · \u{E002} 49)", Color3.fromRGB(250, 204, 21), false)
-					else
-						showResultToast("⭐ 10 Pet Slots unlocked!", Color3.fromRGB(74, 222, 128), false)
-					end
+					showResultToast("⭐ 10 Pet Slots unlocked!", Color3.fromRGB(74, 222, 128), false)
 				elseif res and not res.ok and res.message then
 					showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
 				end
@@ -1658,7 +1784,11 @@ end)
 
 -- Remote Listeners
 StateSyncRE.OnClientEvent:Connect(function(newState)
+	local hadExtra = (currentState and currentState.hasExtraPetSlot == true)
 	currentState = newState
+	if not hadExtra and newState and newState.hasExtraPetSlot == true then
+		showResultToast("⭐ 10th Pet Slot unlocked!", Color3.fromRGB(74, 222, 128), false)
+	end
 	renderContent()
 end)
 

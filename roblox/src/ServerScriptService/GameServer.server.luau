@@ -1936,26 +1936,40 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 			return { ok = false, message = "Already unlocked (10 slots)!" }
 		end
 		local passId = GameConfig.EXTRA_SLOT_GAMEPASS_ID
+		local prodId = GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID
+
 		if passId and passId > 0 then
 			local ok, owns = pcall(function()
 				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
 			end)
 			if ok and owns then
 				state.hasExtraPetSlot = true
+				savePlayerState(player)
 				syncPlayer(player)
 				return { ok = true, unlocked = true }
 			end
-			pcall(function()
+			local promptOk, promptErr = pcall(function()
 				MarketplaceService:PromptGamePassPurchase(player, passId)
 			end)
+			if not promptOk then
+				warn("PromptGamePassPurchase failed:", promptErr)
+				return { ok = false, message = "Could not open Robux checkout. Check Game Pass ID." }
+			end
 			return { ok = true, prompted = true }
-		elseif RunService:IsStudio() then
-			-- Studio local test unlock until EXTRA_SLOT_GAMEPASS_ID (49 Robux) is set after publishing
-			state.hasExtraPetSlot = true
-			syncPlayer(player)
-			return { ok = true, unlocked = true, studioTest = true }
+		elseif prodId and prodId > 0 then
+			local promptOk, promptErr = pcall(function()
+				MarketplaceService:PromptProductPurchase(player, prodId)
+			end)
+			if not promptOk then
+				warn("PromptProductPurchase failed:", promptErr)
+				return { ok = false, message = "Could not open Robux checkout. Check Product ID." }
+			end
+			return { ok = true, prompted = true }
 		else
-			return { ok = false, message = "Configure EXTRA_SLOT_GAMEPASS_ID (49 Robux) in GameConfig." }
+			return {
+				ok = false,
+				message = "Set 49 Robux Game Pass ID in GameConfig (Creator Hub)!",
+			}
 		end
 	end
 
@@ -2019,7 +2033,7 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 	return { ok = false, message = "Unknown action." }
 end
 
--- Grant 10th Pet Slot immediately when the 49 Robux Game Pass purchase completes
+-- Grant 10th Pet Slot ONLY after Roblox confirms the real 49 Robux Game Pass purchase
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, wasPurchased)
 	if not wasPurchased then
 		return
@@ -2033,6 +2047,25 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 		end
 	end
 end)
+
+-- Grant 10th Pet Slot if using a 49 Robux Developer Product instead of a Game Pass
+MarketplaceService.ProcessReceipt = function(receiptInfo)
+	if GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID > 0 and receiptInfo.ProductId == GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID then
+		local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+		if not player then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		local state = playerStates[player]
+		if not state then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		state.hasExtraPetSlot = true
+		savePlayerState(player)
+		syncPlayer(player)
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
 
 -- Heartbeat: following articulated 3D animal companions + hovering Starlight Warp-Jet + waving Trader Sam
 RunService.Heartbeat:Connect(function()
@@ -2089,12 +2122,14 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local state = loadPlayerState(player)
-	if not state.hasExtraPetSlot and GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 then
+	if GameConfig.EXTRA_SLOT_GAMEPASS_ID <= 0 and GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID <= 0 then
+		state.hasExtraPetSlot = false
+	elseif GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 then
 		local ok, owns = pcall(function()
 			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, GameConfig.EXTRA_SLOT_GAMEPASS_ID)
 		end)
-		if ok and owns then
-			state.hasExtraPetSlot = true
+		if ok then
+			state.hasExtraPetSlot = owns == true
 		end
 	end
 	playerStates[player] = state

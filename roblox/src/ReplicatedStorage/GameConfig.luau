@@ -5,9 +5,11 @@ local GameConfig = {}
 
 GameConfig.BASE_HUMAN_SPEED = 15
 GameConfig.MAX_EQUIPPED = 9
--- Set EXTRA_SLOT_GAMEPASS_ID to your 49 Robux Game Pass ID after creating it in Roblox Creator Hub.
--- While set to 0 in Roblox Studio, clicking the R$ 49 button unlocks the 10th slot for local testing.
+-- Real Robux purchase config for the 10th Pet Slot (49 Robux):
+-- Publish this place to Roblox, create a 49 Robux Game Pass (or Developer Product) in Creator Hub,
+-- and paste its numeric ID below so Roblox charges actual Robux via MarketplaceService.
 GameConfig.EXTRA_SLOT_GAMEPASS_ID = 0
+GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID = 0
 GameConfig.EXTRA_SLOT_ROBUX_PRICE = 49
 GameConfig.EXTRA_SLOT_BONUS = 1
 
