@@ -5495,43 +5495,247 @@ screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- Compact Icon-First Top HUD Bar with Custom Gold Coin Counter
-local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(0, 460, 0, 50)
-topBar.Position = UDim2.new(0.5, -230, 0, 12)
-topBar.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
-topBar.Parent = screenGui
-addCorner(topBar, 12)
-addStroke(topBar, Color3.fromRGB(51, 65, 85), 1)
+-- Custom crisp Speed Lightning Bolt icon (vivid sky-blue medallion + sharp golden lightning bolt)
+local function createSpeedIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
+	local z = zIndex or 4
+	local root = Instance.new("Frame")
+	root.Name = "SpeedIcon"
+	root.Size = UDim2.fromOffset(sizePx, sizePx)
+	root.BackgroundColor3 = Color3.new(1, 1, 1)
+	root.ZIndex = z
+	root.Parent = parent
 
-local hudRow = Instance.new("Frame")
-hudRow.Size = UDim2.new(1, -24, 1, 0)
-hudRow.Position = UDim2.fromOffset(12, 0)
-hudRow.BackgroundTransparency = 1
-hudRow.Parent = topBar
+	local rc = Instance.new("UICorner")
+	rc.CornerRadius = UDim.new(1, 0)
+	rc.Parent = root
 
-local hudRowLayout = Instance.new("UIListLayout")
-hudRowLayout.FillDirection = Enum.FillDirection.Horizontal
-hudRowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-hudRowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-hudRowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-hudRowLayout.Padding = UDim.new(0, 14)
-hudRowLayout.Parent = hudRow
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 135
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.0, Color3.fromRGB(56, 189, 248)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(2, 132, 199)),
+		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(30, 58, 138)),
+	})
+	grad.Parent = root
 
-local hudCoinsBadge, hudCoinsLbl = createCoinBadge(hudRow, "0", 22, 16, 2)
-hudCoinsBadge.LayoutOrder = 1
+	local rim = Instance.new("UIStroke")
+	rim.Color = Color3.fromRGB(15, 23, 42)
+	rim.Thickness = math.max(1.8, sizePx * 0.065)
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Parent = root
 
-local statsLabel = Instance.new("TextLabel")
-statsLabel.LayoutOrder = 2
-statsLabel.Size = UDim2.fromOffset(0, 30)
-statsLabel.AutomaticSize = Enum.AutomaticSize.X
-statsLabel.BackgroundTransparency = 1
-statsLabel.TextXAlignment = Enum.TextXAlignment.Left
-statsLabel.Font = Enum.Font.GothamBold
-statsLabel.TextSize = 15
-statsLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
-statsLabel.Text = "⚡ 15   🐾 0/9   🍀 +0%"
-statsLabel.Parent = hudRow
+	local innerRing = Instance.new("Frame")
+	innerRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	innerRing.Position = UDim2.fromScale(0.5, 0.5)
+	innerRing.Size = UDim2.fromScale(0.84, 0.84)
+	innerRing.BackgroundTransparency = 1
+	innerRing.ZIndex = z + 1
+	innerRing.Parent = root
+	local irc = Instance.new("UICorner")
+	irc.CornerRadius = UDim.new(1, 0)
+	irc.Parent = innerRing
+	local irs = Instance.new("UIStroke")
+	irs.Color = Color3.fromRGB(186, 230, 253)
+	irs.Thickness = 1
+	irs.Transparency = 0.35
+	irs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	irs.Parent = innerRing
+
+	-- Glossy top shine
+	local shine = Instance.new("Frame")
+	shine.Position = UDim2.fromScale(0.16, 0.1)
+	shine.Size = UDim2.fromScale(0.28, 0.18)
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BackgroundTransparency = 0.35
+	shine.Rotation = -25
+	shine.BorderSizePixel = 0
+	shine.ZIndex = z + 1
+	shine.Parent = root
+	local sc = Instance.new("UICorner")
+	sc.CornerRadius = UDim.new(1, 0)
+	sc.Parent = shine
+
+	-- Crisp 2-part jagged lightning bolt (dark backing + gleaming golden-yellow core)
+	local function boltSeg(x: number, y: number, w: number, h: number, rot: number, col: Color3, zOff: number)
+		local seg = Instance.new("Frame")
+		seg.AnchorPoint = Vector2.new(0.5, 0.5)
+		seg.Position = UDim2.fromScale(x, y)
+		seg.Size = UDim2.fromScale(w, h)
+		seg.BackgroundColor3 = col
+		seg.BorderSizePixel = 0
+		seg.Rotation = rot
+		seg.ZIndex = z + zOff
+		seg.Parent = root
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.22, 0)
+		c.Parent = seg
+	end
+
+	local outlineCol = Color3.fromRGB(120, 53, 15)
+	local boltGold = Color3.fromRGB(254, 240, 138)
+	local boltCore = Color3.fromRGB(255, 255, 255)
+
+	-- Dark silhouette behind bolt
+	boltSeg(0.47, 0.36, 0.24, 0.44, 22, outlineCol, 2)
+	boltSeg(0.51, 0.50, 0.38, 0.17, 0, outlineCol, 2)
+	boltSeg(0.53, 0.65, 0.23, 0.44, 22, outlineCol, 2)
+	-- Bright golden bolt foreground
+	boltSeg(0.47, 0.36, 0.17, 0.38, 22, boltGold, 3)
+	boltSeg(0.51, 0.50, 0.31, 0.12, 0, boltGold, 3)
+	boltSeg(0.53, 0.65, 0.16, 0.38, 22, boltGold, 3)
+	-- White-hot specular core highlight
+	boltSeg(0.46, 0.35, 0.07, 0.24, 22, boltCore, 4)
+
+	return root
+end
+
+-- Custom crisp Luck Four-Leaf Clover icon (4 rich emerald heart-leaves + lime shine + curved stem)
+local function createLuckIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
+	local z = zIndex or 4
+	local root = Instance.new("Frame")
+	root.Name = "LuckIcon"
+	root.Size = UDim2.fromOffset(sizePx, sizePx)
+	root.BackgroundTransparency = 1
+	root.ZIndex = z
+	root.Parent = parent
+
+	-- Curved stem at bottom-right
+	local stem = Instance.new("Frame")
+	stem.AnchorPoint = Vector2.new(0.5, 0.5)
+	stem.Position = UDim2.fromScale(0.52, 0.84)
+	stem.Size = UDim2.fromScale(0.13, 0.34)
+	stem.BackgroundColor3 = Color3.fromRGB(21, 128, 61)
+	stem.BorderSizePixel = 0
+	stem.Rotation = -14
+	stem.ZIndex = z + 1
+	stem.Parent = root
+	local stc = Instance.new("UICorner")
+	stc.CornerRadius = UDim.new(0.5, 0)
+	stc.Parent = stem
+	local sts = Instance.new("UIStroke")
+	sts.Color = Color3.fromRGB(15, 23, 42)
+	sts.Thickness = 1.6
+	sts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	sts.Parent = stem
+
+	-- 4 lush clover leaves positioned diagonally
+	local leafDefs = {
+		{ x = 0.31, y = 0.30, rot = -45 },
+		{ x = 0.69, y = 0.30, rot = 45 },
+		{ x = 0.31, y = 0.62, rot = -135 },
+		{ x = 0.69, y = 0.62, rot = 135 },
+	}
+	for _, ld in ipairs(leafDefs) do
+		local leaf = Instance.new("Frame")
+		leaf.AnchorPoint = Vector2.new(0.5, 0.5)
+		leaf.Position = UDim2.fromScale(ld.x, ld.y)
+		leaf.Size = UDim2.fromScale(0.41, 0.45)
+		leaf.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+		leaf.BorderSizePixel = 0
+		leaf.Rotation = ld.rot
+		leaf.ZIndex = z + 2
+		leaf.Parent = root
+		local lc = Instance.new("UICorner")
+		lc.CornerRadius = UDim.new(0.5, 0)
+		lc.Parent = leaf
+		local ls = Instance.new("UIStroke")
+		ls.Color = Color3.fromRGB(15, 23, 42)
+		ls.Thickness = 1.8
+		ls.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		ls.Parent = leaf
+
+		local inner = Instance.new("Frame")
+		inner.AnchorPoint = Vector2.new(0.5, 0.5)
+		inner.Position = UDim2.fromScale(0.5, 0.42)
+		inner.Size = UDim2.fromScale(0.56, 0.58)
+		inner.BackgroundColor3 = Color3.fromRGB(134, 239, 172)
+		inner.BackgroundTransparency = 0.32
+		inner.BorderSizePixel = 0
+		inner.ZIndex = z + 3
+		inner.Parent = leaf
+		local ic = Instance.new("UICorner")
+		ic.CornerRadius = UDim.new(0.5, 0)
+		ic.Parent = inner
+	end
+
+	-- Golden lucky center sparkle
+	local centerDot = Instance.new("Frame")
+	centerDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	centerDot.Position = UDim2.fromScale(0.5, 0.46)
+	centerDot.Size = UDim2.fromScale(0.22, 0.22)
+	centerDot.BackgroundColor3 = Color3.fromRGB(254, 240, 138)
+	centerDot.BorderSizePixel = 0
+	centerDot.ZIndex = z + 4
+	centerDot.Parent = root
+	local cdc = Instance.new("UICorner")
+	cdc.CornerRadius = UDim.new(1, 0)
+	cdc.Parent = centerDot
+	local cds = Instance.new("UIStroke")
+	cds.Color = Color3.fromRGB(21, 128, 61)
+	cds.Thickness = 1.4
+	cds.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	cds.Parent = centerDot
+
+	return root
+end
+
+-- Bannerless Top Attributes Row: Coins (Left), Speed (Middle), Luck (Right) with generous spacing
+local topStatsRow = Instance.new("Frame")
+topStatsRow.Name = "TopStatsRow"
+topStatsRow.AnchorPoint = Vector2.new(0.5, 0)
+topStatsRow.Size = UDim2.fromOffset(0, 44)
+topStatsRow.AutomaticSize = Enum.AutomaticSize.X
+topStatsRow.Position = UDim2.new(0.5, 0, 0, 14)
+topStatsRow.BackgroundTransparency = 1
+topStatsRow.Parent = screenGui
+
+local topStatsLayout = Instance.new("UIListLayout")
+topStatsLayout.FillDirection = Enum.FillDirection.Horizontal
+topStatsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+topStatsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+topStatsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+topStatsLayout.Padding = UDim.new(0, 52)
+topStatsLayout.Parent = topStatsRow
+
+local function createTopAttribute(order: number, iconFn: (Instance, number, number?) -> Frame, initialText: string, textColor: Color3): TextLabel
+	local slot = Instance.new("Frame")
+	slot.LayoutOrder = order
+	slot.Size = UDim2.fromOffset(0, 42)
+	slot.AutomaticSize = Enum.AutomaticSize.X
+	slot.BackgroundTransparency = 1
+	slot.Parent = topStatsRow
+
+	local sl = Instance.new("UIListLayout")
+	sl.FillDirection = Enum.FillDirection.Horizontal
+	sl.VerticalAlignment = Enum.VerticalAlignment.Center
+	sl.SortOrder = Enum.SortOrder.LayoutOrder
+	sl.Padding = UDim.new(0, 10)
+	sl.Parent = slot
+
+	local icon = iconFn(slot, 36, 4)
+	icon.LayoutOrder = 1
+
+	local lbl = Instance.new("TextLabel")
+	lbl.LayoutOrder = 2
+	lbl.Size = UDim2.fromOffset(0, 38)
+	lbl.AutomaticSize = Enum.AutomaticSize.X
+	lbl.BackgroundTransparency = 1
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextSize = 22
+	lbl.TextColor3 = textColor
+	lbl.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+	lbl.TextStrokeTransparency = 0.12
+	lbl.Text = initialText
+	lbl.ZIndex = 5
+	lbl.Parent = slot
+
+	return lbl
+end
+
+local hudCoinsLbl = createTopAttribute(1, createCoinIcon, "0", Color3.fromRGB(254, 240, 138))
+local hudSpeedLbl = createTopAttribute(2, createSpeedIcon, "15", Color3.fromRGB(125, 211, 252))
+local hudLuckLbl = createTopAttribute(3, createLuckIcon, "+0%", Color3.fromRGB(134, 239, 172))
 
 -- Custom crisp illustrated Paw Print icon (layered main pad + 4 fanned toe beans)
 local function createPawIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
@@ -6108,15 +6312,8 @@ end
 
 local function updateTopStats()
 	hudCoinsLbl.Text = formatNumber(currentState.coins or 0)
-	local freeTxt = (currentState.freeCommonEggs or 0) > 0 and "   🎁 🥚" or ""
-	statsLabel.Text = string.format(
-		"⚡ %s   🐾 %d/%d   🍀 +%d%%%s",
-		formatNumber(getPlayerSpeed()),
-		getTotalEquipped(),
-		getMaxEquipped(),
-		getLuckBonus(),
-		freeTxt
-	)
+	hudSpeedLbl.Text = formatNumber(getPlayerSpeed())
+	hudLuckLbl.Text = string.format("+%d%%", getLuckBonus())
 end
 
 local function updateNearbyCard()
