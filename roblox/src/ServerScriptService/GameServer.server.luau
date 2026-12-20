@@ -1521,8 +1521,10 @@ local function buildWorld()
 		base.Size = Vector3.new(7.5, 2, 7.5)
 		base.Position = Vector3.new(eggRowX, 1, zPos)
 		base.Anchored = true
-		base.Color = Color3.fromRGB(51, 65, 85)
-		base.Material = Enum.Material.Metal
+		base.Color = egg.color
+		base.Material = Enum.Material.SmoothPlastic
+		base.TopSurface = Enum.SurfaceType.Smooth
+		base.BottomSurface = Enum.SurfaceType.Smooth
 		base.Parent = world
 
 		local eggPart = Instance.new("Part")
@@ -1693,15 +1695,32 @@ runBossRace = function(player: Player, bossId: number)
 	local maxSpeed = math.max(playerSpeed, boss.speed, 1)
 
 	local tempCF = CFrame.lookAt(Vector3.new(11, 5, TRACK_START_Z), Vector3.new(11, 5, TRACK_END_Z))
-	local bossRig = buildBossVehicleModel(boss, tempCF, Workspace, true, true)
+	local bossRig = buildBossVehicleModel(boss, tempCF, Workspace, false, true)
 	bossRig.hrp.CFrame = CFrame.lookAt(
 		Vector3.new(11, bossRig.groundOffset, TRACK_START_Z),
 		Vector3.new(11, bossRig.groundOffset, TRACK_END_Z)
 	)
 
+	-- Compute exact grounded standing height for this avatar so feet stay on the Y=0 track (not floating)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local groundY = 3.0
+	if humanoid then
+		if humanoid.RigType == Enum.HumanoidRigType.R15 then
+			groundY = humanoid.HipHeight + hrp.Size.Y * 0.5
+		else
+			groundY = 2.0 + hrp.Size.Y * 0.5 + humanoid.HipHeight
+		end
+	end
+
 	local originalAnchored = hrp.Anchored
+	local originalAutoRotate = humanoid and humanoid.AutoRotate or true
+	if humanoid then
+		humanoid.AutoRotate = false
+	end
 	hrp.Anchored = true
-	hrp.CFrame = CFrame.lookAt(Vector3.new(-11, 3.5, TRACK_START_Z), Vector3.new(-11, 3.5, TRACK_END_Z))
+	hrp.AssemblyLinearVelocity = Vector3.zero
+	hrp.AssemblyAngularVelocity = Vector3.zero
+	hrp.CFrame = CFrame.lookAt(Vector3.new(-11, groundY, TRACK_START_Z), Vector3.new(-11, groundY, TRACK_END_Z))
 
 	local crossTargetZ = TRACK_END_Z - 3
 	local totalDist = math.abs(crossTargetZ - TRACK_START_Z)
@@ -1727,7 +1746,6 @@ runBossRace = function(player: Player, bossId: number)
 		finalHumanZ = TRACK_START_Z - pDist
 		finalBossZ = TRACK_START_Z - bDist
 
-		local bobY = math.abs(math.sin(elapsed * 16)) * 0.42
 		local bossBob = 0
 		local bossPitch = 0
 		if bossRig.vehicleType == "giant_boot" then
@@ -1739,7 +1757,7 @@ runBossRace = function(player: Player, bossId: number)
 			bossBob = math.abs(math.sin(elapsed * 24)) * 0.06
 		end
 
-		local pPos = Vector3.new(-11, 3.5 + bobY, finalHumanZ)
+		local pPos = Vector3.new(-11, groundY, finalHumanZ)
 		local bPos = Vector3.new(11, bossRig.groundOffset + bossBob, finalBossZ)
 
 		hrp.CFrame = CFrame.lookAt(pPos, pPos + Vector3.new(0, 0, -1))
@@ -1755,7 +1773,10 @@ runBossRace = function(player: Player, bossId: number)
 	end
 	if hrp.Parent then
 		hrp.Anchored = originalAnchored
-		hrp.CFrame = CFrame.lookAt(Vector3.new(0, 4, 42), Vector3.new(0, 4, 0))
+		if humanoid and humanoid.Parent then
+			humanoid.AutoRotate = originalAutoRotate
+		end
+		hrp.CFrame = CFrame.lookAt(Vector3.new(0, groundY + 0.4, 42), Vector3.new(0, groundY + 0.4, 0))
 	end
 	activeRaces[player] = nil
 

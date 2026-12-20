@@ -4514,8 +4514,10 @@ local function buildWorld()
 		base.Size = Vector3.new(7.5, 2, 7.5)
 		base.Position = Vector3.new(eggRowX, 1, zPos)
 		base.Anchored = true
-		base.Color = Color3.fromRGB(51, 65, 85)
-		base.Material = Enum.Material.Metal
+		base.Color = egg.color
+		base.Material = Enum.Material.SmoothPlastic
+		base.TopSurface = Enum.SurfaceType.Smooth
+		base.BottomSurface = Enum.SurfaceType.Smooth
 		base.Parent = world
 
 		local eggPart = Instance.new("Part")
@@ -4686,15 +4688,32 @@ runBossRace = function(player: Player, bossId: number)
 	local maxSpeed = math.max(playerSpeed, boss.speed, 1)
 
 	local tempCF = CFrame.lookAt(Vector3.new(11, 5, TRACK_START_Z), Vector3.new(11, 5, TRACK_END_Z))
-	local bossRig = buildBossVehicleModel(boss, tempCF, Workspace, true, true)
+	local bossRig = buildBossVehicleModel(boss, tempCF, Workspace, false, true)
 	bossRig.hrp.CFrame = CFrame.lookAt(
 		Vector3.new(11, bossRig.groundOffset, TRACK_START_Z),
 		Vector3.new(11, bossRig.groundOffset, TRACK_END_Z)
 	)
 
+	-- Compute exact grounded standing height for this avatar so feet stay on the Y=0 track (not floating)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local groundY = 3.0
+	if humanoid then
+		if humanoid.RigType == Enum.HumanoidRigType.R15 then
+			groundY = humanoid.HipHeight + hrp.Size.Y * 0.5
+		else
+			groundY = 2.0 + hrp.Size.Y * 0.5 + humanoid.HipHeight
+		end
+	end
+
 	local originalAnchored = hrp.Anchored
+	local originalAutoRotate = humanoid and humanoid.AutoRotate or true
+	if humanoid then
+		humanoid.AutoRotate = false
+	end
 	hrp.Anchored = true
-	hrp.CFrame = CFrame.lookAt(Vector3.new(-11, 3.5, TRACK_START_Z), Vector3.new(-11, 3.5, TRACK_END_Z))
+	hrp.AssemblyLinearVelocity = Vector3.zero
+	hrp.AssemblyAngularVelocity = Vector3.zero
+	hrp.CFrame = CFrame.lookAt(Vector3.new(-11, groundY, TRACK_START_Z), Vector3.new(-11, groundY, TRACK_END_Z))
 
 	local crossTargetZ = TRACK_END_Z - 3
 	local totalDist = math.abs(crossTargetZ - TRACK_START_Z)
@@ -4720,7 +4739,6 @@ runBossRace = function(player: Player, bossId: number)
 		finalHumanZ = TRACK_START_Z - pDist
 		finalBossZ = TRACK_START_Z - bDist
 
-		local bobY = math.abs(math.sin(elapsed * 16)) * 0.42
 		local bossBob = 0
 		local bossPitch = 0
 		if bossRig.vehicleType == "giant_boot" then
@@ -4732,7 +4750,7 @@ runBossRace = function(player: Player, bossId: number)
 			bossBob = math.abs(math.sin(elapsed * 24)) * 0.06
 		end
 
-		local pPos = Vector3.new(-11, 3.5 + bobY, finalHumanZ)
+		local pPos = Vector3.new(-11, groundY, finalHumanZ)
 		local bPos = Vector3.new(11, bossRig.groundOffset + bossBob, finalBossZ)
 
 		hrp.CFrame = CFrame.lookAt(pPos, pPos + Vector3.new(0, 0, -1))
@@ -4748,7 +4766,10 @@ runBossRace = function(player: Player, bossId: number)
 	end
 	if hrp.Parent then
 		hrp.Anchored = originalAnchored
-		hrp.CFrame = CFrame.lookAt(Vector3.new(0, 4, 42), Vector3.new(0, 4, 0))
+		if humanoid and humanoid.Parent then
+			humanoid.AutoRotate = originalAutoRotate
+		end
+		hrp.CFrame = CFrame.lookAt(Vector3.new(0, groundY + 0.4, 42), Vector3.new(0, groundY + 0.4, 0))
 	end
 	activeRaces[player] = nil
 
@@ -5130,7 +5151,7 @@ end)
 
 buildWorld()
 ]]></ProtectedString>
-      </Properties>
+        </Properties>
     </Item>
   </Item>
   <Item class="StarterPlayer" referent="RBX8">
@@ -6824,6 +6845,79 @@ OpenTabRE.OnClientEvent:Connect(function(tabId: string)
 	renderContent()
 end)
 
+-- Authentic full-body running animation during Boss Races
+local activeSprintTrack: AnimationTrack? = nil
+local activeSprintAnimObj: Animation? = nil
+
+local function stopRaceSprintAnim()
+	if activeSprintTrack then
+		pcall(function()
+			activeSprintTrack:Stop(0.1)
+			activeSprintTrack:Destroy()
+		end)
+		activeSprintTrack = nil
+	end
+	if activeSprintAnimObj then
+		activeSprintAnimObj:Destroy()
+		activeSprintAnimObj = nil
+	end
+end
+
+local function startRaceSprintAnim()
+	stopRaceSprintAnim()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
+	end
+
+	-- Exit Freefall if the player jumped right before starting the race
+	pcall(function()
+		humanoid:ChangeState(Enum.HumanoidStateType.Running)
+	end)
+
+	-- Find the player's own run animation ID from Animate (supports custom animation packs)
+	local runAnimId = if humanoid.RigType == Enum.HumanoidRigType.R15
+		then "rbxassetid://913376220"
+		else "rbxassetid://180426354"
+
+	local animScript = character:FindFirstChild("Animate")
+	if animScript then
+		local runFolder = animScript:FindFirstChild("run")
+		if runFolder then
+			local runAnim = runFolder:FindFirstChildOfClass("Animation")
+			if runAnim and runAnim.AnimationId ~= "" then
+				runAnimId = runAnim.AnimationId
+			end
+		end
+	end
+
+	local anim = Instance.new("Animation")
+	anim.Name = "EggRunnerRaceSprint"
+	anim.AnimationId = runAnimId
+	anim.Parent = humanoid
+	activeSprintAnimObj = anim
+
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(anim)
+	end)
+	if ok and track then
+		track.Priority = Enum.AnimationPriority.Action4
+		track.Looped = true
+		track:Play(0.05, 1, 2.2)
+		activeSprintTrack = track
+	end
+end
+
+player.CharacterAdded:Connect(function()
+	stopRaceSprintAnim()
+end)
+
 RaceStateRE.OnClientEvent:Connect(function(info)
 	if info and info.racing then
 		isCurrentlyRacing = true
@@ -6831,14 +6925,12 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		nearbyCard.Visible = false
 		inspectModal.Visible = false
 		hatchModal.Visible = false
+		raceBanner.Visible = false
 		GuiService.SelectedObject = nil
-		raceBannerCoinIcon.Visible = false
-		raceBannerLabel.Text = string.format("🏁 🏃 vs %s  %s", tostring(info.bossIcon or "🏁"), tostring(info.difficulty or ""))
-		raceBannerLabel.TextColor3 = Color3.fromRGB(250, 204, 21)
-		raceBannerStroke.Color = Color3.fromRGB(250, 204, 21)
-		raceBanner.Visible = true
+		startRaceSprintAnim()
 	else
 		isCurrentlyRacing = false
+		stopRaceSprintAnim()
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result

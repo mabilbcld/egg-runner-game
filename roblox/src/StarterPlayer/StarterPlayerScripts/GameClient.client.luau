@@ -1678,6 +1678,79 @@ OpenTabRE.OnClientEvent:Connect(function(tabId: string)
 	renderContent()
 end)
 
+-- Authentic full-body running animation during Boss Races
+local activeSprintTrack: AnimationTrack? = nil
+local activeSprintAnimObj: Animation? = nil
+
+local function stopRaceSprintAnim()
+	if activeSprintTrack then
+		pcall(function()
+			activeSprintTrack:Stop(0.1)
+			activeSprintTrack:Destroy()
+		end)
+		activeSprintTrack = nil
+	end
+	if activeSprintAnimObj then
+		activeSprintAnimObj:Destroy()
+		activeSprintAnimObj = nil
+	end
+end
+
+local function startRaceSprintAnim()
+	stopRaceSprintAnim()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
+	end
+
+	-- Exit Freefall if the player jumped right before starting the race
+	pcall(function()
+		humanoid:ChangeState(Enum.HumanoidStateType.Running)
+	end)
+
+	-- Find the player's own run animation ID from Animate (supports custom animation packs)
+	local runAnimId = if humanoid.RigType == Enum.HumanoidRigType.R15
+		then "rbxassetid://913376220"
+		else "rbxassetid://180426354"
+
+	local animScript = character:FindFirstChild("Animate")
+	if animScript then
+		local runFolder = animScript:FindFirstChild("run")
+		if runFolder then
+			local runAnim = runFolder:FindFirstChildOfClass("Animation")
+			if runAnim and runAnim.AnimationId ~= "" then
+				runAnimId = runAnim.AnimationId
+			end
+		end
+	end
+
+	local anim = Instance.new("Animation")
+	anim.Name = "EggRunnerRaceSprint"
+	anim.AnimationId = runAnimId
+	anim.Parent = humanoid
+	activeSprintAnimObj = anim
+
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(anim)
+	end)
+	if ok and track then
+		track.Priority = Enum.AnimationPriority.Action4
+		track.Looped = true
+		track:Play(0.05, 1, 2.2)
+		activeSprintTrack = track
+	end
+end
+
+player.CharacterAdded:Connect(function()
+	stopRaceSprintAnim()
+end)
+
 RaceStateRE.OnClientEvent:Connect(function(info)
 	if info and info.racing then
 		isCurrentlyRacing = true
@@ -1685,14 +1758,12 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		nearbyCard.Visible = false
 		inspectModal.Visible = false
 		hatchModal.Visible = false
+		raceBanner.Visible = false
 		GuiService.SelectedObject = nil
-		raceBannerCoinIcon.Visible = false
-		raceBannerLabel.Text = string.format("🏁 🏃 vs %s  %s", tostring(info.bossIcon or "🏁"), tostring(info.difficulty or ""))
-		raceBannerLabel.TextColor3 = Color3.fromRGB(250, 204, 21)
-		raceBannerStroke.Color = Color3.fromRGB(250, 204, 21)
-		raceBanner.Visible = true
+		startRaceSprintAnim()
 	else
 		isCurrentlyRacing = false
+		stopRaceSprintAnim()
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result
