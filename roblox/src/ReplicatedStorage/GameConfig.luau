@@ -352,6 +352,29 @@ GameConfig.BOSSES = {
 	},
 }
 
+-- Exclusive code-redeemable pets
+GameConfig.EXCLUSIVE_PETS = {
+	{
+		key = "exclusive:Megalodon",
+		eggId = "exclusive",
+		eggName = "Exclusive",
+		eggColor = Color3.fromRGB(14, 165, 233),
+		name = "Megalodon",
+		speed = 3800,
+		chance = 0,
+		emoji = "🦈",
+		exclusive = true,
+	},
+}
+
+-- Secret redeemable codes (lowercase keys)
+GameConfig.CODES = {
+	["ohnocoloco1"] = {
+		code = "ohnocoloco1",
+		petKey = "exclusive:Megalodon",
+	},
+}
+
 -- Flat lookup map keyed by "eggId:AnimalName"
 GameConfig.ANIMAL_MAP = {}
 for _, egg in ipairs(GameConfig.EGGS) do
@@ -368,6 +391,9 @@ for _, egg in ipairs(GameConfig.EGGS) do
 			emoji = animal.emoji,
 		}
 	end
+end
+for _, pet in ipairs(GameConfig.EXCLUSIVE_PETS) do
+	GameConfig.ANIMAL_MAP[pet.key] = pet
 end
 
 function GameConfig.FindEgg(eggId: string)

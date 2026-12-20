@@ -1021,6 +1021,94 @@ local function buildMythicWinged(model: Model, root: BasePart, joints: { [string
 	return 0.92
 end
 
+-- Organically sculpted giant prehistoric Megalodon shark with articulated snapping jaws,
+-- swept dorsal & pectoral fins, gill slits, and 2-segment crescent tail fin for swimming gait
+local function buildMegalodon(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
+	local slate = Color3.fromRGB(71, 85, 105)
+	local darkSlate = Color3.fromRGB(45, 58, 76)
+	local belly = Color3.fromRGB(232, 238, 245)
+	local mouthCol = Color3.fromRGB(153, 27, 27)
+	local toothCol = Color3.fromRGB(248, 250, 252)
+
+	-- Massive streamlined torpedo shark torso + bright countershaded underbelly
+	local body = ellipsoid(model, "Body", Vector3.new(1.58, 1.38, 3.05), slate)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
+
+	local under = ellipsoid(model, "Belly", Vector3.new(1.36, 0.86, 2.65), belly)
+	weld(body, under, CFrame.new(0, -0.34, -0.06))
+
+	-- Broad conical prehistoric shark snout & upper jaw
+	local snout = ellipsoid(model, "Snout", Vector3.new(1.24, 0.82, 1.48), slate)
+	weld(body, snout, CFrame.new(0, 0.16, -1.52) * CFrame.Angles(math.rad(-6), 0, 0))
+	local snoutTip = ellipsoid(model, "SnoutTip", Vector3.new(0.84, 0.56, 0.82), slate)
+	weld(snout, snoutTip, CFrame.new(0, 0.04, -0.62))
+
+	-- Fierce predator eyes & angled brow ridges
+	addEyes(model, snout, 0.48, 0.12, -0.18, 0.2, Color3.fromRGB(15, 23, 42))
+
+	-- Dark crimson inner mouth + upper megalodon teeth
+	local mouthIn = ellipsoid(model, "MouthInterior", Vector3.new(0.92, 0.42, 0.88), mouthCol)
+	weld(body, mouthIn, CFrame.new(0, -0.18, -1.36))
+	for idx = -2, 2 do
+		local tooth = wedge(model, "UpperTooth", Vector3.new(0.12, 0.24, 0.12), toothCol)
+		weld(snout, tooth, CFrame.new(idx * 0.18, -0.34, -0.28 + math.abs(idx) * 0.1) * CFrame.Angles(math.rad(180), 0, 0))
+	end
+
+	-- Articulated snapping lower jaw with lower teeth
+	local jaw = ellipsoid(model, "Jaw", Vector3.new(1.06, 0.44, 1.24), belly)
+	joint(joints, "jaw", body, jaw, CFrame.new(0, -0.38, -1.16), CFrame.new(0, 0.12, 0.46))
+	for idx = -2, 2 do
+		local tooth = wedge(model, "LowerTooth", Vector3.new(0.1, 0.2, 0.1), toothCol)
+		weld(jaw, tooth, CFrame.new(idx * 0.16, 0.22, -0.44 + math.abs(idx) * 0.08))
+	end
+
+	-- 5 Gill slits on both flanks
+	for _, side in ipairs({ -1, 1 }) do
+		for g = 1, 5 do
+			local gill = ellipsoid(model, "Gill", Vector3.new(0.06, 0.46, 0.08), darkSlate)
+			weld(body, gill, CFrame.new(side * 0.76, -0.02, -0.94 + g * 0.16) * CFrame.Angles(0, 0, side * math.rad(12)))
+		end
+	end
+
+	-- Towering iconic swept dorsal fin + smaller rear dorsal fin
+	local dorsal = wedge(model, "DorsalFin", Vector3.new(0.22, 1.32, 1.15), darkSlate)
+	weld(body, dorsal, CFrame.new(0, 1.16, -0.08) * CFrame.Angles(math.rad(-14), 0, 0))
+	local dorsal2 = wedge(model, "RearDorsal", Vector3.new(0.14, 0.46, 0.48), darkSlate)
+	weld(body, dorsal2, CFrame.new(0, 0.62, 1.16) * CFrame.Angles(math.rad(-14), 0, 0))
+
+	-- Wide articulated swept pectoral fins (left & right) + pelvic fins
+	for _, side in ipairs({ -1, 1 }) do
+		local pec = ellipsoid(model, side < 0 and "PecFinL" or "PecFinR", Vector3.new(1.65, 0.18, 0.92), darkSlate)
+		joint(
+			joints,
+			side < 0 and "wingL" or "wingR",
+			body,
+			pec,
+			CFrame.new(side * 0.68, -0.26, -0.48) * CFrame.Angles(math.rad(6), side * math.rad(-26), side * math.rad(-18)),
+			CFrame.new(-side * 0.68, 0, 0)
+		)
+		local pelv = ellipsoid(model, "PelvicFin", Vector3.new(0.68, 0.12, 0.44), darkSlate)
+		weld(body, pelv, CFrame.new(side * 0.56, -0.42, 0.82) * CFrame.Angles(0, side * math.rad(-22), side * math.rad(-24)))
+	end
+
+	-- 2-Segment muscular shark tail + giant heterocercal crescent tail fin
+	local tail1 = ellipsoid(model, "TailPeduncle", Vector3.new(0.88, 0.78, 1.48), slate)
+	joint(joints, "tail", body, tail1, CFrame.new(0, 0.04, 1.32), CFrame.new(0, 0, -0.64))
+	local tailUnder = ellipsoid(model, "TailBelly", Vector3.new(0.72, 0.46, 1.24), belly)
+	weld(tail1, tailUnder, CFrame.new(0, -0.2, 0))
+
+	local tail2 = ellipsoid(model, "TailStem", Vector3.new(0.46, 0.48, 0.98), slate)
+	joint(joints, "tail2", tail1, tail2, CFrame.new(0, 0.04, 0.68), CFrame.new(0, 0, -0.42))
+
+	-- Swept crescent caudal fin (tall upper lobe + swept lower lobe)
+	local upperLobe = wedge(model, "TailFinTop", Vector3.new(0.18, 1.48, 0.76), darkSlate)
+	weld(tail2, upperLobe, CFrame.new(0, 0.66, 0.54) * CFrame.Angles(math.rad(-26), 0, 0))
+	local lowerLobe = wedge(model, "TailFinBot", Vector3.new(0.16, 1.05, 0.62), darkSlate)
+	weld(tail2, lowerLobe, CFrame.new(0, -0.48, 0.48) * CFrame.Angles(math.rad(152), 0, 0))
+
+	return 0.15
+end
+
 -- Build any of the 42 named animals as an organically sculpted, articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
@@ -1569,6 +1657,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Dragon" then
 		gait = "fly"
 		yOffset = buildMythicWinged(model, root, joints, true)
+	elseif animalName == "Megalodon" then
+		gait = "swim"
+		yOffset = buildMegalodon(model, root, joints)
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -1715,6 +1806,34 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		end
 		if j.jaw then
 			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(math.abs(math.sin(t * 3.5 + phase)) * math.rad(isMoving and 22 or 8), 0, 0)
+		end
+
+	elseif rig.gait == "swim" then
+		local swRate = isMoving and 9.5 or 3.6
+		local swAmp = isMoving and 1.0 or 0.42
+		local sw = math.sin(t * swRate + phase)
+		local swLag = math.sin(t * swRate + phase - 0.85)
+		if j.body then
+			local bob = math.sin(t * (isMoving and 4.2 or 2.2) + phase) * 0.22
+			j.body.motor.C0 = j.body.baseC0
+				* CFrame.new(sw * 0.14 * swAmp, bob, 0)
+				* CFrame.Angles(0, sw * math.rad(8) * swAmp, sw * math.rad(5) * swAmp)
+		end
+		if j.tail then
+			j.tail.motor.C0 = j.tail.baseC0 * CFrame.Angles(0, -sw * math.rad(22) * swAmp, 0)
+		end
+		if j.tail2 then
+			j.tail2.motor.C0 = j.tail2.baseC0 * CFrame.Angles(0, -swLag * math.rad(30) * swAmp, 0)
+		end
+		if j.wingL then
+			j.wingL.motor.C0 = j.wingL.baseC0 * CFrame.Angles(0, 0, math.sin(t * swRate * 0.5 + phase) * math.rad(9))
+		end
+		if j.wingR then
+			j.wingR.motor.C0 = j.wingR.baseC0 * CFrame.Angles(0, 0, -math.sin(t * swRate * 0.5 + phase) * math.rad(9))
+		end
+		if j.jaw then
+			local chomp = math.max(0, math.sin(t * (isMoving and 5.2 or 2.2) + phase))
+			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(-chomp * math.rad(isMoving and 26 or 12), 0, 0)
 		end
 	end
 end

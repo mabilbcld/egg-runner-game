@@ -755,6 +755,38 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		-- Fierce glowing golden eyes
 		eyes(c, 0.45, 0.14, 0.12, z + 5, gold)
 	end,
+
+	["Megalodon"] = function(c, z)
+		local slate = Color3.fromRGB(71, 85, 105)
+		local darkSlate = Color3.fromRGB(51, 65, 85)
+		local belly = Color3.fromRGB(226, 232, 240)
+		local mouth = Color3.fromRGB(153, 27, 27)
+		local white = Color3.fromRGB(248, 250, 252)
+		-- Iconic towering dorsal fin + side pectoral tips
+		part(c, 0.50, 0.17, 0.20, 0.28, darkSlate, 10, 0.25, z + 1)
+		part(c, 0.14, 0.56, 0.22, 0.12, darkSlate, -26, 0.3, z + 1)
+		part(c, 0.86, 0.56, 0.22, 0.12, darkSlate, 26, 0.3, z + 1)
+		-- Broad prehistoric shark cranium & countershaded lower jaw
+		oval(c, 0.50, 0.48, 0.74, 0.58, slate, 0, z + 2)
+		oval(c, 0.50, 0.68, 0.64, 0.36, belly, 0, z + 3)
+		-- Open crimson megalodon jaws
+		oval(c, 0.50, 0.68, 0.52, 0.28, mouth, 0, z + 4)
+		-- Row of razor-sharp white megalodon teeth (top & bottom)
+		for idx = -2, 2 do
+			part(c, 0.50 + idx * 0.09, 0.59, 0.07, 0.10, white, 45, 0.08, z + 5)
+			part(c, 0.50 + idx * 0.09, 0.76, 0.06, 0.08, white, 45, 0.08, z + 5)
+		end
+		-- Gill slits on cheeks
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.31, 0.56, 0.03, 0.10, darkSlate, side * 12, 0.3, z + 4)
+			part(c, 0.5 + side * 0.35, 0.58, 0.03, 0.09, darkSlate, side * 12, 0.3, z + 4)
+		end
+		-- Fierce dark-amber predator eyes + angled brow ridge
+		eyes(c, 0.44, 0.18, 0.11, z + 5, Color3.fromRGB(15, 23, 42))
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.18, 0.37, 0.16, 0.05, darkSlate, side * -18, 0.3, z + 6)
+		end
+	end,
 }
 
 function AnimalIcons.CreatePortrait(parent: Instance, animalName: string, sizePx: number, zIndex: number?): Frame

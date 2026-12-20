@@ -69,6 +69,7 @@ type PlayerState = {
 	equippedTrailId: string?,
 	beatenBosses: { [string]: boolean },
 	hasExtraPetSlot: boolean,
+	redeemedCodes: { [string]: boolean },
 }
 
 type BossRig = {
@@ -111,6 +112,7 @@ local function defaultState(): PlayerState
 		equippedTrailId = nil,
 		beatenBosses = {},
 		hasExtraPetSlot = false,
+		redeemedCodes = {},
 	}
 end
 
@@ -131,6 +133,7 @@ local function loadPlayerState(player: Player): PlayerState
 		state.equippedTrailId = type(saved.equippedTrailId) == "string" and saved.equippedTrailId or nil
 		state.beatenBosses = type(saved.beatenBosses) == "table" and saved.beatenBosses or {}
 		state.hasExtraPetSlot = saved.hasExtraPetSlot == true
+		state.redeemedCodes = type(saved.redeemedCodes) == "table" and saved.redeemedCodes or {}
 	end
 	return state
 end
@@ -1665,6 +1668,79 @@ local function buildWorld()
 		end, Enum.KeyCode.ButtonX)
 	end
 
+	-- Hidden Secret Code #1 ("ohnocoloco1"): tucked directly under the main platform,
+	-- right at the outer edge (+X = 69), behind the Secret Zebra Egg (X = 46, Z = -50)
+	local secretZ = eggStartZ + (#GameConfig.EGGS - 1) * eggSpacingZ -- -50 (aligned directly behind Secret Zebra Egg)
+	local function addCodeSurface(target: BasePart, face: Enum.NormalId, showHeader: boolean)
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.LightInfluence = 0
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 70
+		sg.Parent = target
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+		bg.BorderSizePixel = 0
+		bg.Parent = sg
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(56, 189, 248)
+		stroke.Thickness = 4
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = bg
+
+		if showHeader then
+			local hdr = Instance.new("TextLabel")
+			hdr.Size = UDim2.new(1, -12, 0.34, 0)
+			hdr.Position = UDim2.new(0, 6, 0.06, 0)
+			hdr.BackgroundTransparency = 1
+			hdr.Font = Enum.Font.GothamBold
+			hdr.TextScaled = true
+			hdr.TextColor3 = Color3.fromRGB(148, 163, 184)
+			hdr.Text = "SECRET CODE"
+			hdr.Parent = bg
+		end
+
+		local codeLbl = Instance.new("TextLabel")
+		codeLbl.Size = showHeader and UDim2.new(1, -12, 0.56, 0) or UDim2.new(1, -12, 0.84, 0)
+		codeLbl.Position = showHeader and UDim2.new(0, 6, 0.38, 0) or UDim2.new(0, 6, 0.08, 0)
+		codeLbl.BackgroundTransparency = 1
+		codeLbl.Font = Enum.Font.GothamBlack
+		codeLbl.TextScaled = true
+		codeLbl.TextColor3 = Color3.fromRGB(125, 211, 252)
+		codeLbl.TextStrokeColor3 = Color3.fromRGB(2, 6, 23)
+		codeLbl.TextStrokeTransparency = 0.2
+		codeLbl.Text = "ohnocoloco1"
+		codeLbl.Parent = bg
+	end
+
+	-- Hanging edge-lip plaque right under the +X rim of HubPlatform (Y = -2 to -3.6)
+	local edgePlaque = Instance.new("Part")
+	edgePlaque.Name = "SecretCodeEdgePlaque_1"
+	edgePlaque.Size = Vector3.new(0.32, 1.5, 6.4)
+	edgePlaque.Position = Vector3.new(68.7, -2.75, secretZ)
+	edgePlaque.Anchored = true
+	edgePlaque.CanCollide = false
+	edgePlaque.Color = Color3.fromRGB(15, 23, 42)
+	edgePlaque.Material = Enum.Material.SmoothPlastic
+	edgePlaque.Parent = world
+	addCodeSurface(edgePlaque, Enum.NormalId.Right, true)
+	addCodeSurface(edgePlaque, Enum.NormalId.Left, true)
+
+	-- Underside plaque flat against the bottom of HubPlatform right at the edge
+	local underPlaque = Instance.new("Part")
+	underPlaque.Name = "SecretCodeUnderPlaque_1"
+	underPlaque.Size = Vector3.new(5.6, 0.24, 2.2)
+	underPlaque.Position = Vector3.new(66.1, -2.12, secretZ)
+	underPlaque.Anchored = true
+	underPlaque.CanCollide = false
+	underPlaque.Color = Color3.fromRGB(15, 23, 42)
+	underPlaque.Material = Enum.Material.SmoothPlastic
+	underPlaque.Parent = world
+	addCodeSurface(underPlaque, Enum.NormalId.Bottom, false)
+
 	buildTrailTraderShop(world)
 	buildSpectacularTrack(world)
 end
@@ -2015,6 +2091,36 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		applyCharacterTrail(player)
 		syncPlayer(player)
 		return { ok = true }
+	end
+
+	if action == "RedeemCode" then
+		local raw = tostring(payload or "")
+		local trimmed = string.match(raw, "^%s*(.-)%s*$") or ""
+		local codeKey = string.lower(trimmed)
+		if codeKey == "" then
+			return { ok = false, message = "Enter a code first!" }
+		end
+		local def = GameConfig.CODES[codeKey]
+		if not def then
+			return { ok = false, message = "Invalid code!" }
+		end
+		state.redeemedCodes = state.redeemedCodes or {}
+		if state.redeemedCodes[codeKey] then
+			return { ok = false, message = "Code already redeemed!" }
+		end
+		local petMeta = GameConfig.ANIMAL_MAP[def.petKey]
+		if not petMeta then
+			return { ok = false, message = "Reward unavailable." }
+		end
+		state.redeemedCodes[codeKey] = true
+		state.inventory[def.petKey] = (state.inventory[def.petKey] or 0) + 1
+		savePlayerState(player)
+		syncPlayer(player)
+		return {
+			ok = true,
+			key = def.petKey,
+			animal = petMeta,
+		}
 	end
 
 	if action == "StartRace" then

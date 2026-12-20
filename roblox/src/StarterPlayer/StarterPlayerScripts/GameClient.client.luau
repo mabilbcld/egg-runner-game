@@ -595,6 +595,190 @@ invBtnLabel.Text = "Inventory"
 invBtnLabel.ZIndex = 12
 invBtnLabel.Parent = inventoryBtn
 
+-- Custom crisp Golden Ticket / Secret Key icon for the Enter Code button
+local function createCodeIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
+	local z = zIndex or 12
+	local root = Instance.new("Frame")
+	root.Name = "CodeIcon"
+	root.Size = UDim2.fromOffset(sizePx, sizePx)
+	root.BackgroundTransparency = 1
+	root.ZIndex = z
+	root.Parent = parent
+
+	-- Tilted golden gift/ticket card
+	local ticket = Instance.new("Frame")
+	ticket.AnchorPoint = Vector2.new(0.5, 0.5)
+	ticket.Position = UDim2.fromScale(0.5, 0.5)
+	ticket.Size = UDim2.fromScale(0.84, 0.58)
+	ticket.Rotation = -14
+	ticket.BackgroundColor3 = Color3.new(1, 1, 1)
+	ticket.BorderSizePixel = 0
+	ticket.ZIndex = z + 1
+	ticket.Parent = root
+	local tc = Instance.new("UICorner")
+	tc.CornerRadius = UDim.new(0.22, 0)
+	tc.Parent = ticket
+	local tg = Instance.new("UIGradient")
+	tg.Rotation = 45
+	tg.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.0, Color3.fromRGB(254, 240, 138)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(250, 204, 21)),
+		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(217, 119, 6)),
+	})
+	tg.Parent = ticket
+	local ts = Instance.new("UIStroke")
+	ts.Color = Color3.fromRGB(30, 41, 59)
+	ts.Thickness = 1.8
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ts.Parent = ticket
+
+	-- Decorative inner border on ticket
+	local inner = Instance.new("Frame")
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.fromScale(0.82, 0.72)
+	inner.BackgroundColor3 = Color3.fromRGB(234, 179, 8)
+	inner.BorderSizePixel = 0
+	inner.ZIndex = z + 2
+	inner.Parent = ticket
+	local ic = Instance.new("UICorner")
+	ic.CornerRadius = UDim.new(0.18, 0)
+	ic.Parent = inner
+	local is = Instance.new("UIStroke")
+	is.Color = Color3.fromRGB(254, 249, 195)
+	is.Thickness = 1
+	is.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	is.Parent = inner
+
+	-- Crisp star / key glyph inside ticket
+	local star = Instance.new("TextLabel")
+	star.Size = UDim2.fromScale(0.9, 0.9)
+	star.AnchorPoint = Vector2.new(0.5, 0.5)
+	star.Position = UDim2.fromScale(0.5, 0.5)
+	star.BackgroundTransparency = 1
+	star.Font = Enum.Font.GothamBlack
+	star.TextScaled = true
+	star.Text = "★"
+	star.TextColor3 = Color3.fromRGB(254, 249, 195)
+	star.TextStrokeColor3 = Color3.fromRGB(120, 53, 15)
+	star.TextStrokeTransparency = 0.15
+	star.ZIndex = z + 3
+	star.Parent = inner
+
+	return root
+end
+
+-- Right-Side "Enter Code" Button (exact opposite mirror of Inventory button)
+local codeBtn = Instance.new("TextButton")
+codeBtn.Name = "EnterCodeButton"
+codeBtn.AnchorPoint = Vector2.new(1, 0.5)
+codeBtn.Size = UDim2.fromOffset(108, 96)
+codeBtn.Position = UDim2.new(1, -18, 0.58, 0)
+codeBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+codeBtn.Text = ""
+codeBtn.AutoButtonColor = true
+codeBtn.ZIndex = 10
+codeBtn.Parent = screenGui
+addCorner(codeBtn, 16)
+addStroke(codeBtn, Color3.fromRGB(196, 181, 253), 2)
+
+local codeBtnGrad = Instance.new("UIGradient")
+codeBtnGrad.Rotation = 90
+codeBtnGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(139, 92, 246)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(91, 33, 182)),
+})
+codeBtnGrad.Parent = codeBtn
+
+local codeBadge = Instance.new("Frame")
+codeBadge.AnchorPoint = Vector2.new(0.5, 0)
+codeBadge.Size = UDim2.fromOffset(58, 58)
+codeBadge.Position = UDim2.new(0.5, 0, 0, 8)
+codeBadge.BackgroundColor3 = Color3.fromRGB(76, 29, 149)
+codeBadge.BackgroundTransparency = 0.25
+codeBadge.ZIndex = 11
+codeBadge.Parent = codeBtn
+addCorner(codeBadge, 29)
+
+local codeArt = createCodeIcon(codeBadge, 48, 12)
+codeArt.AnchorPoint = Vector2.new(0.5, 0.5)
+codeArt.Position = UDim2.fromScale(0.5, 0.5)
+
+local codeBtnLabel = Instance.new("TextLabel")
+codeBtnLabel.Size = UDim2.new(1, -8, 0, 22)
+codeBtnLabel.Position = UDim2.new(0, 4, 1, -26)
+codeBtnLabel.BackgroundTransparency = 1
+codeBtnLabel.Font = Enum.Font.GothamBlack
+codeBtnLabel.TextSize = 14
+codeBtnLabel.TextColor3 = Color3.new(1, 1, 1)
+codeBtnLabel.Text = "Enter Code"
+codeBtnLabel.ZIndex = 12
+codeBtnLabel.Parent = codeBtn
+
+-- Compact Enter Code Modal (small text box + Redeem button)
+local codeModal = Instance.new("Frame")
+codeModal.Name = "EnterCodeModal"
+codeModal.Size = UDim2.fromOffset(348, 174)
+codeModal.Position = UDim2.new(0.5, -174, 0.5, -87)
+codeModal.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+codeModal.Visible = false
+codeModal.ZIndex = 24
+codeModal.Parent = screenGui
+addCorner(codeModal, 14)
+addStroke(codeModal, Color3.fromRGB(167, 139, 250), 2)
+
+local codeModalTitle = Instance.new("TextLabel")
+codeModalTitle.Size = UDim2.new(1, -56, 0, 32)
+codeModalTitle.Position = UDim2.fromOffset(16, 12)
+codeModalTitle.BackgroundTransparency = 1
+codeModalTitle.TextXAlignment = Enum.TextXAlignment.Left
+codeModalTitle.Font = Enum.Font.GothamBold
+codeModalTitle.TextSize = 18
+codeModalTitle.TextColor3 = Color3.new(1, 1, 1)
+codeModalTitle.Text = "Enter Code"
+codeModalTitle.ZIndex = 25
+codeModalTitle.Parent = codeModal
+
+local codeCloseBtn = Instance.new("TextButton")
+codeCloseBtn.Size = UDim2.fromOffset(30, 30)
+codeCloseBtn.Position = UDim2.new(1, -42, 0, 12)
+codeCloseBtn.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+codeCloseBtn.TextColor3 = Color3.new(1, 1, 1)
+codeCloseBtn.Font = Enum.Font.GothamBold
+codeCloseBtn.TextSize = 14
+codeCloseBtn.Text = "X"
+codeCloseBtn.ZIndex = 25
+codeCloseBtn.Parent = codeModal
+addCorner(codeCloseBtn, 8)
+
+local codeInput = Instance.new("TextBox")
+codeInput.Size = UDim2.new(1, -32, 0, 42)
+codeInput.Position = UDim2.fromOffset(16, 56)
+codeInput.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+codeInput.TextColor3 = Color3.new(1, 1, 1)
+codeInput.PlaceholderColor3 = Color3.fromRGB(148, 163, 184)
+codeInput.PlaceholderText = "Type secret code..."
+codeInput.Text = ""
+codeInput.ClearTextOnFocus = false
+codeInput.Font = Enum.Font.GothamBold
+codeInput.TextSize = 16
+codeInput.ZIndex = 25
+codeInput.Parent = codeModal
+addCorner(codeInput, 9)
+addStroke(codeInput, Color3.fromRGB(71, 85, 105), 1.5)
+
+local codeRedeemBtn = Instance.new("TextButton")
+codeRedeemBtn.Size = UDim2.new(1, -32, 0, 40)
+codeRedeemBtn.Position = UDim2.new(0, 16, 1, -54)
+codeRedeemBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+codeRedeemBtn.TextColor3 = Color3.new(1, 1, 1)
+codeRedeemBtn.Font = Enum.Font.GothamBold
+codeRedeemBtn.TextSize = 15
+codeRedeemBtn.Text = "Redeem"
+codeRedeemBtn.ZIndex = 25
+codeRedeemBtn.Parent = codeModal
+addCorner(codeRedeemBtn, 9)
+
 -- Compact Race / Result Toast Banner (with optional Gold Coin Icon)
 local raceBanner = Instance.new("Frame")
 raceBanner.Size = UDim2.new(0, 420, 0, 42)
@@ -1030,7 +1214,7 @@ local function updateTopStats()
 end
 
 local function updateNearbyCard()
-	if isCurrentlyRacing or mainFrame.Visible or inspectModal.Visible or hatchModal.Visible or not nearbyBossId then
+	if isCurrentlyRacing or mainFrame.Visible or inspectModal.Visible or hatchModal.Visible or codeModal.Visible or not nearbyBossId then
 		nearbyCard.Visible = false
 		return
 	end
@@ -1056,12 +1240,13 @@ local function updateNearbyCard()
 	nearbyCard.Visible = true
 end
 
--- Step 1 Egg Inspection Modal: Animal Picture + Drop % ONLY (no speed shown when picking!)
+-- Step 1 Egg Inspection Modal: Speed + Animal Name + Picture + Drop %
 local function openInspectModal(eggId: string)
 	local egg = GameConfig.FindEgg(eggId)
 	if not egg then
 		return
 	end
+	codeModal.Visible = false
 	inspectedEggId = eggId
 	local isFree = (egg.id == "common" and (currentState.freeCommonEggs or 0) > 0)
 	local luck = getLuckBonus()
@@ -1759,6 +1944,7 @@ local function openPanelView(viewId: string)
 	mainFrame.Visible = true
 	inspectModal.Visible = false
 	hatchModal.Visible = false
+	codeModal.Visible = false
 	renderContent()
 end
 
@@ -1770,6 +1956,61 @@ inventoryBtn.MouseButton1Click:Connect(function()
 		closeMainPanel()
 	else
 		openPanelView("inventory")
+	end
+end)
+
+local function submitSecretCode()
+	local res = ActionRF:InvokeServer("RedeemCode", codeInput.Text)
+	if res and res.ok and res.animal then
+		codeModal.Visible = false
+		codeInput.Text = ""
+		lastHatchedKey = res.key
+		lastOpenedEggId = nil
+		clearChildrenKeepLayout(hatchPortraitHost)
+		AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
+		hatchTitle.Text = res.animal.name .. " ✨"
+		hatchSub.Text = string.format("⭐ EXCLUSIVE   ⚡ +%s", formatNumber(res.animal.speed))
+		hatchAgainBtn.Visible = false
+		hatchModal.Visible = true
+		updateNearbyCard()
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = hatchEquipBtn
+		end
+	elseif res and res.message then
+		showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
+	end
+end
+
+codeBtn.MouseButton1Click:Connect(function()
+	if isCurrentlyRacing then
+		return
+	end
+	if codeModal.Visible then
+		codeModal.Visible = false
+		GuiService.SelectedObject = nil
+		updateNearbyCard()
+	else
+		panelOpen = false
+		mainFrame.Visible = false
+		inspectModal.Visible = false
+		hatchModal.Visible = false
+		codeModal.Visible = true
+		updateNearbyCard()
+		codeInput:CaptureFocus()
+	end
+end)
+
+codeCloseBtn.MouseButton1Click:Connect(function()
+	codeModal.Visible = false
+	GuiService.SelectedObject = nil
+	updateNearbyCard()
+end)
+
+codeRedeemBtn.MouseButton1Click:Connect(submitSecretCode)
+
+codeInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed and codeModal.Visible then
+		submitSecretCode()
 	end
 end)
 
@@ -1808,6 +2049,7 @@ inspectOpenBtn.MouseButton1Click:Connect(function()
 		AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
 		hatchTitle.Text = res.animal.name .. (res.isNew and " ✨" or "")
 		hatchSub.Text = string.format("🎯 %s%%   ⚡ +%d", tostring(res.animal.chance), res.animal.speed)
+		hatchAgainBtn.Visible = true
 		hatchModal.Visible = true
 		if UserInputService.GamepadEnabled then
 			GuiService.SelectedObject = hatchEquipBtn
@@ -1889,6 +2131,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.KeyCode == Enum.KeyCode.ButtonB then
 		if hatchModal.Visible then
 			hatchModal.Visible = false
+			GuiService.SelectedObject = nil
+			updateNearbyCard()
+		elseif codeModal.Visible then
+			codeModal.Visible = false
 			GuiService.SelectedObject = nil
 			updateNearbyCard()
 		elseif inspectModal.Visible then
@@ -2021,14 +2267,17 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		nearbyCard.Visible = false
 		inspectModal.Visible = false
 		hatchModal.Visible = false
+		codeModal.Visible = false
 		raceBanner.Visible = false
 		inventoryBtn.Visible = false
+		codeBtn.Visible = false
 		GuiService.SelectedObject = nil
 		startRaceSprintAnim()
 	else
 		isCurrentlyRacing = false
 		stopRaceSprintAnim()
 		inventoryBtn.Visible = true
+		codeBtn.Visible = true
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result

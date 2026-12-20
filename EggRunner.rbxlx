@@ -380,6 +380,29 @@ GameConfig.BOSSES = {
 	},
 }
 
+-- Exclusive code-redeemable pets
+GameConfig.EXCLUSIVE_PETS = {
+	{
+		key = "exclusive:Megalodon",
+		eggId = "exclusive",
+		eggName = "Exclusive",
+		eggColor = Color3.fromRGB(14, 165, 233),
+		name = "Megalodon",
+		speed = 3800,
+		chance = 0,
+		emoji = "🦈",
+		exclusive = true,
+	},
+}
+
+-- Secret redeemable codes (lowercase keys)
+GameConfig.CODES = {
+	["ohnocoloco1"] = {
+		code = "ohnocoloco1",
+		petKey = "exclusive:Megalodon",
+	},
+}
+
 -- Flat lookup map keyed by "eggId:AnimalName"
 GameConfig.ANIMAL_MAP = {}
 for _, egg in ipairs(GameConfig.EGGS) do
@@ -396,6 +419,9 @@ for _, egg in ipairs(GameConfig.EGGS) do
 			emoji = animal.emoji,
 		}
 	end
+end
+for _, pet in ipairs(GameConfig.EXCLUSIVE_PETS) do
+	GameConfig.ANIMAL_MAP[pet.key] = pet
 end
 
 function GameConfig.FindEgg(eggId: string)
@@ -1228,6 +1254,38 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		oval(c, 0.59, 0.68, 0.06, 0.06, fire, 0, z + 5)
 		-- Fierce glowing golden eyes
 		eyes(c, 0.45, 0.14, 0.12, z + 5, gold)
+	end,
+
+	["Megalodon"] = function(c, z)
+		local slate = Color3.fromRGB(71, 85, 105)
+		local darkSlate = Color3.fromRGB(51, 65, 85)
+		local belly = Color3.fromRGB(226, 232, 240)
+		local mouth = Color3.fromRGB(153, 27, 27)
+		local white = Color3.fromRGB(248, 250, 252)
+		-- Iconic towering dorsal fin + side pectoral tips
+		part(c, 0.50, 0.17, 0.20, 0.28, darkSlate, 10, 0.25, z + 1)
+		part(c, 0.14, 0.56, 0.22, 0.12, darkSlate, -26, 0.3, z + 1)
+		part(c, 0.86, 0.56, 0.22, 0.12, darkSlate, 26, 0.3, z + 1)
+		-- Broad prehistoric shark cranium & countershaded lower jaw
+		oval(c, 0.50, 0.48, 0.74, 0.58, slate, 0, z + 2)
+		oval(c, 0.50, 0.68, 0.64, 0.36, belly, 0, z + 3)
+		-- Open crimson megalodon jaws
+		oval(c, 0.50, 0.68, 0.52, 0.28, mouth, 0, z + 4)
+		-- Row of razor-sharp white megalodon teeth (top & bottom)
+		for idx = -2, 2 do
+			part(c, 0.50 + idx * 0.09, 0.59, 0.07, 0.10, white, 45, 0.08, z + 5)
+			part(c, 0.50 + idx * 0.09, 0.76, 0.06, 0.08, white, 45, 0.08, z + 5)
+		end
+		-- Gill slits on cheeks
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.31, 0.56, 0.03, 0.10, darkSlate, side * 12, 0.3, z + 4)
+			part(c, 0.5 + side * 0.35, 0.58, 0.03, 0.09, darkSlate, side * 12, 0.3, z + 4)
+		end
+		-- Fierce dark-amber predator eyes + angled brow ridge
+		eyes(c, 0.44, 0.18, 0.11, z + 5, Color3.fromRGB(15, 23, 42))
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.18, 0.37, 0.16, 0.05, darkSlate, side * -18, 0.3, z + 6)
+		end
 	end,
 }
 
@@ -2282,6 +2340,94 @@ local function buildMythicWinged(model: Model, root: BasePart, joints: { [string
 	return 0.92
 end
 
+-- Organically sculpted giant prehistoric Megalodon shark with articulated snapping jaws,
+-- swept dorsal & pectoral fins, gill slits, and 2-segment crescent tail fin for swimming gait
+local function buildMegalodon(model: Model, root: BasePart, joints: { [string]: JointEntry }): number
+	local slate = Color3.fromRGB(71, 85, 105)
+	local darkSlate = Color3.fromRGB(45, 58, 76)
+	local belly = Color3.fromRGB(232, 238, 245)
+	local mouthCol = Color3.fromRGB(153, 27, 27)
+	local toothCol = Color3.fromRGB(248, 250, 252)
+
+	-- Massive streamlined torpedo shark torso + bright countershaded underbelly
+	local body = ellipsoid(model, "Body", Vector3.new(1.58, 1.38, 3.05), slate)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
+
+	local under = ellipsoid(model, "Belly", Vector3.new(1.36, 0.86, 2.65), belly)
+	weld(body, under, CFrame.new(0, -0.34, -0.06))
+
+	-- Broad conical prehistoric shark snout & upper jaw
+	local snout = ellipsoid(model, "Snout", Vector3.new(1.24, 0.82, 1.48), slate)
+	weld(body, snout, CFrame.new(0, 0.16, -1.52) * CFrame.Angles(math.rad(-6), 0, 0))
+	local snoutTip = ellipsoid(model, "SnoutTip", Vector3.new(0.84, 0.56, 0.82), slate)
+	weld(snout, snoutTip, CFrame.new(0, 0.04, -0.62))
+
+	-- Fierce predator eyes & angled brow ridges
+	addEyes(model, snout, 0.48, 0.12, -0.18, 0.2, Color3.fromRGB(15, 23, 42))
+
+	-- Dark crimson inner mouth + upper megalodon teeth
+	local mouthIn = ellipsoid(model, "MouthInterior", Vector3.new(0.92, 0.42, 0.88), mouthCol)
+	weld(body, mouthIn, CFrame.new(0, -0.18, -1.36))
+	for idx = -2, 2 do
+		local tooth = wedge(model, "UpperTooth", Vector3.new(0.12, 0.24, 0.12), toothCol)
+		weld(snout, tooth, CFrame.new(idx * 0.18, -0.34, -0.28 + math.abs(idx) * 0.1) * CFrame.Angles(math.rad(180), 0, 0))
+	end
+
+	-- Articulated snapping lower jaw with lower teeth
+	local jaw = ellipsoid(model, "Jaw", Vector3.new(1.06, 0.44, 1.24), belly)
+	joint(joints, "jaw", body, jaw, CFrame.new(0, -0.38, -1.16), CFrame.new(0, 0.12, 0.46))
+	for idx = -2, 2 do
+		local tooth = wedge(model, "LowerTooth", Vector3.new(0.1, 0.2, 0.1), toothCol)
+		weld(jaw, tooth, CFrame.new(idx * 0.16, 0.22, -0.44 + math.abs(idx) * 0.08))
+	end
+
+	-- 5 Gill slits on both flanks
+	for _, side in ipairs({ -1, 1 }) do
+		for g = 1, 5 do
+			local gill = ellipsoid(model, "Gill", Vector3.new(0.06, 0.46, 0.08), darkSlate)
+			weld(body, gill, CFrame.new(side * 0.76, -0.02, -0.94 + g * 0.16) * CFrame.Angles(0, 0, side * math.rad(12)))
+		end
+	end
+
+	-- Towering iconic swept dorsal fin + smaller rear dorsal fin
+	local dorsal = wedge(model, "DorsalFin", Vector3.new(0.22, 1.32, 1.15), darkSlate)
+	weld(body, dorsal, CFrame.new(0, 1.16, -0.08) * CFrame.Angles(math.rad(-14), 0, 0))
+	local dorsal2 = wedge(model, "RearDorsal", Vector3.new(0.14, 0.46, 0.48), darkSlate)
+	weld(body, dorsal2, CFrame.new(0, 0.62, 1.16) * CFrame.Angles(math.rad(-14), 0, 0))
+
+	-- Wide articulated swept pectoral fins (left & right) + pelvic fins
+	for _, side in ipairs({ -1, 1 }) do
+		local pec = ellipsoid(model, side < 0 and "PecFinL" or "PecFinR", Vector3.new(1.65, 0.18, 0.92), darkSlate)
+		joint(
+			joints,
+			side < 0 and "wingL" or "wingR",
+			body,
+			pec,
+			CFrame.new(side * 0.68, -0.26, -0.48) * CFrame.Angles(math.rad(6), side * math.rad(-26), side * math.rad(-18)),
+			CFrame.new(-side * 0.68, 0, 0)
+		)
+		local pelv = ellipsoid(model, "PelvicFin", Vector3.new(0.68, 0.12, 0.44), darkSlate)
+		weld(body, pelv, CFrame.new(side * 0.56, -0.42, 0.82) * CFrame.Angles(0, side * math.rad(-22), side * math.rad(-24)))
+	end
+
+	-- 2-Segment muscular shark tail + giant heterocercal crescent tail fin
+	local tail1 = ellipsoid(model, "TailPeduncle", Vector3.new(0.88, 0.78, 1.48), slate)
+	joint(joints, "tail", body, tail1, CFrame.new(0, 0.04, 1.32), CFrame.new(0, 0, -0.64))
+	local tailUnder = ellipsoid(model, "TailBelly", Vector3.new(0.72, 0.46, 1.24), belly)
+	weld(tail1, tailUnder, CFrame.new(0, -0.2, 0))
+
+	local tail2 = ellipsoid(model, "TailStem", Vector3.new(0.46, 0.48, 0.98), slate)
+	joint(joints, "tail2", tail1, tail2, CFrame.new(0, 0.04, 0.68), CFrame.new(0, 0, -0.42))
+
+	-- Swept crescent caudal fin (tall upper lobe + swept lower lobe)
+	local upperLobe = wedge(model, "TailFinTop", Vector3.new(0.18, 1.48, 0.76), darkSlate)
+	weld(tail2, upperLobe, CFrame.new(0, 0.66, 0.54) * CFrame.Angles(math.rad(-26), 0, 0))
+	local lowerLobe = wedge(model, "TailFinBot", Vector3.new(0.16, 1.05, 0.62), darkSlate)
+	weld(tail2, lowerLobe, CFrame.new(0, -0.48, 0.48) * CFrame.Angles(math.rad(152), 0, 0))
+
+	return 0.15
+end
+
 -- Build any of the 42 named animals as an organically sculpted, articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
@@ -2830,6 +2976,9 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Dragon" then
 		gait = "fly"
 		yOffset = buildMythicWinged(model, root, joints, true)
+	elseif animalName == "Megalodon" then
+		gait = "swim"
+		yOffset = buildMegalodon(model, root, joints)
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -2977,6 +3126,34 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		if j.jaw then
 			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(math.abs(math.sin(t * 3.5 + phase)) * math.rad(isMoving and 22 or 8), 0, 0)
 		end
+
+	elseif rig.gait == "swim" then
+		local swRate = isMoving and 9.5 or 3.6
+		local swAmp = isMoving and 1.0 or 0.42
+		local sw = math.sin(t * swRate + phase)
+		local swLag = math.sin(t * swRate + phase - 0.85)
+		if j.body then
+			local bob = math.sin(t * (isMoving and 4.2 or 2.2) + phase) * 0.22
+			j.body.motor.C0 = j.body.baseC0
+				* CFrame.new(sw * 0.14 * swAmp, bob, 0)
+				* CFrame.Angles(0, sw * math.rad(8) * swAmp, sw * math.rad(5) * swAmp)
+		end
+		if j.tail then
+			j.tail.motor.C0 = j.tail.baseC0 * CFrame.Angles(0, -sw * math.rad(22) * swAmp, 0)
+		end
+		if j.tail2 then
+			j.tail2.motor.C0 = j.tail2.baseC0 * CFrame.Angles(0, -swLag * math.rad(30) * swAmp, 0)
+		end
+		if j.wingL then
+			j.wingL.motor.C0 = j.wingL.baseC0 * CFrame.Angles(0, 0, math.sin(t * swRate * 0.5 + phase) * math.rad(9))
+		end
+		if j.wingR then
+			j.wingR.motor.C0 = j.wingR.baseC0 * CFrame.Angles(0, 0, -math.sin(t * swRate * 0.5 + phase) * math.rad(9))
+		end
+		if j.jaw then
+			local chomp = math.max(0, math.sin(t * (isMoving and 5.2 or 2.2) + phase))
+			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(-chomp * math.rad(isMoving and 26 or 12), 0, 0)
+		end
 	end
 end
 
@@ -3064,6 +3241,7 @@ type PlayerState = {
 	equippedTrailId: string?,
 	beatenBosses: { [string]: boolean },
 	hasExtraPetSlot: boolean,
+	redeemedCodes: { [string]: boolean },
 }
 
 type BossRig = {
@@ -3106,6 +3284,7 @@ local function defaultState(): PlayerState
 		equippedTrailId = nil,
 		beatenBosses = {},
 		hasExtraPetSlot = false,
+		redeemedCodes = {},
 	}
 end
 
@@ -3126,6 +3305,7 @@ local function loadPlayerState(player: Player): PlayerState
 		state.equippedTrailId = type(saved.equippedTrailId) == "string" and saved.equippedTrailId or nil
 		state.beatenBosses = type(saved.beatenBosses) == "table" and saved.beatenBosses or {}
 		state.hasExtraPetSlot = saved.hasExtraPetSlot == true
+		state.redeemedCodes = type(saved.redeemedCodes) == "table" and saved.redeemedCodes or {}
 	end
 	return state
 end
@@ -4660,6 +4840,79 @@ local function buildWorld()
 		end, Enum.KeyCode.ButtonX)
 	end
 
+	-- Hidden Secret Code #1 ("ohnocoloco1"): tucked directly under the main platform,
+	-- right at the outer edge (+X = 69), behind the Secret Zebra Egg (X = 46, Z = -50)
+	local secretZ = eggStartZ + (#GameConfig.EGGS - 1) * eggSpacingZ -- -50 (aligned directly behind Secret Zebra Egg)
+	local function addCodeSurface(target: BasePart, face: Enum.NormalId, showHeader: boolean)
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.LightInfluence = 0
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 70
+		sg.Parent = target
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+		bg.BorderSizePixel = 0
+		bg.Parent = sg
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(56, 189, 248)
+		stroke.Thickness = 4
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = bg
+
+		if showHeader then
+			local hdr = Instance.new("TextLabel")
+			hdr.Size = UDim2.new(1, -12, 0.34, 0)
+			hdr.Position = UDim2.new(0, 6, 0.06, 0)
+			hdr.BackgroundTransparency = 1
+			hdr.Font = Enum.Font.GothamBold
+			hdr.TextScaled = true
+			hdr.TextColor3 = Color3.fromRGB(148, 163, 184)
+			hdr.Text = "SECRET CODE"
+			hdr.Parent = bg
+		end
+
+		local codeLbl = Instance.new("TextLabel")
+		codeLbl.Size = showHeader and UDim2.new(1, -12, 0.56, 0) or UDim2.new(1, -12, 0.84, 0)
+		codeLbl.Position = showHeader and UDim2.new(0, 6, 0.38, 0) or UDim2.new(0, 6, 0.08, 0)
+		codeLbl.BackgroundTransparency = 1
+		codeLbl.Font = Enum.Font.GothamBlack
+		codeLbl.TextScaled = true
+		codeLbl.TextColor3 = Color3.fromRGB(125, 211, 252)
+		codeLbl.TextStrokeColor3 = Color3.fromRGB(2, 6, 23)
+		codeLbl.TextStrokeTransparency = 0.2
+		codeLbl.Text = "ohnocoloco1"
+		codeLbl.Parent = bg
+	end
+
+	-- Hanging edge-lip plaque right under the +X rim of HubPlatform (Y = -2 to -3.6)
+	local edgePlaque = Instance.new("Part")
+	edgePlaque.Name = "SecretCodeEdgePlaque_1"
+	edgePlaque.Size = Vector3.new(0.32, 1.5, 6.4)
+	edgePlaque.Position = Vector3.new(68.7, -2.75, secretZ)
+	edgePlaque.Anchored = true
+	edgePlaque.CanCollide = false
+	edgePlaque.Color = Color3.fromRGB(15, 23, 42)
+	edgePlaque.Material = Enum.Material.SmoothPlastic
+	edgePlaque.Parent = world
+	addCodeSurface(edgePlaque, Enum.NormalId.Right, true)
+	addCodeSurface(edgePlaque, Enum.NormalId.Left, true)
+
+	-- Underside plaque flat against the bottom of HubPlatform right at the edge
+	local underPlaque = Instance.new("Part")
+	underPlaque.Name = "SecretCodeUnderPlaque_1"
+	underPlaque.Size = Vector3.new(5.6, 0.24, 2.2)
+	underPlaque.Position = Vector3.new(66.1, -2.12, secretZ)
+	underPlaque.Anchored = true
+	underPlaque.CanCollide = false
+	underPlaque.Color = Color3.fromRGB(15, 23, 42)
+	underPlaque.Material = Enum.Material.SmoothPlastic
+	underPlaque.Parent = world
+	addCodeSurface(underPlaque, Enum.NormalId.Bottom, false)
+
 	buildTrailTraderShop(world)
 	buildSpectacularTrack(world)
 end
@@ -5010,6 +5263,36 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		applyCharacterTrail(player)
 		syncPlayer(player)
 		return { ok = true }
+	end
+
+	if action == "RedeemCode" then
+		local raw = tostring(payload or "")
+		local trimmed = string.match(raw, "^%s*(.-)%s*$") or ""
+		local codeKey = string.lower(trimmed)
+		if codeKey == "" then
+			return { ok = false, message = "Enter a code first!" }
+		end
+		local def = GameConfig.CODES[codeKey]
+		if not def then
+			return { ok = false, message = "Invalid code!" }
+		end
+		state.redeemedCodes = state.redeemedCodes or {}
+		if state.redeemedCodes[codeKey] then
+			return { ok = false, message = "Code already redeemed!" }
+		end
+		local petMeta = GameConfig.ANIMAL_MAP[def.petKey]
+		if not petMeta then
+			return { ok = false, message = "Reward unavailable." }
+		end
+		state.redeemedCodes[codeKey] = true
+		state.inventory[def.petKey] = (state.inventory[def.petKey] or 0) + 1
+		savePlayerState(player)
+		syncPlayer(player)
+		return {
+			ok = true,
+			key = def.petKey,
+			animal = petMeta,
+		}
 	end
 
 	if action == "StartRace" then
@@ -5805,6 +6088,190 @@ invBtnLabel.Text = "Inventory"
 invBtnLabel.ZIndex = 12
 invBtnLabel.Parent = inventoryBtn
 
+-- Custom crisp Golden Ticket / Secret Key icon for the Enter Code button
+local function createCodeIcon(parent: Instance, sizePx: number, zIndex: number?): Frame
+	local z = zIndex or 12
+	local root = Instance.new("Frame")
+	root.Name = "CodeIcon"
+	root.Size = UDim2.fromOffset(sizePx, sizePx)
+	root.BackgroundTransparency = 1
+	root.ZIndex = z
+	root.Parent = parent
+
+	-- Tilted golden gift/ticket card
+	local ticket = Instance.new("Frame")
+	ticket.AnchorPoint = Vector2.new(0.5, 0.5)
+	ticket.Position = UDim2.fromScale(0.5, 0.5)
+	ticket.Size = UDim2.fromScale(0.84, 0.58)
+	ticket.Rotation = -14
+	ticket.BackgroundColor3 = Color3.new(1, 1, 1)
+	ticket.BorderSizePixel = 0
+	ticket.ZIndex = z + 1
+	ticket.Parent = root
+	local tc = Instance.new("UICorner")
+	tc.CornerRadius = UDim.new(0.22, 0)
+	tc.Parent = ticket
+	local tg = Instance.new("UIGradient")
+	tg.Rotation = 45
+	tg.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.0, Color3.fromRGB(254, 240, 138)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(250, 204, 21)),
+		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(217, 119, 6)),
+	})
+	tg.Parent = ticket
+	local ts = Instance.new("UIStroke")
+	ts.Color = Color3.fromRGB(30, 41, 59)
+	ts.Thickness = 1.8
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ts.Parent = ticket
+
+	-- Decorative inner border on ticket
+	local inner = Instance.new("Frame")
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.fromScale(0.82, 0.72)
+	inner.BackgroundColor3 = Color3.fromRGB(234, 179, 8)
+	inner.BorderSizePixel = 0
+	inner.ZIndex = z + 2
+	inner.Parent = ticket
+	local ic = Instance.new("UICorner")
+	ic.CornerRadius = UDim.new(0.18, 0)
+	ic.Parent = inner
+	local is = Instance.new("UIStroke")
+	is.Color = Color3.fromRGB(254, 249, 195)
+	is.Thickness = 1
+	is.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	is.Parent = inner
+
+	-- Crisp star / key glyph inside ticket
+	local star = Instance.new("TextLabel")
+	star.Size = UDim2.fromScale(0.9, 0.9)
+	star.AnchorPoint = Vector2.new(0.5, 0.5)
+	star.Position = UDim2.fromScale(0.5, 0.5)
+	star.BackgroundTransparency = 1
+	star.Font = Enum.Font.GothamBlack
+	star.TextScaled = true
+	star.Text = "★"
+	star.TextColor3 = Color3.fromRGB(254, 249, 195)
+	star.TextStrokeColor3 = Color3.fromRGB(120, 53, 15)
+	star.TextStrokeTransparency = 0.15
+	star.ZIndex = z + 3
+	star.Parent = inner
+
+	return root
+end
+
+-- Right-Side "Enter Code" Button (exact opposite mirror of Inventory button)
+local codeBtn = Instance.new("TextButton")
+codeBtn.Name = "EnterCodeButton"
+codeBtn.AnchorPoint = Vector2.new(1, 0.5)
+codeBtn.Size = UDim2.fromOffset(108, 96)
+codeBtn.Position = UDim2.new(1, -18, 0.58, 0)
+codeBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+codeBtn.Text = ""
+codeBtn.AutoButtonColor = true
+codeBtn.ZIndex = 10
+codeBtn.Parent = screenGui
+addCorner(codeBtn, 16)
+addStroke(codeBtn, Color3.fromRGB(196, 181, 253), 2)
+
+local codeBtnGrad = Instance.new("UIGradient")
+codeBtnGrad.Rotation = 90
+codeBtnGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(139, 92, 246)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(91, 33, 182)),
+})
+codeBtnGrad.Parent = codeBtn
+
+local codeBadge = Instance.new("Frame")
+codeBadge.AnchorPoint = Vector2.new(0.5, 0)
+codeBadge.Size = UDim2.fromOffset(58, 58)
+codeBadge.Position = UDim2.new(0.5, 0, 0, 8)
+codeBadge.BackgroundColor3 = Color3.fromRGB(76, 29, 149)
+codeBadge.BackgroundTransparency = 0.25
+codeBadge.ZIndex = 11
+codeBadge.Parent = codeBtn
+addCorner(codeBadge, 29)
+
+local codeArt = createCodeIcon(codeBadge, 48, 12)
+codeArt.AnchorPoint = Vector2.new(0.5, 0.5)
+codeArt.Position = UDim2.fromScale(0.5, 0.5)
+
+local codeBtnLabel = Instance.new("TextLabel")
+codeBtnLabel.Size = UDim2.new(1, -8, 0, 22)
+codeBtnLabel.Position = UDim2.new(0, 4, 1, -26)
+codeBtnLabel.BackgroundTransparency = 1
+codeBtnLabel.Font = Enum.Font.GothamBlack
+codeBtnLabel.TextSize = 14
+codeBtnLabel.TextColor3 = Color3.new(1, 1, 1)
+codeBtnLabel.Text = "Enter Code"
+codeBtnLabel.ZIndex = 12
+codeBtnLabel.Parent = codeBtn
+
+-- Compact Enter Code Modal (small text box + Redeem button)
+local codeModal = Instance.new("Frame")
+codeModal.Name = "EnterCodeModal"
+codeModal.Size = UDim2.fromOffset(348, 174)
+codeModal.Position = UDim2.new(0.5, -174, 0.5, -87)
+codeModal.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+codeModal.Visible = false
+codeModal.ZIndex = 24
+codeModal.Parent = screenGui
+addCorner(codeModal, 14)
+addStroke(codeModal, Color3.fromRGB(167, 139, 250), 2)
+
+local codeModalTitle = Instance.new("TextLabel")
+codeModalTitle.Size = UDim2.new(1, -56, 0, 32)
+codeModalTitle.Position = UDim2.fromOffset(16, 12)
+codeModalTitle.BackgroundTransparency = 1
+codeModalTitle.TextXAlignment = Enum.TextXAlignment.Left
+codeModalTitle.Font = Enum.Font.GothamBold
+codeModalTitle.TextSize = 18
+codeModalTitle.TextColor3 = Color3.new(1, 1, 1)
+codeModalTitle.Text = "Enter Code"
+codeModalTitle.ZIndex = 25
+codeModalTitle.Parent = codeModal
+
+local codeCloseBtn = Instance.new("TextButton")
+codeCloseBtn.Size = UDim2.fromOffset(30, 30)
+codeCloseBtn.Position = UDim2.new(1, -42, 0, 12)
+codeCloseBtn.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+codeCloseBtn.TextColor3 = Color3.new(1, 1, 1)
+codeCloseBtn.Font = Enum.Font.GothamBold
+codeCloseBtn.TextSize = 14
+codeCloseBtn.Text = "X"
+codeCloseBtn.ZIndex = 25
+codeCloseBtn.Parent = codeModal
+addCorner(codeCloseBtn, 8)
+
+local codeInput = Instance.new("TextBox")
+codeInput.Size = UDim2.new(1, -32, 0, 42)
+codeInput.Position = UDim2.fromOffset(16, 56)
+codeInput.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+codeInput.TextColor3 = Color3.new(1, 1, 1)
+codeInput.PlaceholderColor3 = Color3.fromRGB(148, 163, 184)
+codeInput.PlaceholderText = "Type secret code..."
+codeInput.Text = ""
+codeInput.ClearTextOnFocus = false
+codeInput.Font = Enum.Font.GothamBold
+codeInput.TextSize = 16
+codeInput.ZIndex = 25
+codeInput.Parent = codeModal
+addCorner(codeInput, 9)
+addStroke(codeInput, Color3.fromRGB(71, 85, 105), 1.5)
+
+local codeRedeemBtn = Instance.new("TextButton")
+codeRedeemBtn.Size = UDim2.new(1, -32, 0, 40)
+codeRedeemBtn.Position = UDim2.new(0, 16, 1, -54)
+codeRedeemBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+codeRedeemBtn.TextColor3 = Color3.new(1, 1, 1)
+codeRedeemBtn.Font = Enum.Font.GothamBold
+codeRedeemBtn.TextSize = 15
+codeRedeemBtn.Text = "Redeem"
+codeRedeemBtn.ZIndex = 25
+codeRedeemBtn.Parent = codeModal
+addCorner(codeRedeemBtn, 9)
+
 -- Compact Race / Result Toast Banner (with optional Gold Coin Icon)
 local raceBanner = Instance.new("Frame")
 raceBanner.Size = UDim2.new(0, 420, 0, 42)
@@ -6240,7 +6707,7 @@ local function updateTopStats()
 end
 
 local function updateNearbyCard()
-	if isCurrentlyRacing or mainFrame.Visible or inspectModal.Visible or hatchModal.Visible or not nearbyBossId then
+	if isCurrentlyRacing or mainFrame.Visible or inspectModal.Visible or hatchModal.Visible or codeModal.Visible or not nearbyBossId then
 		nearbyCard.Visible = false
 		return
 	end
@@ -6266,12 +6733,13 @@ local function updateNearbyCard()
 	nearbyCard.Visible = true
 end
 
--- Step 1 Egg Inspection Modal: Animal Picture + Drop % ONLY (no speed shown when picking!)
+-- Step 1 Egg Inspection Modal: Speed + Animal Name + Picture + Drop %
 local function openInspectModal(eggId: string)
 	local egg = GameConfig.FindEgg(eggId)
 	if not egg then
 		return
 	end
+	codeModal.Visible = false
 	inspectedEggId = eggId
 	local isFree = (egg.id == "common" and (currentState.freeCommonEggs or 0) > 0)
 	local luck = getLuckBonus()
@@ -6969,6 +7437,7 @@ local function openPanelView(viewId: string)
 	mainFrame.Visible = true
 	inspectModal.Visible = false
 	hatchModal.Visible = false
+	codeModal.Visible = false
 	renderContent()
 end
 
@@ -6980,6 +7449,61 @@ inventoryBtn.MouseButton1Click:Connect(function()
 		closeMainPanel()
 	else
 		openPanelView("inventory")
+	end
+end)
+
+local function submitSecretCode()
+	local res = ActionRF:InvokeServer("RedeemCode", codeInput.Text)
+	if res and res.ok and res.animal then
+		codeModal.Visible = false
+		codeInput.Text = ""
+		lastHatchedKey = res.key
+		lastOpenedEggId = nil
+		clearChildrenKeepLayout(hatchPortraitHost)
+		AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
+		hatchTitle.Text = res.animal.name .. " ✨"
+		hatchSub.Text = string.format("⭐ EXCLUSIVE   ⚡ +%s", formatNumber(res.animal.speed))
+		hatchAgainBtn.Visible = false
+		hatchModal.Visible = true
+		updateNearbyCard()
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = hatchEquipBtn
+		end
+	elseif res and res.message then
+		showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
+	end
+end
+
+codeBtn.MouseButton1Click:Connect(function()
+	if isCurrentlyRacing then
+		return
+	end
+	if codeModal.Visible then
+		codeModal.Visible = false
+		GuiService.SelectedObject = nil
+		updateNearbyCard()
+	else
+		panelOpen = false
+		mainFrame.Visible = false
+		inspectModal.Visible = false
+		hatchModal.Visible = false
+		codeModal.Visible = true
+		updateNearbyCard()
+		codeInput:CaptureFocus()
+	end
+end)
+
+codeCloseBtn.MouseButton1Click:Connect(function()
+	codeModal.Visible = false
+	GuiService.SelectedObject = nil
+	updateNearbyCard()
+end)
+
+codeRedeemBtn.MouseButton1Click:Connect(submitSecretCode)
+
+codeInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed and codeModal.Visible then
+		submitSecretCode()
 	end
 end)
 
@@ -7018,6 +7542,7 @@ inspectOpenBtn.MouseButton1Click:Connect(function()
 		AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
 		hatchTitle.Text = res.animal.name .. (res.isNew and " ✨" or "")
 		hatchSub.Text = string.format("🎯 %s%%   ⚡ +%d", tostring(res.animal.chance), res.animal.speed)
+		hatchAgainBtn.Visible = true
 		hatchModal.Visible = true
 		if UserInputService.GamepadEnabled then
 			GuiService.SelectedObject = hatchEquipBtn
@@ -7099,6 +7624,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.KeyCode == Enum.KeyCode.ButtonB then
 		if hatchModal.Visible then
 			hatchModal.Visible = false
+			GuiService.SelectedObject = nil
+			updateNearbyCard()
+		elseif codeModal.Visible then
+			codeModal.Visible = false
 			GuiService.SelectedObject = nil
 			updateNearbyCard()
 		elseif inspectModal.Visible then
@@ -7231,14 +7760,17 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		nearbyCard.Visible = false
 		inspectModal.Visible = false
 		hatchModal.Visible = false
+		codeModal.Visible = false
 		raceBanner.Visible = false
 		inventoryBtn.Visible = false
+		codeBtn.Visible = false
 		GuiService.SelectedObject = nil
 		startRaceSprintAnim()
 	else
 		isCurrentlyRacing = false
 		stopRaceSprintAnim()
 		inventoryBtn.Visible = true
+		codeBtn.Visible = true
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result
