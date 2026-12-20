@@ -4934,14 +4934,16 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		local prodId = GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID
 
 		if passId and passId > 0 then
-			local ok, owns = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
-			end)
-			if ok and owns then
-				state.hasExtraPetSlot = true
-				savePlayerState(player)
-				syncPlayer(player)
-				return { ok = true, unlocked = true }
+			if not RunService:IsStudio() then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+				end)
+				if ok and owns then
+					state.hasExtraPetSlot = true
+					savePlayerState(player)
+					syncPlayer(player)
+					return { ok = true, unlocked = true }
+				end
 			end
 			local promptOk, promptErr = pcall(function()
 				MarketplaceService:PromptGamePassPurchase(player, passId)
@@ -5117,7 +5119,11 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local state = loadPlayerState(player)
-	if GameConfig.EXTRA_SLOT_GAMEPASS_ID <= 0 and GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID <= 0 then
+	if RunService:IsStudio() then
+		-- Creators automatically own their own Game Pass on Roblox; start at 9 slots in Studio
+		-- so the 9-to-10 upgrade button and Robux checkout prompt can always be previewed & tested.
+		state.hasExtraPetSlot = false
+	elseif GameConfig.EXTRA_SLOT_GAMEPASS_ID <= 0 and GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID <= 0 then
 		state.hasExtraPetSlot = false
 	elseif GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 then
 		local ok, owns = pcall(function()
