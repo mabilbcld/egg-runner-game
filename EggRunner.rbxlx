@@ -5151,7 +5151,7 @@ end)
 
 buildWorld()
 ]]></ProtectedString>
-        </Properties>
+      </Properties>
     </Item>
   </Item>
   <Item class="StarterPlayer" referent="RBX8">
@@ -5210,13 +5210,11 @@ local currentState: any = {
 local selectedBossId: number? = nil
 local nearbyBossId: number? = nil
 local isCurrentlyRacing = false
-local activeTab = "race"
+local activeTab = "inventory"
 local inspectedEggId: string? = nil
 local lastHatchedKey: string? = nil
 local lastOpenedEggId: string? = nil
 local panelOpen = false
-
-local tabOrder = { "race", "eggs", "trails", "inventory" }
 
 local function formatNumber(n: number): string
 	if n >= 1000000 then
@@ -5456,21 +5454,22 @@ screenGui.Parent = playerGui
 
 -- Compact Icon-First Top HUD Bar with Custom Gold Coin Counter
 local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(0, 580, 0, 50)
-topBar.Position = UDim2.new(0.5, -290, 0, 12)
+topBar.Size = UDim2.new(0, 460, 0, 50)
+topBar.Position = UDim2.new(0.5, -230, 0, 12)
 topBar.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 topBar.Parent = screenGui
 addCorner(topBar, 12)
 addStroke(topBar, Color3.fromRGB(51, 65, 85), 1)
 
 local hudRow = Instance.new("Frame")
-hudRow.Size = UDim2.new(1, -114, 1, 0)
-hudRow.Position = UDim2.fromOffset(14, 0)
+hudRow.Size = UDim2.new(1, -24, 1, 0)
+hudRow.Position = UDim2.fromOffset(12, 0)
 hudRow.BackgroundTransparency = 1
 hudRow.Parent = topBar
 
 local hudRowLayout = Instance.new("UIListLayout")
 hudRowLayout.FillDirection = Enum.FillDirection.Horizontal
+hudRowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 hudRowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 hudRowLayout.SortOrder = Enum.SortOrder.LayoutOrder
 hudRowLayout.Padding = UDim.new(0, 14)
@@ -5491,16 +5490,20 @@ statsLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
 statsLabel.Text = "⚡ 15   🐾 0/9   🍀 +0%"
 statsLabel.Parent = hudRow
 
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Size = UDim2.new(0, 92, 0, 34)
-toggleBtn.Position = UDim2.new(1, -102, 0.5, -17)
-toggleBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
-toggleBtn.TextColor3 = Color3.new(1, 1, 1)
-toggleBtn.Font = Enum.Font.GothamBold
-toggleBtn.TextSize = 14
-toggleBtn.Text = "Menu"
-toggleBtn.Parent = topBar
-addCorner(toggleBtn, 8)
+-- Bottom-Left Inventory Button (opens Companion Inventory directly instead of a Menu)
+local inventoryBtn = Instance.new("TextButton")
+inventoryBtn.Name = "InventoryButton"
+inventoryBtn.Size = UDim2.fromOffset(156, 48)
+inventoryBtn.Position = UDim2.new(0, 18, 1, -66)
+inventoryBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
+inventoryBtn.TextColor3 = Color3.new(1, 1, 1)
+inventoryBtn.Font = Enum.Font.GothamBold
+inventoryBtn.TextSize = 16
+inventoryBtn.Text = "🐾 Inventory"
+inventoryBtn.ZIndex = 10
+inventoryBtn.Parent = screenGui
+addCorner(inventoryBtn, 12)
+addStroke(inventoryBtn, Color3.fromRGB(147, 197, 253), 1.5)
 
 -- Compact Race / Result Toast Banner (with optional Gold Coin Icon)
 local raceBanner = Instance.new("Frame")
@@ -5641,36 +5644,44 @@ nearbyRaceBtn.ZIndex = 13
 nearbyRaceBtn.Parent = nearbyCard
 addCorner(nearbyRaceBtn, 8)
 
--- Main Menu Frame
+-- Inventory / Contextual Shop Frame (replaces old multi-tab Menu)
 local mainFrame = Instance.new("Frame")
-mainFrame.Size = UDim2.new(0, 580, 0, 444)
-mainFrame.Position = UDim2.new(0.5, -290, 0, 70)
+mainFrame.Size = UDim2.new(0, 560, 0, 444)
+mainFrame.Position = UDim2.new(0.5, -280, 0.5, -222)
 mainFrame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
 mainFrame.Visible = false
+mainFrame.ZIndex = 14
 mainFrame.Parent = screenGui
 addCorner(mainFrame, 14)
-addStroke(mainFrame, Color3.fromRGB(51, 65, 85), 1)
+addStroke(mainFrame, Color3.fromRGB(51, 65, 85), 1.5)
 
--- Icon-First Tab Bar
-local tabBar = Instance.new("Frame")
-tabBar.Size = UDim2.new(1, -24, 0, 38)
-tabBar.Position = UDim2.fromOffset(12, 12)
-tabBar.BackgroundTransparency = 1
-tabBar.Parent = mainFrame
+local panelHeader = Instance.new("Frame")
+panelHeader.Size = UDim2.new(1, -24, 0, 38)
+panelHeader.Position = UDim2.fromOffset(12, 12)
+panelHeader.BackgroundTransparency = 1
+panelHeader.Parent = mainFrame
 
-local tabLayout = Instance.new("UIListLayout")
-tabLayout.FillDirection = Enum.FillDirection.Horizontal
-tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-tabLayout.Padding = UDim.new(0, 8)
-tabLayout.Parent = tabBar
+local panelTitleLbl = Instance.new("TextLabel")
+panelTitleLbl.Size = UDim2.new(1, -44, 1, 0)
+panelTitleLbl.Position = UDim2.fromOffset(4, 0)
+panelTitleLbl.BackgroundTransparency = 1
+panelTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+panelTitleLbl.Font = Enum.Font.GothamBold
+panelTitleLbl.TextSize = 19
+panelTitleLbl.TextColor3 = Color3.new(1, 1, 1)
+panelTitleLbl.Text = "🐾 Inventory"
+panelTitleLbl.Parent = panelHeader
 
-local tabButtons: { [string]: TextButton } = {}
-local tabDefs = {
-	{ id = "race",      label = "🏁 Race" },
-	{ id = "eggs",      label = "🥚 Eggs" },
-	{ id = "trails",    label = "✨ Trail Shop" },
-	{ id = "inventory", label = "🐾 Pets" },
-}
+local panelCloseBtn = Instance.new("TextButton")
+panelCloseBtn.Size = UDim2.fromOffset(34, 34)
+panelCloseBtn.Position = UDim2.new(1, -34, 0.5, -17)
+panelCloseBtn.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+panelCloseBtn.TextColor3 = Color3.new(1, 1, 1)
+panelCloseBtn.Font = Enum.Font.GothamBold
+panelCloseBtn.TextSize = 15
+panelCloseBtn.Text = "X"
+panelCloseBtn.Parent = panelHeader
+addCorner(panelCloseBtn, 8)
 
 -- Scrolling Content Area
 local contentScroll = Instance.new("ScrollingFrame")
@@ -6066,8 +6077,14 @@ renderContent = function()
 	updateTopStats()
 	updateNearbyCard()
 
-	for id, btn in pairs(tabButtons) do
-		btn.BackgroundColor3 = (id == activeTab) and Color3.fromRGB(37, 99, 235) or Color3.fromRGB(30, 41, 59)
+	if activeTab == "inventory" then
+		panelTitleLbl.Text = "🐾 Inventory"
+	elseif activeTab == "trails" then
+		panelTitleLbl.Text = "✨ Trail Shop"
+	elseif activeTab == "race" then
+		panelTitleLbl.Text = "🏁 Boss Race"
+	else
+		panelTitleLbl.Text = "🥚 Eggs"
 	end
 
 	clearChildrenKeepLayout(contentScroll)
@@ -6638,33 +6655,35 @@ renderContent = function()
 	end
 end
 
--- Create Tab Buttons
-for tIdx, def in ipairs(tabDefs) do
-	local btn = Instance.new("TextButton")
-	btn.LayoutOrder = tIdx
-	btn.Size = UDim2.new(0, 133, 1, 0)
-	btn.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
-	btn.TextColor3 = Color3.new(1, 1, 1)
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 13
-	btn.Text = def.label
-	btn.Parent = tabBar
-	addCorner(btn, 8)
-	tabButtons[def.id] = btn
-	btn.MouseButton1Click:Connect(function()
-		activeTab = def.id
-		renderContent()
-	end)
+local function closeMainPanel()
+	panelOpen = false
+	mainFrame.Visible = false
+	GuiService.SelectedObject = nil
+	updateNearbyCard()
 end
 
-toggleBtn.MouseButton1Click:Connect(function()
-	panelOpen = not panelOpen
-	mainFrame.Visible = panelOpen
-	toggleBtn.Text = panelOpen and "Close" or "Menu"
-	updateNearbyCard()
-	if not panelOpen then
-		GuiService.SelectedObject = nil
+local function openPanelView(viewId: string)
+	activeTab = viewId
+	panelOpen = true
+	mainFrame.Visible = true
+	inspectModal.Visible = false
+	hatchModal.Visible = false
+	renderContent()
+end
+
+inventoryBtn.MouseButton1Click:Connect(function()
+	if isCurrentlyRacing then
+		return
 	end
+	if panelOpen and activeTab == "inventory" then
+		closeMainPanel()
+	else
+		openPanelView("inventory")
+	end
+end)
+
+panelCloseBtn.MouseButton1Click:Connect(function()
+	closeMainPanel()
 end)
 
 nearbyBestBtn.MouseButton1Click:Connect(function()
@@ -6770,7 +6789,7 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
--- Gamepad / Controller Shortcuts (ButtonX = Race near boss, ButtonY = Equip Best, ButtonB = Close, L1/R1 = Switch tabs)
+-- Gamepad / Controller Shortcuts (ButtonX = Race near boss, ButtonY = Equip Best, ButtonB = Close)
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.UserInputType ~= Enum.UserInputType.Gamepad1 then
 		return
@@ -6787,11 +6806,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 			GuiService.SelectedObject = nil
 			updateNearbyCard()
 		elseif mainFrame.Visible then
-			panelOpen = false
-			mainFrame.Visible = false
-			toggleBtn.Text = "Menu"
-			GuiService.SelectedObject = nil
-			updateNearbyCard()
+			closeMainPanel()
 		end
 		return
 	end
@@ -6805,12 +6820,6 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	elseif input.KeyCode == Enum.KeyCode.ButtonY and nearbyCard.Visible and nearbyBossId then
 		ActionRF:InvokeServer("EquipBest")
 		showResultToast("⚡ Best pets equipped!", Color3.fromRGB(147, 197, 253), false)
-	elseif (input.KeyCode == Enum.KeyCode.ButtonL1 or input.KeyCode == Enum.KeyCode.ButtonR1) and mainFrame.Visible then
-		local idx = table.find(tabOrder, activeTab) or 1
-		local delta = (input.KeyCode == Enum.KeyCode.ButtonR1) and 1 or -1
-		local nextIdx = ((idx - 1 + delta) % #tabOrder) + 1
-		activeTab = tabOrder[nextIdx]
-		renderContent()
 	end
 end)
 
@@ -6830,19 +6839,11 @@ SelectBossPromptRE.OnClientEvent:Connect(function(bossId: number)
 		return
 	end
 	selectedBossId = bossId
-	activeTab = "race"
-	panelOpen = true
-	mainFrame.Visible = true
-	toggleBtn.Text = "Close"
-	renderContent()
+	openPanelView("race")
 end)
 
 OpenTabRE.OnClientEvent:Connect(function(tabId: string)
-	activeTab = tabId
-	panelOpen = true
-	mainFrame.Visible = true
-	toggleBtn.Text = "Close"
-	renderContent()
+	openPanelView(tabId)
 end)
 
 -- Authentic full-body running animation during Boss Races
@@ -6926,11 +6927,13 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		inspectModal.Visible = false
 		hatchModal.Visible = false
 		raceBanner.Visible = false
+		inventoryBtn.Visible = false
 		GuiService.SelectedObject = nil
 		startRaceSprintAnim()
 	else
 		isCurrentlyRacing = false
 		stopRaceSprintAnim()
+		inventoryBtn.Visible = true
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result
