@@ -1233,7 +1233,339 @@ local function buildBug(model: Model, root: BasePart, joints: { [string]: JointE
 	return -2.88 + 0.58
 end
 
--- Build any of the 42 named animals (plus exclusive pets) as an articulated 3D Model
+-- Helper for lightweight elemental ParticleEmitters on premium Robux Dragons
+local function addElementalParticles(
+	parent: BasePart,
+	colA: Color3,
+	colB: Color3,
+	rate: number,
+	sizeStart: number,
+	sizeEnd: number,
+	speedMin: number,
+	speedMax: number,
+	riseAccel: number
+)
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "ElementalAura"
+	pe.Color = ColorSequence.new(colA, colB)
+	pe.LightEmission = 0.85
+	pe.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, sizeStart),
+		NumberSequenceKeypoint.new(1, sizeEnd),
+	})
+	pe.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	pe.Lifetime = NumberRange.new(0.45, 0.85)
+	pe.Rate = rate
+	pe.Speed = NumberRange.new(speedMin, speedMax)
+	pe.SpreadAngle = Vector2.new(45, 45)
+	pe.Acceleration = Vector3.new(0, riseAccel, 0)
+	pe.Parent = parent
+end
+
+-- Sculpted 3D Elemental Robux Dragons:
+--   "ice"    -> Ice Dragon (crystal horns, glacier translucent wings, frost shard crest, ice mist)
+--   "lava"   -> Lava Dragon (molten glowing torso, fiery flame mane, blazing wings, fireball tail)
+--   "magma"  -> Magma Dragon (armored volcanic obsidian titan, glowing magma cracks, shoulder vents)
+--   "shadow" -> Shadow Dragon (void-black predator, neon-violet runes, orbiting shadow shards, scythe tail)
+--   "ultra"  -> Ultra Elemental Dragon (4-winged supreme monarch with 4-element wings & orbiting crystal ring!)
+local function buildElementalDragon(model: Model, root: BasePart, joints: { [string]: JointEntry }, variant: string): number
+	local isIce = (variant == "ice")
+	local isLava = (variant == "lava")
+	local isMagma = (variant == "magma")
+	local isShadow = (variant == "shadow")
+	local isUltra = (variant == "ultra")
+
+	local sc = isUltra and 1.24 or (isMagma and 1.12 or (isShadow and 1.08 or 1.04))
+
+	local bodyCol = Color3.fromRGB(56, 189, 248)
+	local chestCol = Color3.fromRGB(224, 242, 254)
+	local headCol = Color3.fromRGB(56, 189, 248)
+	local hornCol = Color3.fromRGB(224, 242, 254)
+	local spineCol = Color3.fromRGB(186, 230, 253)
+	local eyeCol = Color3.fromRGB(224, 242, 254)
+	local wingCol = Color3.fromRGB(125, 211, 252)
+	local wingTrim = Color3.fromRGB(240, 249, 255)
+	local tailTipCol = Color3.fromRGB(186, 230, 253)
+	local pawCol = Color3.fromRGB(14, 116, 144)
+	local bodyMat = Enum.Material.Ice
+	local spineMat = Enum.Material.Neon
+
+	if isLava then
+		bodyCol = Color3.fromRGB(234, 88, 12)
+		chestCol = Color3.fromRGB(253, 224, 71)
+		headCol = Color3.fromRGB(249, 115, 22)
+		hornCol = Color3.fromRGB(254, 240, 138)
+		spineCol = Color3.fromRGB(253, 224, 71)
+		eyeCol = Color3.fromRGB(254, 249, 195)
+		wingCol = Color3.fromRGB(220, 38, 38)
+		wingTrim = Color3.fromRGB(251, 146, 60)
+		tailTipCol = Color3.fromRGB(253, 224, 71)
+		pawCol = Color3.fromRGB(124, 45, 18)
+		bodyMat = Enum.Material.SmoothPlastic
+	elseif isMagma then
+		bodyCol = Color3.fromRGB(34, 30, 36)
+		chestCol = Color3.fromRGB(239, 68, 68)
+		headCol = Color3.fromRGB(38, 34, 40)
+		hornCol = Color3.fromRGB(24, 22, 26)
+		spineCol = Color3.fromRGB(251, 146, 60)
+		eyeCol = Color3.fromRGB(251, 146, 60)
+		wingCol = Color3.fromRGB(48, 32, 36)
+		wingTrim = Color3.fromRGB(239, 68, 68)
+		tailTipCol = Color3.fromRGB(239, 68, 68)
+		pawCol = Color3.fromRGB(24, 22, 26)
+		bodyMat = Enum.Material.Slate
+	elseif isShadow then
+		bodyCol = Color3.fromRGB(14, 14, 22)
+		chestCol = Color3.fromRGB(139, 92, 246)
+		headCol = Color3.fromRGB(16, 16, 26)
+		hornCol = Color3.fromRGB(109, 40, 217)
+		spineCol = Color3.fromRGB(192, 132, 252)
+		eyeCol = Color3.fromRGB(233, 213, 255)
+		wingCol = Color3.fromRGB(30, 16, 52)
+		wingTrim = Color3.fromRGB(168, 85, 247)
+		tailTipCol = Color3.fromRGB(192, 132, 252)
+		pawCol = Color3.fromRGB(88, 28, 135)
+		bodyMat = Enum.Material.SmoothPlastic
+	elseif isUltra then
+		bodyCol = Color3.fromRGB(24, 24, 38)
+		chestCol = Color3.fromRGB(250, 204, 21)
+		headCol = Color3.fromRGB(28, 28, 46)
+		hornCol = Color3.fromRGB(250, 204, 21)
+		spineCol = Color3.fromRGB(56, 189, 248)
+		eyeCol = Color3.fromRGB(255, 255, 255)
+		wingCol = Color3.fromRGB(249, 115, 22)
+		wingTrim = Color3.fromRGB(250, 204, 21)
+		tailTipCol = Color3.fromRGB(56, 189, 248)
+		pawCol = Color3.fromRGB(250, 204, 21)
+		bodyMat = Enum.Material.SmoothPlastic
+	end
+
+	local bs = Vector3.new(1.38 * sc, 1.16 * sc, 2.38 * sc)
+	local body = ellipsoid(model, "Body", bs, bodyCol, bodyMat)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
+
+	-- Radiant elemental chest plate / core
+	local chestMat = (isLava or isMagma or isUltra or isShadow) and Enum.Material.Neon or Enum.Material.Ice
+	local chest = ellipsoid(model, "Chest", Vector3.new(bs.X * 1.06, bs.Y * 0.96, bs.Z * 0.52), chestCol, chestMat)
+	weld(body, chest, CFrame.new(0, -0.04 * sc, -bs.Z * 0.28))
+
+	-- Variant-specific torso armor / fissures / runes
+	if isLava then
+		-- Glowing molten belly stripes & charred basalt shoulder armor
+		for idx = -1, 1 do
+			local band = ellipsoid(model, "LavaBand", Vector3.new(bs.X * 1.05, bs.Y * 0.24, 0.22 * sc), Color3.fromRGB(253, 224, 71), Enum.Material.Neon)
+			weld(body, band, CFrame.new(0, -bs.Y * 0.22, idx * 0.45 * sc))
+		end
+	elseif isMagma then
+		-- Glowing volcanic magma cracks + twin smoking volcanic shoulder vents
+		for _, side in ipairs({ -1, 1 }) do
+			local crack = ellipsoid(model, "MagmaCrack", Vector3.new(0.14 * sc, 0.22 * sc, bs.Z * 0.72), Color3.fromRGB(251, 146, 60), Enum.Material.Neon)
+			weld(body, crack, CFrame.new(side * bs.X * 0.48, 0.08 * sc, 0) * CFrame.Angles(0, 0, side * math.rad(-14)))
+			local vent = capsule(model, "VolcanoVent", Vector3.new(0.42 * sc, 0.58 * sc, 0.42 * sc), bodyCol, Enum.Material.Slate)
+			weld(body, vent, CFrame.new(side * bs.X * 0.42, bs.Y * 0.48, -bs.Z * 0.2) * CFrame.Angles(math.rad(-18), 0, side * math.rad(-26)))
+			local ventGlow = ellipsoid(model, "VentMagma", Vector3.new(0.3 * sc, 0.16 * sc, 0.3 * sc), Color3.fromRGB(251, 146, 60), Enum.Material.Neon)
+			weld(vent, ventGlow, CFrame.new(0, 0.28 * sc, 0))
+		end
+	elseif isShadow then
+		-- Glowing abyssal rib runes along dark void flanks
+		for _, side in ipairs({ -1, 1 }) do
+			for r = -1, 1 do
+				local rune = ellipsoid(model, "ShadowRune", Vector3.new(0.1 * sc, 0.46 * sc, 0.14 * sc), spineCol, Enum.Material.Neon)
+				weld(body, rune, CFrame.new(side * bs.X * 0.48, 0.02, r * 0.42 * sc) * CFrame.Angles(math.rad(16), 0, 0))
+			end
+		end
+	elseif isUltra then
+		-- Golden celestial collar & 4-element inlaid shoulder gems
+		local collar = ellipsoid(model, "CelestialCollar", Vector3.new(bs.X * 1.18, bs.Y * 0.48, 0.56 * sc), Color3.fromRGB(250, 204, 21), Enum.Material.Metal)
+		weld(body, collar, CFrame.new(0, bs.Y * 0.26, -bs.Z * 0.38))
+	end
+
+	-- Smooth sculpted curving dragon neck
+	local hs = Vector3.new(0.96 * sc, 0.84 * sc, 1.44 * sc)
+	local headOff = Vector3.new(0, bs.Y * 0.72, -bs.Z * 0.64)
+	weldBridge(model, body, "DragonNeck", Vector3.new(0, bs.Y * 0.24, -bs.Z * 0.36), headOff, hs.X * 0.82, hs.Y * 0.82, headCol, bodyMat)
+
+	-- Fierce Dragon Head + Articulated Snapping Jaw + Horns
+	local head = ellipsoid(model, "Head", hs, headCol, bodyMat)
+	joint(joints, "head", body, head, CFrame.new(headOff))
+	local snout = ellipsoid(model, "DragonSnout", Vector3.new(0.68 * sc, 0.48 * sc, 0.94 * sc), headCol, bodyMat)
+	weld(head, snout, CFrame.new(0, 0.02 * sc, -0.58 * sc))
+
+	local jaw = ellipsoid(model, "DragonJaw", Vector3.new(0.58 * sc, 0.26 * sc, 0.86 * sc), isMagma and chestCol or headCol, isMagma and Enum.Material.Neon or bodyMat)
+	joint(joints, "jaw", head, jaw, CFrame.new(0, -0.26 * sc, -0.36 * sc), CFrame.new(0, 0.08 * sc, 0.36 * sc))
+
+	-- Glowing predator eyes
+	addEyes(model, head, hs.X * 0.36, hs.Y * 0.14, -hs.Z * 0.36, 0.22 * sc, eyeCol)
+
+	-- Species-specific Dragon Horns & Crown
+	for _, side in ipairs({ -1, 1 }) do
+		local hMat = (isIce or isUltra or isLava) and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		local h1 = capsule(model, "DragonHorn1", Vector3.new(0.15 * sc, 0.64 * sc, 0.15 * sc), hornCol, hMat)
+		weld(head, h1, CFrame.new(side * 0.34 * sc, 0.46 * sc, 0.28 * sc) * CFrame.Angles(math.rad(-42), 0, side * math.rad(-20)))
+		local h2 = capsule(model, "DragonHorn2", Vector3.new(0.11 * sc, 0.56 * sc, 0.11 * sc), isMagma and spineCol or hornCol, (isMagma or isIce or isUltra) and Enum.Material.Neon or hMat)
+		weld(h1, h2, CFrame.new(side * 0.05 * sc, 0.46 * sc, 0.1 * sc) * CFrame.Angles(math.rad(-16), 0, side * math.rad(-10)))
+		if isIce or isShadow then
+			-- Extra jagged side crystal / eclipse cheek horns
+			local cheekHorn = wedge(model, "CheekSpike", Vector3.new(0.12 * sc, 0.42 * sc, 0.2 * sc), spineCol, Enum.Material.Neon)
+			weld(head, cheekHorn, CFrame.new(side * 0.48 * sc, 0.04 * sc, 0.22 * sc) * CFrame.Angles(math.rad(-58), 0, side * math.rad(-38)))
+		end
+	end
+
+	if isIce then
+		-- Central glacial ice crown shard
+		local crown = wedge(model, "IceCrown", Vector3.new(0.16 * sc, 0.52 * sc, 0.3 * sc), Color3.fromRGB(240, 249, 255), Enum.Material.Neon)
+		weld(head, crown, CFrame.new(0, 0.52 * sc, 0.04 * sc) * CFrame.Angles(math.rad(-18), 0, 0))
+	elseif isUltra then
+		-- Radiant diamond prism crown hovering above Ultra Elemental Dragon's brow
+		local prism = ellipsoid(model, "PrismCrown", Vector3.new(0.32 * sc, 0.44 * sc, 0.32 * sc), Color3.fromRGB(56, 189, 248), Enum.Material.Neon)
+		weld(head, prism, CFrame.new(0, 0.64 * sc, -0.04 * sc))
+	end
+
+	-- Dorsal Spine Crests along the back
+	local ultraSpineCols = {
+		Color3.fromRGB(249, 115, 22),
+		Color3.fromRGB(56, 189, 248),
+		Color3.fromRGB(250, 204, 21),
+		Color3.fromRGB(168, 85, 247),
+		Color3.fromRGB(34, 197, 94),
+	}
+	for idx = -2, 2 do
+		local cUse = isUltra and ultraSpineCols[idx + 3] or spineCol
+		local sp = wedge(model, "SpineSpike", Vector3.new(0.18 * sc, (0.46 - math.abs(idx) * 0.04) * sc, 0.32 * sc), cUse, spineMat)
+		weld(body, sp, CFrame.new(0, bs.Y * 0.56, idx * 0.42 * sc))
+	end
+
+	-- Helper to build a pair of articulated elemental dragon wings
+	local function addWingPair(
+		leftKey: string,
+		rightKey: string,
+		span: number,
+		attachY: number,
+		attachZ: number,
+		leftMemCol: Color3,
+		rightMemCol: Color3,
+		leftBoneCol: Color3,
+		rightBoneCol: Color3,
+		membraneMat: Enum.Material,
+		membraneTransp: number
+	)
+		for _, side in ipairs({ -1, 1 }) do
+			local mCol = side < 0 and leftMemCol or rightMemCol
+			local bCol = side < 0 and leftBoneCol or rightBoneCol
+			local key = side < 0 and leftKey or rightKey
+			local wing = ellipsoid(model, key, Vector3.new(span * 0.88, 0.16 * sc, 1.38 * sc), mCol, membraneMat)
+			wing.Transparency = membraneTransp
+			joint(
+				joints,
+				key,
+				body,
+				wing,
+				CFrame.new(side * bs.X * 0.46, attachY, attachZ),
+				CFrame.new(-side * span * 0.42, 0, 0)
+			)
+			local bone = capsule(model, key .. "_Edge", Vector3.new(0.18 * sc, span * 0.94, 0.18 * sc), bCol, Enum.Material.Neon)
+			weld(wing, bone, CFrame.new(0, 0.04 * sc, -0.56 * sc) * CFrame.Angles(0, 0, math.rad(90)))
+			for fIdx = -1, 1 do
+				local finger = ellipsoid(model, key .. "_Finger", Vector3.new(span * 0.54, 0.12 * sc, 0.24 * sc), bCol, Enum.Material.Neon)
+				weld(wing, finger, CFrame.new(side * span * 0.36, 0, (fIdx * 0.34 + 0.12) * sc) * CFrame.Angles(0, side * math.rad(-16 - fIdx * 14), 0))
+			end
+		end
+	end
+
+	local mainSpan = 2.75 * sc
+	if isUltra then
+		-- 4 MASSIVE ELEMENTAL WINGS: Upper (Fire + Ice) and Lower (Shadow + Nature)
+		addWingPair(
+			"wingL", "wingR", mainSpan, bs.Y * 0.36, -0.22 * sc,
+			Color3.fromRGB(249, 115, 22), Color3.fromRGB(56, 189, 248),
+			Color3.fromRGB(253, 224, 71), Color3.fromRGB(224, 242, 254),
+			Enum.Material.Neon, 0.14
+		)
+		addWingPair(
+			"wingL2", "wingR2", mainSpan * 0.78, bs.Y * 0.14, 0.42 * sc,
+			Color3.fromRGB(168, 85, 247), Color3.fromRGB(34, 197, 94),
+			Color3.fromRGB(233, 213, 255), Color3.fromRGB(250, 204, 21),
+			Enum.Material.Neon, 0.18
+		)
+	else
+		local wMat = isIce and Enum.Material.Glass or (isLava and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+		local wTransp = isIce and 0.22 or (isShadow and 0.14 or 0.0)
+		addWingPair("wingL", "wingR", mainSpan, bs.Y * 0.32, -0.12 * sc, wingCol, wingCol, wingTrim, wingTrim, wMat, wTransp)
+	end
+
+	-- Orbiting Elemental Ring (4 glowing elemental crystals for Ultra Elemental Dragon, 3 void shards for Shadow Dragon)
+	if isUltra or isShadow then
+		local ringPivot = basePart(model, "ElemRingPivot", Vector3.new(0.2, 0.2, 0.2), Color3.new(1, 1, 1))
+		ringPivot.Transparency = 1
+		joint(joints, "elemRing", body, ringPivot, CFrame.new(0, 0.2 * sc, 0))
+		local orbColors = isUltra
+			and {
+				Color3.fromRGB(249, 115, 22), -- Fire
+				Color3.fromRGB(56, 189, 248), -- Ice
+				Color3.fromRGB(168, 85, 247), -- Shadow
+				Color3.fromRGB(34, 197, 94),  -- Nature
+			}
+			or {
+				Color3.fromRGB(168, 85, 247),
+				Color3.fromRGB(109, 40, 217),
+				Color3.fromRGB(216, 180, 254),
+			}
+		local radius = isUltra and (2.25 * sc) or (1.85 * sc)
+		for idx, oCol in ipairs(orbColors) do
+			local ang = ((idx - 1) / #orbColors) * math.pi * 2
+			local orb = ellipsoid(model, "ElemOrb_" .. tostring(idx), Vector3.new(0.46 * sc, 0.64 * sc, 0.46 * sc), oCol, Enum.Material.Neon)
+			weld(ringPivot, orb, CFrame.new(math.cos(ang) * radius, 0.25 * sc, math.sin(ang) * radius) * CFrame.Angles(0, -ang, math.rad(18)))
+		end
+	end
+
+	-- 4 Sculpted Dragon Legs with Elemental Claws
+	local legH = 0.88 * sc
+	addOrganicLeg(model, body, joints, "legFL", Vector3.new(-bs.X * 0.38, -bs.Y * 0.3, -bs.Z * 0.32), 0.28 * sc, legH, bodyCol, pawCol, false, nil, false)
+	addOrganicLeg(model, body, joints, "legFR", Vector3.new(bs.X * 0.38, -bs.Y * 0.3, -bs.Z * 0.32), 0.28 * sc, legH, bodyCol, pawCol, false, nil, false)
+	addOrganicLeg(model, body, joints, "legBL", Vector3.new(-bs.X * 0.38, -bs.Y * 0.3, bs.Z * 0.34), 0.28 * sc, legH, bodyCol, pawCol, false, nil, true)
+	addOrganicLeg(model, body, joints, "legBR", Vector3.new(bs.X * 0.38, -bs.Y * 0.3, bs.Z * 0.34), 0.28 * sc, legH, bodyCol, pawCol, false, nil, true)
+
+	-- Articulated Elemental Dragon Tail + Glowing Tip / Fire / Particle Aura
+	addOrganicTail(model, body, joints, Vector3.new(0, 0.1 * sc, bs.Z * 0.48), 2.4 * sc, 0.32 * sc, bodyCol, tailTipCol, 12, false)
+	local tailTip = model:FindFirstChild("TailTip") :: BasePart?
+	if tailTip then
+		tailTip.Material = Enum.Material.Neon
+		if isLava or isMagma then
+			local fire = Instance.new("Fire")
+			fire.Color = isLava and Color3.fromRGB(253, 224, 71) or Color3.fromRGB(251, 146, 60)
+			fire.SecondaryColor = Color3.fromRGB(220, 38, 38)
+			fire.Size = 2.6 * sc
+			fire.Heat = 6
+			fire.Parent = tailTip
+		elseif isIce then
+			local crystalSpike = wedge(model, "IceTailSpike", Vector3.new(0.28 * sc, 0.72 * sc, 0.42 * sc), Color3.fromRGB(224, 242, 254), Enum.Material.Neon)
+			weld(tailTip, crystalSpike, CFrame.new(0, 0.1 * sc, 0.34 * sc) * CFrame.Angles(math.rad(-75), 0, 0))
+		elseif isShadow then
+			local scythe = wedge(model, "ShadowScythe", Vector3.new(0.18 * sc, 0.85 * sc, 0.48 * sc), Color3.fromRGB(192, 132, 252), Enum.Material.Neon)
+			weld(tailTip, scythe, CFrame.new(0, 0.25 * sc, 0.36 * sc) * CFrame.Angles(math.rad(-58), 0, 0))
+		end
+	end
+
+	-- Lightweight Elemental Aura Particles (ice snow, lava/magma embers, shadow wisps, prismatic sparkles)
+	if isIce then
+		addElementalParticles(body, Color3.fromRGB(224, 242, 254), Color3.fromRGB(56, 189, 248), 10, 0.26, 0.06, 0.6, 1.8, -1.5)
+	elseif isLava then
+		addElementalParticles(body, Color3.fromRGB(253, 224, 71), Color3.fromRGB(239, 68, 68), 12, 0.32, 0.08, 1.0, 2.6, 4.0)
+	elseif isMagma then
+		addElementalParticles(body, Color3.fromRGB(251, 146, 60), Color3.fromRGB(153, 27, 27), 12, 0.34, 0.1, 1.0, 2.8, 3.5)
+	elseif isShadow then
+		addElementalParticles(body, Color3.fromRGB(192, 132, 252), Color3.fromRGB(15, 10, 28), 12, 0.36, 0.12, 0.5, 1.6, 1.2)
+	elseif isUltra then
+		addElementalParticles(body, Color3.fromRGB(254, 240, 138), Color3.fromRGB(56, 189, 248), 16, 0.36, 0.08, 1.0, 2.6, 2.0)
+	end
+
+	return isUltra and 1.45 or 1.15
+end
+
+-- Build any of the 42 named animals (plus exclusive & Robux pets) as an articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
 	model.Name = "Pet_" .. animalName
@@ -1790,6 +2122,21 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Bug" then
 		gait = "bug"
 		yOffset = buildBug(model, root, joints)
+	elseif animalName == "Ice Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "ice")
+	elseif animalName == "Lava Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "lava")
+	elseif animalName == "Magma Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "magma")
+	elseif animalName == "Shadow Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "shadow")
+	elseif animalName == "Ultra Elemental Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "ultra")
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -2007,6 +2354,57 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		local antSway = math.sin(t * 7.5 + phase) * math.rad(14)
 		if j.stalkL then j.stalkL.motor.C0 = j.stalkL.baseC0 * CFrame.Angles(antSway, 0, 0) end
 		if j.stalkR then j.stalkR.motor.C0 = j.stalkR.baseC0 * CFrame.Angles(-antSway, 0, 0) end
+
+	elseif rig.gait == "elemental_dragon" then
+		local flapRate = isMoving and 12.5 or 6.2
+		local flapAmp = math.rad(isMoving and 46 or 28)
+		local flap = math.sin(t * flapRate + phase) * flapAmp
+		local flap2 = math.sin(t * flapRate + phase - 0.85) * (flapAmp * 0.82)
+		if j.body then
+			local hover = math.cos(t * flapRate + phase) * (isMoving and 0.34 or 0.24)
+			local pitch = (isMoving and math.rad(-14) or math.rad(3)) + math.sin(t * flapRate + phase) * math.rad(5)
+			local roll = math.sin(t * (isMoving and 4.4 or 2.2) + phase) * math.rad(isMoving and 7 or 3.5)
+			j.body.motor.C0 = j.body.baseC0 * CFrame.new(0, hover, 0) * CFrame.Angles(pitch, 0, roll)
+		end
+		-- Primary elemental wing pair
+		if j.wingL then j.wingL.motor.C0 = j.wingL.baseC0 * CFrame.Angles(0, 0, -flap) end
+		if j.wingR then j.wingR.motor.C0 = j.wingR.baseC0 * CFrame.Angles(0, 0, flap) end
+		-- Secondary lower wing pair (Ultra Elemental Dragon) with graceful phase lag
+		if j.wingL2 then j.wingL2.motor.C0 = j.wingL2.baseC0 * CFrame.Angles(0, 0, -flap2) end
+		if j.wingR2 then j.wingR2.motor.C0 = j.wingR2.baseC0 * CFrame.Angles(0, 0, flap2) end
+		-- Proud head poise + periodic roaring/chomping jaw
+		if j.head then
+			j.head.motor.C0 = j.head.baseC0 * CFrame.Angles(
+				math.sin(t * (isMoving and 8.0 or 3.2) + phase) * math.rad(isMoving and 7 or 4),
+				math.sin(t * 2.4 + phase) * math.rad(6),
+				0
+			)
+		end
+		if j.jaw then
+			local roar = math.max(0, math.sin(t * (isMoving and 4.8 or 2.1) + phase))
+			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(-roar * math.rad(isMoving and 24 or 14), 0, 0)
+		end
+		-- Fluid sweeping dragon tail
+		if j.tail then
+			j.tail.motor.C0 = j.tail.baseC0 * CFrame.Angles(
+				math.sin(t * flapRate + phase) * math.rad(10),
+				math.sin(t * (isMoving and 7.5 or 3.6) + phase) * math.rad(18),
+				0
+			)
+		end
+		-- Continuous orbital crystal / shadow shard ring spin
+		if j.elemRing then
+			local spinRate = isMoving and 3.4 or 1.65
+			local tilt = math.rad(10) * math.sin(t * 1.8 + phase)
+			j.elemRing.motor.C0 = j.elemRing.baseC0 * CFrame.Angles(tilt, t * spinRate + phase, 0)
+		end
+		-- Aerodynamic tucked legs when flying fast, gently hovering when idle
+		local legTuck = isMoving and math.rad(-36) or math.rad(-10)
+		local legSway = math.sin(t * flapRate + phase) * math.rad(8)
+		if j.legFL then j.legFL.motor.C0 = j.legFL.baseC0 * CFrame.Angles(legTuck + legSway, 0, 0) end
+		if j.legFR then j.legFR.motor.C0 = j.legFR.baseC0 * CFrame.Angles(legTuck - legSway, 0, 0) end
+		if j.legBL then j.legBL.motor.C0 = j.legBL.baseC0 * CFrame.Angles(legTuck - legSway, 0, 0) end
+		if j.legBR then j.legBR.motor.C0 = j.legBR.baseC0 * CFrame.Angles(legTuck + legSway, 0, 0) end
 	end
 end
 

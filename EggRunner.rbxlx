@@ -433,6 +433,93 @@ GameConfig.CODES = {
 	},
 }
 
+-- Robux-only Dragon Shop pets (purchasable ONLY with Robux via Developer Products or Game Passes)
+-- Create a Developer Product (recommended, allows buying multiples) or Game Pass in Roblox Creator Hub
+-- at the exact Robux price for each Dragon and paste its numeric ID below.
+GameConfig.ROBUX_PETS = {
+	{
+		id = "lava_dragon",
+		key = "robux:Lava Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(249, 115, 22),
+		accent = Color3.fromRGB(253, 224, 71),
+		name = "Lava Dragon",
+		speed = 13540,
+		robuxPrice = 399,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "🔥",
+		robuxOnly = true,
+	},
+	{
+		id = "ice_dragon",
+		key = "robux:Ice Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(56, 189, 248),
+		accent = Color3.fromRGB(224, 242, 254),
+		name = "Ice Dragon",
+		speed = 15000,
+		robuxPrice = 499,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "❄️",
+		robuxOnly = true,
+	},
+	{
+		id = "magma_dragon",
+		key = "robux:Magma Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(220, 38, 38),
+		accent = Color3.fromRGB(251, 146, 60),
+		name = "Magma Dragon",
+		speed = 18000,
+		robuxPrice = 735,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "🌋",
+		robuxOnly = true,
+	},
+	{
+		id = "shadow_dragon",
+		key = "robux:Shadow Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(139, 92, 246),
+		accent = Color3.fromRGB(216, 180, 254),
+		name = "Shadow Dragon",
+		speed = 32494,
+		robuxPrice = 1352,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "🌑",
+		robuxOnly = true,
+	},
+	{
+		id = "ultra_elemental_dragon",
+		key = "robux:Ultra Elemental Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(250, 204, 21),
+		accent = Color3.fromRGB(56, 189, 248),
+		name = "Ultra Elemental Dragon",
+		speed = 999998,
+		robuxPrice = 19086,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "✨",
+		robuxOnly = true,
+		isPrismatic = true,
+	},
+}
+
 -- Flat lookup map keyed by "eggId:AnimalName"
 GameConfig.ANIMAL_MAP = {}
 for _, egg in ipairs(GameConfig.EGGS) do
@@ -452,6 +539,45 @@ for _, egg in ipairs(GameConfig.EGGS) do
 end
 for _, pet in ipairs(GameConfig.EXCLUSIVE_PETS) do
 	GameConfig.ANIMAL_MAP[pet.key] = pet
+end
+for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+	GameConfig.ANIMAL_MAP[pet.key] = pet
+end
+
+function GameConfig.FindRobuxPet(idOrKey: string?)
+	if not idOrKey then
+		return nil
+	end
+	for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+		if pet.id == idOrKey or pet.key == idOrKey or pet.name == idOrKey then
+			return pet
+		end
+	end
+	return nil
+end
+
+function GameConfig.FindRobuxPetByProductId(productId: number)
+	if not productId or productId <= 0 then
+		return nil
+	end
+	for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+		if pet.devProductId == productId then
+			return pet
+		end
+	end
+	return nil
+end
+
+function GameConfig.FindRobuxPetByPassId(passId: number)
+	if not passId or passId <= 0 then
+		return nil
+	end
+	for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+		if pet.gamePassId == passId then
+			return pet
+		end
+	end
+	return nil
 end
 
 function GameConfig.FindEgg(eggId: string)
@@ -525,7 +651,7 @@ return GameConfig
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="RBX11">
+      <Item class="ModuleScript" referent="RBX6">
         <Properties>
           <string name="Name">AnimalIcons</string>
           <ProtectedString name="Source"><![CDATA[--!strict
@@ -1363,6 +1489,125 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		oval(c, 0.50, 0.32, 0.38, 0.28, dark, 0, z + 4)
 		eyes(c, 0.30, 0.11, 0.10, z + 5, Color3.fromRGB(250, 204, 21))
 	end,
+
+	["Ice Dragon"] = function(c, z)
+		local frost = Color3.fromRGB(56, 189, 248)
+		local deepIce = Color3.fromRGB(2, 132, 199)
+		local crystal = Color3.fromRGB(224, 242, 254)
+		local white = Color3.fromRGB(248, 250, 252)
+		-- Jagged translucent ice crystal horns & frozen wing crests
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.24, 0.17, 0.11, 0.32, crystal, side * 24, 0.18, z + 1)
+			part(c, 0.5 + side * 0.36, 0.32, 0.10, 0.22, frost, side * 44, 0.18, z + 1)
+			part(c, 0.5 + side * 0.38, 0.56, 0.22, 0.14, deepIce, side * -22, 0.2, z + 1)
+		end
+		-- Center icicle crest
+		part(c, 0.50, 0.16, 0.09, 0.24, white, 0, 0.18, z + 2)
+		-- Sleek crystalline ice head & frost snout
+		part(c, 0.50, 0.48, 0.52, 0.44, frost, 0, 0.32, z + 3)
+		part(c, 0.50, 0.68, 0.38, 0.26, deepIce, 0, 0.3, z + 4)
+		oval(c, 0.50, 0.72, 0.24, 0.12, crystal, 0, z + 4)
+		-- Frosty nostrils & glowing ice-white eyes
+		oval(c, 0.42, 0.67, 0.055, 0.055, white, 0, z + 5)
+		oval(c, 0.58, 0.67, 0.055, 0.055, white, 0, z + 5)
+		eyes(c, 0.44, 0.14, 0.12, z + 5, Color3.fromRGB(186, 230, 253))
+	end,
+
+	["Lava Dragon"] = function(c, z)
+		local lava = Color3.fromRGB(249, 115, 22)
+		local fieryRed = Color3.fromRGB(220, 38, 38)
+		local gold = Color3.fromRGB(253, 224, 71)
+		local char = Color3.fromRGB(67, 20, 7)
+		-- Blazing flame crown & curled fiery horns
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.24, 0.18, 0.12, 0.30, gold, side * 30, 0.35, z + 1)
+			part(c, 0.5 + side * 0.36, 0.44, 0.24, 0.18, fieryRed, side * -26, 0.25, z + 1)
+			oval(c, 0.5 + side * 0.14, 0.22, 0.14, 0.20, lava, side * 14, z + 2)
+		end
+		oval(c, 0.50, 0.18, 0.16, 0.24, gold, 0, z + 2)
+		-- Molten bright orange head & fiery red snout
+		part(c, 0.50, 0.50, 0.54, 0.46, lava, 0, 0.32, z + 3)
+		part(c, 0.50, 0.70, 0.40, 0.28, fieryRed, 0, 0.32, z + 4)
+		-- Glowing molten jaw line + smoke nostrils + yellow flame eyes
+		part(c, 0.50, 0.79, 0.28, 0.06, gold, 0, 0.4, z + 5)
+		oval(c, 0.41, 0.68, 0.06, 0.06, char, 0, z + 5)
+		oval(c, 0.59, 0.68, 0.06, 0.06, char, 0, z + 5)
+		eyes(c, 0.46, 0.14, 0.12, z + 5, gold)
+	end,
+
+	["Magma Dragon"] = function(c, z)
+		local obsidian = Color3.fromRGB(30, 27, 32)
+		local basalt = Color3.fromRGB(58, 48, 52)
+		local magmaRed = Color3.fromRGB(239, 68, 68)
+		local magmaGlow = Color3.fromRGB(251, 146, 60)
+		-- Massive double volcanic obsidian horns with glowing magma tips
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.26, 0.18, 0.13, 0.34, obsidian, side * 26, 0.22, z + 1)
+			part(c, 0.5 + side * 0.31, 0.10, 0.09, 0.12, magmaGlow, side * 26, 0.25, z + 2)
+			part(c, 0.5 + side * 0.38, 0.46, 0.24, 0.20, basalt, side * -20, 0.22, z + 1)
+		end
+		-- Heavy armored obsidian skull + molten fissure veins
+		part(c, 0.50, 0.49, 0.58, 0.48, obsidian, 0, 0.28, z + 3)
+		part(c, 0.50, 0.69, 0.44, 0.28, basalt, 0, 0.28, z + 4)
+		-- Glowing lava cracks across brow and cheeks
+		part(c, 0.50, 0.34, 0.06, 0.22, magmaGlow, 0, 0.3, z + 4)
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.22, 0.58, 0.14, 0.05, magmaRed, side * -24, 0.3, z + 4)
+		end
+		-- Burning ember nostrils & blazing red-orange eyes
+		oval(c, 0.41, 0.68, 0.065, 0.065, magmaGlow, 0, z + 5)
+		oval(c, 0.59, 0.68, 0.065, 0.065, magmaGlow, 0, z + 5)
+		eyes(c, 0.46, 0.15, 0.13, z + 5, magmaRed)
+	end,
+
+	["Shadow Dragon"] = function(c, z)
+		local void = Color3.fromRGB(14, 14, 22)
+		local darkViolet = Color3.fromRGB(88, 28, 135)
+		local neonPurple = Color3.fromRGB(192, 132, 252)
+		local brightViolet = Color3.fromRGB(233, 213, 255)
+		-- Tall razor eclipse horns & spectral violet aura wings
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.24, 0.16, 0.10, 0.34, darkViolet, side * 22, 0.22, z + 1)
+			part(c, 0.5 + side * 0.38, 0.36, 0.18, 0.12, neonPurple, side * 38, 0.25, z + 1)
+			part(c, 0.5 + side * 0.36, 0.56, 0.22, 0.16, darkViolet, side * -24, 0.22, z + 1)
+		end
+		-- Sleek pitch-black nocturnal dragon skull + violet cheek wisps
+		part(c, 0.50, 0.48, 0.52, 0.46, void, 0, 0.32, z + 3)
+		part(c, 0.50, 0.69, 0.36, 0.26, void, 0, 0.32, z + 4)
+		part(c, 0.50, 0.32, 0.10, 0.12, neonPurple, 45, 0.15, z + 4)
+		-- Glowing amethyst nostrils & piercing neon-violet eyes
+		oval(c, 0.42, 0.68, 0.055, 0.055, neonPurple, 0, z + 5)
+		oval(c, 0.58, 0.68, 0.055, 0.055, neonPurple, 0, z + 5)
+		eyes(c, 0.46, 0.14, 0.13, z + 5, brightViolet)
+	end,
+
+	["Ultra Elemental Dragon"] = function(c, z)
+		local gold = Color3.fromRGB(250, 204, 21)
+		local darkGold = Color3.fromRGB(180, 120, 12)
+		local ice = Color3.fromRGB(56, 189, 248)
+		local fire = Color3.fromRGB(249, 115, 22)
+		local shadow = Color3.fromRGB(168, 85, 247)
+		local nature = Color3.fromRGB(34, 197, 94)
+		local white = Color3.fromRGB(248, 250, 252)
+		-- 4 Elemental wings/plumes radiating around the crown (Fire, Ice, Shadow, Nature)
+		part(c, 0.16, 0.34, 0.24, 0.15, fire, -34, 0.25, z + 1)
+		part(c, 0.84, 0.34, 0.24, 0.15, ice, 34, 0.25, z + 1)
+		part(c, 0.16, 0.60, 0.24, 0.15, shadow, 28, 0.25, z + 1)
+		part(c, 0.84, 0.60, 0.24, 0.15, nature, -28, 0.25, z + 1)
+		-- Radiant golden celestial horns & prism diamond crown
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.22, 0.16, 0.10, 0.30, gold, side * 24, 0.28, z + 2)
+		end
+		part(c, 0.50, 0.14, 0.14, 0.14, ice, 45, 0.12, z + 3)
+		-- Regal obsidian-and-gold celestial head
+		part(c, 0.50, 0.49, 0.52, 0.44, Color3.fromRGB(24, 24, 38), 0, 0.32, z + 3)
+		part(c, 0.50, 0.68, 0.38, 0.26, darkGold, 0, 0.3, z + 4)
+		part(c, 0.50, 0.34, 0.12, 0.12, gold, 45, 0.12, z + 4)
+		-- Prismatic nostrils & radiant starburst eyes
+		oval(c, 0.42, 0.68, 0.06, 0.06, fire, 0, z + 5)
+		oval(c, 0.58, 0.68, 0.06, 0.06, ice, 0, z + 5)
+		eyes(c, 0.46, 0.14, 0.13, z + 5, white)
+	end,
 }
 
 function AnimalIcons.CreatePortrait(parent: Instance, animalName: string, sizePx: number, zIndex: number?): Frame
@@ -1390,7 +1635,7 @@ return AnimalIcons
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="RBX12">
+      <Item class="ModuleScript" referent="RBX7">
         <Properties>
           <string name="Name">AnimalModels</string>
           <ProtectedString name="Source"><![CDATA[--!strict
@@ -2628,7 +2873,339 @@ local function buildBug(model: Model, root: BasePart, joints: { [string]: JointE
 	return -2.88 + 0.58
 end
 
--- Build any of the 42 named animals (plus exclusive pets) as an articulated 3D Model
+-- Helper for lightweight elemental ParticleEmitters on premium Robux Dragons
+local function addElementalParticles(
+	parent: BasePart,
+	colA: Color3,
+	colB: Color3,
+	rate: number,
+	sizeStart: number,
+	sizeEnd: number,
+	speedMin: number,
+	speedMax: number,
+	riseAccel: number
+)
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "ElementalAura"
+	pe.Color = ColorSequence.new(colA, colB)
+	pe.LightEmission = 0.85
+	pe.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, sizeStart),
+		NumberSequenceKeypoint.new(1, sizeEnd),
+	})
+	pe.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	pe.Lifetime = NumberRange.new(0.45, 0.85)
+	pe.Rate = rate
+	pe.Speed = NumberRange.new(speedMin, speedMax)
+	pe.SpreadAngle = Vector2.new(45, 45)
+	pe.Acceleration = Vector3.new(0, riseAccel, 0)
+	pe.Parent = parent
+end
+
+-- Sculpted 3D Elemental Robux Dragons:
+--   "ice"    -> Ice Dragon (crystal horns, glacier translucent wings, frost shard crest, ice mist)
+--   "lava"   -> Lava Dragon (molten glowing torso, fiery flame mane, blazing wings, fireball tail)
+--   "magma"  -> Magma Dragon (armored volcanic obsidian titan, glowing magma cracks, shoulder vents)
+--   "shadow" -> Shadow Dragon (void-black predator, neon-violet runes, orbiting shadow shards, scythe tail)
+--   "ultra"  -> Ultra Elemental Dragon (4-winged supreme monarch with 4-element wings & orbiting crystal ring!)
+local function buildElementalDragon(model: Model, root: BasePart, joints: { [string]: JointEntry }, variant: string): number
+	local isIce = (variant == "ice")
+	local isLava = (variant == "lava")
+	local isMagma = (variant == "magma")
+	local isShadow = (variant == "shadow")
+	local isUltra = (variant == "ultra")
+
+	local sc = isUltra and 1.24 or (isMagma and 1.12 or (isShadow and 1.08 or 1.04))
+
+	local bodyCol = Color3.fromRGB(56, 189, 248)
+	local chestCol = Color3.fromRGB(224, 242, 254)
+	local headCol = Color3.fromRGB(56, 189, 248)
+	local hornCol = Color3.fromRGB(224, 242, 254)
+	local spineCol = Color3.fromRGB(186, 230, 253)
+	local eyeCol = Color3.fromRGB(224, 242, 254)
+	local wingCol = Color3.fromRGB(125, 211, 252)
+	local wingTrim = Color3.fromRGB(240, 249, 255)
+	local tailTipCol = Color3.fromRGB(186, 230, 253)
+	local pawCol = Color3.fromRGB(14, 116, 144)
+	local bodyMat = Enum.Material.Ice
+	local spineMat = Enum.Material.Neon
+
+	if isLava then
+		bodyCol = Color3.fromRGB(234, 88, 12)
+		chestCol = Color3.fromRGB(253, 224, 71)
+		headCol = Color3.fromRGB(249, 115, 22)
+		hornCol = Color3.fromRGB(254, 240, 138)
+		spineCol = Color3.fromRGB(253, 224, 71)
+		eyeCol = Color3.fromRGB(254, 249, 195)
+		wingCol = Color3.fromRGB(220, 38, 38)
+		wingTrim = Color3.fromRGB(251, 146, 60)
+		tailTipCol = Color3.fromRGB(253, 224, 71)
+		pawCol = Color3.fromRGB(124, 45, 18)
+		bodyMat = Enum.Material.SmoothPlastic
+	elseif isMagma then
+		bodyCol = Color3.fromRGB(34, 30, 36)
+		chestCol = Color3.fromRGB(239, 68, 68)
+		headCol = Color3.fromRGB(38, 34, 40)
+		hornCol = Color3.fromRGB(24, 22, 26)
+		spineCol = Color3.fromRGB(251, 146, 60)
+		eyeCol = Color3.fromRGB(251, 146, 60)
+		wingCol = Color3.fromRGB(48, 32, 36)
+		wingTrim = Color3.fromRGB(239, 68, 68)
+		tailTipCol = Color3.fromRGB(239, 68, 68)
+		pawCol = Color3.fromRGB(24, 22, 26)
+		bodyMat = Enum.Material.Slate
+	elseif isShadow then
+		bodyCol = Color3.fromRGB(14, 14, 22)
+		chestCol = Color3.fromRGB(139, 92, 246)
+		headCol = Color3.fromRGB(16, 16, 26)
+		hornCol = Color3.fromRGB(109, 40, 217)
+		spineCol = Color3.fromRGB(192, 132, 252)
+		eyeCol = Color3.fromRGB(233, 213, 255)
+		wingCol = Color3.fromRGB(30, 16, 52)
+		wingTrim = Color3.fromRGB(168, 85, 247)
+		tailTipCol = Color3.fromRGB(192, 132, 252)
+		pawCol = Color3.fromRGB(88, 28, 135)
+		bodyMat = Enum.Material.SmoothPlastic
+	elseif isUltra then
+		bodyCol = Color3.fromRGB(24, 24, 38)
+		chestCol = Color3.fromRGB(250, 204, 21)
+		headCol = Color3.fromRGB(28, 28, 46)
+		hornCol = Color3.fromRGB(250, 204, 21)
+		spineCol = Color3.fromRGB(56, 189, 248)
+		eyeCol = Color3.fromRGB(255, 255, 255)
+		wingCol = Color3.fromRGB(249, 115, 22)
+		wingTrim = Color3.fromRGB(250, 204, 21)
+		tailTipCol = Color3.fromRGB(56, 189, 248)
+		pawCol = Color3.fromRGB(250, 204, 21)
+		bodyMat = Enum.Material.SmoothPlastic
+	end
+
+	local bs = Vector3.new(1.38 * sc, 1.16 * sc, 2.38 * sc)
+	local body = ellipsoid(model, "Body", bs, bodyCol, bodyMat)
+	joint(joints, "body", root, body, CFrame.new(0, 0, 0))
+
+	-- Radiant elemental chest plate / core
+	local chestMat = (isLava or isMagma or isUltra or isShadow) and Enum.Material.Neon or Enum.Material.Ice
+	local chest = ellipsoid(model, "Chest", Vector3.new(bs.X * 1.06, bs.Y * 0.96, bs.Z * 0.52), chestCol, chestMat)
+	weld(body, chest, CFrame.new(0, -0.04 * sc, -bs.Z * 0.28))
+
+	-- Variant-specific torso armor / fissures / runes
+	if isLava then
+		-- Glowing molten belly stripes & charred basalt shoulder armor
+		for idx = -1, 1 do
+			local band = ellipsoid(model, "LavaBand", Vector3.new(bs.X * 1.05, bs.Y * 0.24, 0.22 * sc), Color3.fromRGB(253, 224, 71), Enum.Material.Neon)
+			weld(body, band, CFrame.new(0, -bs.Y * 0.22, idx * 0.45 * sc))
+		end
+	elseif isMagma then
+		-- Glowing volcanic magma cracks + twin smoking volcanic shoulder vents
+		for _, side in ipairs({ -1, 1 }) do
+			local crack = ellipsoid(model, "MagmaCrack", Vector3.new(0.14 * sc, 0.22 * sc, bs.Z * 0.72), Color3.fromRGB(251, 146, 60), Enum.Material.Neon)
+			weld(body, crack, CFrame.new(side * bs.X * 0.48, 0.08 * sc, 0) * CFrame.Angles(0, 0, side * math.rad(-14)))
+			local vent = capsule(model, "VolcanoVent", Vector3.new(0.42 * sc, 0.58 * sc, 0.42 * sc), bodyCol, Enum.Material.Slate)
+			weld(body, vent, CFrame.new(side * bs.X * 0.42, bs.Y * 0.48, -bs.Z * 0.2) * CFrame.Angles(math.rad(-18), 0, side * math.rad(-26)))
+			local ventGlow = ellipsoid(model, "VentMagma", Vector3.new(0.3 * sc, 0.16 * sc, 0.3 * sc), Color3.fromRGB(251, 146, 60), Enum.Material.Neon)
+			weld(vent, ventGlow, CFrame.new(0, 0.28 * sc, 0))
+		end
+	elseif isShadow then
+		-- Glowing abyssal rib runes along dark void flanks
+		for _, side in ipairs({ -1, 1 }) do
+			for r = -1, 1 do
+				local rune = ellipsoid(model, "ShadowRune", Vector3.new(0.1 * sc, 0.46 * sc, 0.14 * sc), spineCol, Enum.Material.Neon)
+				weld(body, rune, CFrame.new(side * bs.X * 0.48, 0.02, r * 0.42 * sc) * CFrame.Angles(math.rad(16), 0, 0))
+			end
+		end
+	elseif isUltra then
+		-- Golden celestial collar & 4-element inlaid shoulder gems
+		local collar = ellipsoid(model, "CelestialCollar", Vector3.new(bs.X * 1.18, bs.Y * 0.48, 0.56 * sc), Color3.fromRGB(250, 204, 21), Enum.Material.Metal)
+		weld(body, collar, CFrame.new(0, bs.Y * 0.26, -bs.Z * 0.38))
+	end
+
+	-- Smooth sculpted curving dragon neck
+	local hs = Vector3.new(0.96 * sc, 0.84 * sc, 1.44 * sc)
+	local headOff = Vector3.new(0, bs.Y * 0.72, -bs.Z * 0.64)
+	weldBridge(model, body, "DragonNeck", Vector3.new(0, bs.Y * 0.24, -bs.Z * 0.36), headOff, hs.X * 0.82, hs.Y * 0.82, headCol, bodyMat)
+
+	-- Fierce Dragon Head + Articulated Snapping Jaw + Horns
+	local head = ellipsoid(model, "Head", hs, headCol, bodyMat)
+	joint(joints, "head", body, head, CFrame.new(headOff))
+	local snout = ellipsoid(model, "DragonSnout", Vector3.new(0.68 * sc, 0.48 * sc, 0.94 * sc), headCol, bodyMat)
+	weld(head, snout, CFrame.new(0, 0.02 * sc, -0.58 * sc))
+
+	local jaw = ellipsoid(model, "DragonJaw", Vector3.new(0.58 * sc, 0.26 * sc, 0.86 * sc), isMagma and chestCol or headCol, isMagma and Enum.Material.Neon or bodyMat)
+	joint(joints, "jaw", head, jaw, CFrame.new(0, -0.26 * sc, -0.36 * sc), CFrame.new(0, 0.08 * sc, 0.36 * sc))
+
+	-- Glowing predator eyes
+	addEyes(model, head, hs.X * 0.36, hs.Y * 0.14, -hs.Z * 0.36, 0.22 * sc, eyeCol)
+
+	-- Species-specific Dragon Horns & Crown
+	for _, side in ipairs({ -1, 1 }) do
+		local hMat = (isIce or isUltra or isLava) and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		local h1 = capsule(model, "DragonHorn1", Vector3.new(0.15 * sc, 0.64 * sc, 0.15 * sc), hornCol, hMat)
+		weld(head, h1, CFrame.new(side * 0.34 * sc, 0.46 * sc, 0.28 * sc) * CFrame.Angles(math.rad(-42), 0, side * math.rad(-20)))
+		local h2 = capsule(model, "DragonHorn2", Vector3.new(0.11 * sc, 0.56 * sc, 0.11 * sc), isMagma and spineCol or hornCol, (isMagma or isIce or isUltra) and Enum.Material.Neon or hMat)
+		weld(h1, h2, CFrame.new(side * 0.05 * sc, 0.46 * sc, 0.1 * sc) * CFrame.Angles(math.rad(-16), 0, side * math.rad(-10)))
+		if isIce or isShadow then
+			-- Extra jagged side crystal / eclipse cheek horns
+			local cheekHorn = wedge(model, "CheekSpike", Vector3.new(0.12 * sc, 0.42 * sc, 0.2 * sc), spineCol, Enum.Material.Neon)
+			weld(head, cheekHorn, CFrame.new(side * 0.48 * sc, 0.04 * sc, 0.22 * sc) * CFrame.Angles(math.rad(-58), 0, side * math.rad(-38)))
+		end
+	end
+
+	if isIce then
+		-- Central glacial ice crown shard
+		local crown = wedge(model, "IceCrown", Vector3.new(0.16 * sc, 0.52 * sc, 0.3 * sc), Color3.fromRGB(240, 249, 255), Enum.Material.Neon)
+		weld(head, crown, CFrame.new(0, 0.52 * sc, 0.04 * sc) * CFrame.Angles(math.rad(-18), 0, 0))
+	elseif isUltra then
+		-- Radiant diamond prism crown hovering above Ultra Elemental Dragon's brow
+		local prism = ellipsoid(model, "PrismCrown", Vector3.new(0.32 * sc, 0.44 * sc, 0.32 * sc), Color3.fromRGB(56, 189, 248), Enum.Material.Neon)
+		weld(head, prism, CFrame.new(0, 0.64 * sc, -0.04 * sc))
+	end
+
+	-- Dorsal Spine Crests along the back
+	local ultraSpineCols = {
+		Color3.fromRGB(249, 115, 22),
+		Color3.fromRGB(56, 189, 248),
+		Color3.fromRGB(250, 204, 21),
+		Color3.fromRGB(168, 85, 247),
+		Color3.fromRGB(34, 197, 94),
+	}
+	for idx = -2, 2 do
+		local cUse = isUltra and ultraSpineCols[idx + 3] or spineCol
+		local sp = wedge(model, "SpineSpike", Vector3.new(0.18 * sc, (0.46 - math.abs(idx) * 0.04) * sc, 0.32 * sc), cUse, spineMat)
+		weld(body, sp, CFrame.new(0, bs.Y * 0.56, idx * 0.42 * sc))
+	end
+
+	-- Helper to build a pair of articulated elemental dragon wings
+	local function addWingPair(
+		leftKey: string,
+		rightKey: string,
+		span: number,
+		attachY: number,
+		attachZ: number,
+		leftMemCol: Color3,
+		rightMemCol: Color3,
+		leftBoneCol: Color3,
+		rightBoneCol: Color3,
+		membraneMat: Enum.Material,
+		membraneTransp: number
+	)
+		for _, side in ipairs({ -1, 1 }) do
+			local mCol = side < 0 and leftMemCol or rightMemCol
+			local bCol = side < 0 and leftBoneCol or rightBoneCol
+			local key = side < 0 and leftKey or rightKey
+			local wing = ellipsoid(model, key, Vector3.new(span * 0.88, 0.16 * sc, 1.38 * sc), mCol, membraneMat)
+			wing.Transparency = membraneTransp
+			joint(
+				joints,
+				key,
+				body,
+				wing,
+				CFrame.new(side * bs.X * 0.46, attachY, attachZ),
+				CFrame.new(-side * span * 0.42, 0, 0)
+			)
+			local bone = capsule(model, key .. "_Edge", Vector3.new(0.18 * sc, span * 0.94, 0.18 * sc), bCol, Enum.Material.Neon)
+			weld(wing, bone, CFrame.new(0, 0.04 * sc, -0.56 * sc) * CFrame.Angles(0, 0, math.rad(90)))
+			for fIdx = -1, 1 do
+				local finger = ellipsoid(model, key .. "_Finger", Vector3.new(span * 0.54, 0.12 * sc, 0.24 * sc), bCol, Enum.Material.Neon)
+				weld(wing, finger, CFrame.new(side * span * 0.36, 0, (fIdx * 0.34 + 0.12) * sc) * CFrame.Angles(0, side * math.rad(-16 - fIdx * 14), 0))
+			end
+		end
+	end
+
+	local mainSpan = 2.75 * sc
+	if isUltra then
+		-- 4 MASSIVE ELEMENTAL WINGS: Upper (Fire + Ice) and Lower (Shadow + Nature)
+		addWingPair(
+			"wingL", "wingR", mainSpan, bs.Y * 0.36, -0.22 * sc,
+			Color3.fromRGB(249, 115, 22), Color3.fromRGB(56, 189, 248),
+			Color3.fromRGB(253, 224, 71), Color3.fromRGB(224, 242, 254),
+			Enum.Material.Neon, 0.14
+		)
+		addWingPair(
+			"wingL2", "wingR2", mainSpan * 0.78, bs.Y * 0.14, 0.42 * sc,
+			Color3.fromRGB(168, 85, 247), Color3.fromRGB(34, 197, 94),
+			Color3.fromRGB(233, 213, 255), Color3.fromRGB(250, 204, 21),
+			Enum.Material.Neon, 0.18
+		)
+	else
+		local wMat = isIce and Enum.Material.Glass or (isLava and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+		local wTransp = isIce and 0.22 or (isShadow and 0.14 or 0.0)
+		addWingPair("wingL", "wingR", mainSpan, bs.Y * 0.32, -0.12 * sc, wingCol, wingCol, wingTrim, wingTrim, wMat, wTransp)
+	end
+
+	-- Orbiting Elemental Ring (4 glowing elemental crystals for Ultra Elemental Dragon, 3 void shards for Shadow Dragon)
+	if isUltra or isShadow then
+		local ringPivot = basePart(model, "ElemRingPivot", Vector3.new(0.2, 0.2, 0.2), Color3.new(1, 1, 1))
+		ringPivot.Transparency = 1
+		joint(joints, "elemRing", body, ringPivot, CFrame.new(0, 0.2 * sc, 0))
+		local orbColors = isUltra
+			and {
+				Color3.fromRGB(249, 115, 22), -- Fire
+				Color3.fromRGB(56, 189, 248), -- Ice
+				Color3.fromRGB(168, 85, 247), -- Shadow
+				Color3.fromRGB(34, 197, 94),  -- Nature
+			}
+			or {
+				Color3.fromRGB(168, 85, 247),
+				Color3.fromRGB(109, 40, 217),
+				Color3.fromRGB(216, 180, 254),
+			}
+		local radius = isUltra and (2.25 * sc) or (1.85 * sc)
+		for idx, oCol in ipairs(orbColors) do
+			local ang = ((idx - 1) / #orbColors) * math.pi * 2
+			local orb = ellipsoid(model, "ElemOrb_" .. tostring(idx), Vector3.new(0.46 * sc, 0.64 * sc, 0.46 * sc), oCol, Enum.Material.Neon)
+			weld(ringPivot, orb, CFrame.new(math.cos(ang) * radius, 0.25 * sc, math.sin(ang) * radius) * CFrame.Angles(0, -ang, math.rad(18)))
+		end
+	end
+
+	-- 4 Sculpted Dragon Legs with Elemental Claws
+	local legH = 0.88 * sc
+	addOrganicLeg(model, body, joints, "legFL", Vector3.new(-bs.X * 0.38, -bs.Y * 0.3, -bs.Z * 0.32), 0.28 * sc, legH, bodyCol, pawCol, false, nil, false)
+	addOrganicLeg(model, body, joints, "legFR", Vector3.new(bs.X * 0.38, -bs.Y * 0.3, -bs.Z * 0.32), 0.28 * sc, legH, bodyCol, pawCol, false, nil, false)
+	addOrganicLeg(model, body, joints, "legBL", Vector3.new(-bs.X * 0.38, -bs.Y * 0.3, bs.Z * 0.34), 0.28 * sc, legH, bodyCol, pawCol, false, nil, true)
+	addOrganicLeg(model, body, joints, "legBR", Vector3.new(bs.X * 0.38, -bs.Y * 0.3, bs.Z * 0.34), 0.28 * sc, legH, bodyCol, pawCol, false, nil, true)
+
+	-- Articulated Elemental Dragon Tail + Glowing Tip / Fire / Particle Aura
+	addOrganicTail(model, body, joints, Vector3.new(0, 0.1 * sc, bs.Z * 0.48), 2.4 * sc, 0.32 * sc, bodyCol, tailTipCol, 12, false)
+	local tailTip = model:FindFirstChild("TailTip") :: BasePart?
+	if tailTip then
+		tailTip.Material = Enum.Material.Neon
+		if isLava or isMagma then
+			local fire = Instance.new("Fire")
+			fire.Color = isLava and Color3.fromRGB(253, 224, 71) or Color3.fromRGB(251, 146, 60)
+			fire.SecondaryColor = Color3.fromRGB(220, 38, 38)
+			fire.Size = 2.6 * sc
+			fire.Heat = 6
+			fire.Parent = tailTip
+		elseif isIce then
+			local crystalSpike = wedge(model, "IceTailSpike", Vector3.new(0.28 * sc, 0.72 * sc, 0.42 * sc), Color3.fromRGB(224, 242, 254), Enum.Material.Neon)
+			weld(tailTip, crystalSpike, CFrame.new(0, 0.1 * sc, 0.34 * sc) * CFrame.Angles(math.rad(-75), 0, 0))
+		elseif isShadow then
+			local scythe = wedge(model, "ShadowScythe", Vector3.new(0.18 * sc, 0.85 * sc, 0.48 * sc), Color3.fromRGB(192, 132, 252), Enum.Material.Neon)
+			weld(tailTip, scythe, CFrame.new(0, 0.25 * sc, 0.36 * sc) * CFrame.Angles(math.rad(-58), 0, 0))
+		end
+	end
+
+	-- Lightweight Elemental Aura Particles (ice snow, lava/magma embers, shadow wisps, prismatic sparkles)
+	if isIce then
+		addElementalParticles(body, Color3.fromRGB(224, 242, 254), Color3.fromRGB(56, 189, 248), 10, 0.26, 0.06, 0.6, 1.8, -1.5)
+	elseif isLava then
+		addElementalParticles(body, Color3.fromRGB(253, 224, 71), Color3.fromRGB(239, 68, 68), 12, 0.32, 0.08, 1.0, 2.6, 4.0)
+	elseif isMagma then
+		addElementalParticles(body, Color3.fromRGB(251, 146, 60), Color3.fromRGB(153, 27, 27), 12, 0.34, 0.1, 1.0, 2.8, 3.5)
+	elseif isShadow then
+		addElementalParticles(body, Color3.fromRGB(192, 132, 252), Color3.fromRGB(15, 10, 28), 12, 0.36, 0.12, 0.5, 1.6, 1.2)
+	elseif isUltra then
+		addElementalParticles(body, Color3.fromRGB(254, 240, 138), Color3.fromRGB(56, 189, 248), 16, 0.36, 0.08, 1.0, 2.6, 2.0)
+	end
+
+	return isUltra and 1.45 or 1.15
+end
+
+-- Build any of the 42 named animals (plus exclusive & Robux pets) as an articulated 3D Model
 function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Instance): AnimalRig
 	local model = Instance.new("Model")
 	model.Name = "Pet_" .. animalName
@@ -3185,6 +3762,21 @@ function AnimalModels.Build(animalName: string, spawnCFrame: CFrame, parent: Ins
 	elseif animalName == "Bug" then
 		gait = "bug"
 		yOffset = buildBug(model, root, joints)
+	elseif animalName == "Ice Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "ice")
+	elseif animalName == "Lava Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "lava")
+	elseif animalName == "Magma Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "magma")
+	elseif animalName == "Shadow Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "shadow")
+	elseif animalName == "Ultra Elemental Dragon" then
+		gait = "elemental_dragon"
+		yOffset = buildElementalDragon(model, root, joints, "ultra")
 	else
 		yOffset = buildQuadruped(model, root, joints, {
 			bodySize = Vector3.new(0.95, 0.85, 1.6),
@@ -3402,6 +3994,57 @@ function AnimalModels.Animate(rig: AnimalRig, t: number, phase: number, isMoving
 		local antSway = math.sin(t * 7.5 + phase) * math.rad(14)
 		if j.stalkL then j.stalkL.motor.C0 = j.stalkL.baseC0 * CFrame.Angles(antSway, 0, 0) end
 		if j.stalkR then j.stalkR.motor.C0 = j.stalkR.baseC0 * CFrame.Angles(-antSway, 0, 0) end
+
+	elseif rig.gait == "elemental_dragon" then
+		local flapRate = isMoving and 12.5 or 6.2
+		local flapAmp = math.rad(isMoving and 46 or 28)
+		local flap = math.sin(t * flapRate + phase) * flapAmp
+		local flap2 = math.sin(t * flapRate + phase - 0.85) * (flapAmp * 0.82)
+		if j.body then
+			local hover = math.cos(t * flapRate + phase) * (isMoving and 0.34 or 0.24)
+			local pitch = (isMoving and math.rad(-14) or math.rad(3)) + math.sin(t * flapRate + phase) * math.rad(5)
+			local roll = math.sin(t * (isMoving and 4.4 or 2.2) + phase) * math.rad(isMoving and 7 or 3.5)
+			j.body.motor.C0 = j.body.baseC0 * CFrame.new(0, hover, 0) * CFrame.Angles(pitch, 0, roll)
+		end
+		-- Primary elemental wing pair
+		if j.wingL then j.wingL.motor.C0 = j.wingL.baseC0 * CFrame.Angles(0, 0, -flap) end
+		if j.wingR then j.wingR.motor.C0 = j.wingR.baseC0 * CFrame.Angles(0, 0, flap) end
+		-- Secondary lower wing pair (Ultra Elemental Dragon) with graceful phase lag
+		if j.wingL2 then j.wingL2.motor.C0 = j.wingL2.baseC0 * CFrame.Angles(0, 0, -flap2) end
+		if j.wingR2 then j.wingR2.motor.C0 = j.wingR2.baseC0 * CFrame.Angles(0, 0, flap2) end
+		-- Proud head poise + periodic roaring/chomping jaw
+		if j.head then
+			j.head.motor.C0 = j.head.baseC0 * CFrame.Angles(
+				math.sin(t * (isMoving and 8.0 or 3.2) + phase) * math.rad(isMoving and 7 or 4),
+				math.sin(t * 2.4 + phase) * math.rad(6),
+				0
+			)
+		end
+		if j.jaw then
+			local roar = math.max(0, math.sin(t * (isMoving and 4.8 or 2.1) + phase))
+			j.jaw.motor.C0 = j.jaw.baseC0 * CFrame.Angles(-roar * math.rad(isMoving and 24 or 14), 0, 0)
+		end
+		-- Fluid sweeping dragon tail
+		if j.tail then
+			j.tail.motor.C0 = j.tail.baseC0 * CFrame.Angles(
+				math.sin(t * flapRate + phase) * math.rad(10),
+				math.sin(t * (isMoving and 7.5 or 3.6) + phase) * math.rad(18),
+				0
+			)
+		end
+		-- Continuous orbital crystal / shadow shard ring spin
+		if j.elemRing then
+			local spinRate = isMoving and 3.4 or 1.65
+			local tilt = math.rad(10) * math.sin(t * 1.8 + phase)
+			j.elemRing.motor.C0 = j.elemRing.baseC0 * CFrame.Angles(tilt, t * spinRate + phase, 0)
+		end
+		-- Aerodynamic tucked legs when flying fast, gently hovering when idle
+		local legTuck = isMoving and math.rad(-36) or math.rad(-10)
+		local legSway = math.sin(t * flapRate + phase) * math.rad(8)
+		if j.legFL then j.legFL.motor.C0 = j.legFL.baseC0 * CFrame.Angles(legTuck + legSway, 0, 0) end
+		if j.legFR then j.legFR.motor.C0 = j.legFR.baseC0 * CFrame.Angles(legTuck - legSway, 0, 0) end
+		if j.legBL then j.legBL.motor.C0 = j.legBL.baseC0 * CFrame.Angles(legTuck - legSway, 0, 0) end
+		if j.legBR then j.legBR.motor.C0 = j.legBR.baseC0 * CFrame.Angles(legTuck + legSway, 0, 0) end
 	end
 end
 
@@ -3411,11 +4054,11 @@ return AnimalModels
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="RBX6">
+  <Item class="ServerScriptService" referent="RBX8">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="RBX7">
+    <Item class="Script" referent="RBX9">
       <Properties>
         <string name="Name">GameServer</string>
         <ProtectedString name="Source"><![CDATA[--!strict
@@ -3490,6 +4133,7 @@ type PlayerState = {
 	beatenBosses: { [string]: boolean },
 	hasExtraPetSlot: boolean,
 	redeemedCodes: { [string]: boolean },
+	grantedRobuxPasses: { [string]: boolean },
 }
 
 type BossRig = {
@@ -3516,6 +4160,7 @@ local activeRaces: { [Player]: boolean } = {}
 local companionModels: { [Player]: { AnimalModels.AnimalRig } } = {}
 local lastPlayerPos: { [Player]: Vector3 } = {}
 local hoverBosses: { { hrp: BasePart, baseCF: CFrame, phase: number } } = {}
+local showcaseDragons: { { rig: AnimalModels.AnimalRig, phase: number } } = {}
 local traderRigRef: TraderRig? = nil
 
 local TRACK_START_Z = -70
@@ -3533,6 +4178,7 @@ local function defaultState(): PlayerState
 		beatenBosses = {},
 		hasExtraPetSlot = false,
 		redeemedCodes = {},
+		grantedRobuxPasses = {},
 	}
 end
 
@@ -3554,6 +4200,7 @@ local function loadPlayerState(player: Player): PlayerState
 		state.beatenBosses = type(saved.beatenBosses) == "table" and saved.beatenBosses or {}
 		state.hasExtraPetSlot = saved.hasExtraPetSlot == true
 		state.redeemedCodes = type(saved.redeemedCodes) == "table" and saved.redeemedCodes or {}
+		state.grantedRobuxPasses = type(saved.grantedRobuxPasses) == "table" and saved.grantedRobuxPasses or {}
 	end
 	return state
 end
@@ -3634,6 +4281,18 @@ local function formatShort(n: number): string
 		return string.format("%.1fK", n / 1000)
 	end
 	return tostring(math.floor(n))
+end
+
+local function formatComma(n: number): string
+	local s = tostring(math.floor(n))
+	while true do
+		local nextStr, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
+		s = nextStr
+		if k == 0 then
+			break
+		end
+	end
+	return s
 end
 
 local function makeSign(parent: BasePart, text: string, offsetY: number, width: number, height: number, textColor: Color3?)
@@ -4543,6 +5202,188 @@ local function buildTrailTraderShop(world: Folder)
 	addWorldTrigger(counter, "Open", "Trail Shop", openTrails, Enum.KeyCode.ButtonX)
 end
 
+-- Grand 3D Robux Dragon Showcase Pavilion (left of Spawn, displaying all 5 live animated Elemental Dragons)
+local function buildRobuxDragonShop(world: Folder)
+	local shopFolder = Instance.new("Folder")
+	shopFolder.Name = "RobuxDragonShop"
+	shopFolder.Parent = world
+
+	local center = Vector3.new(-24, 0, 47)
+	local baseCF = CFrame.lookAt(center, Vector3.new(-18, 0, 20))
+
+	local function addPart(name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, canCollide: boolean?, transparency: number?): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = baseCF * offset
+		p.Anchored = true
+		p.CanCollide = if canCollide == nil then true else canCollide
+		p.Color = color
+		p.Material = material
+		p.Transparency = transparency or 0
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = shopFolder
+		return p
+	end
+
+	local obsidian = Color3.fromRGB(17, 24, 39)
+	local slateDark = Color3.fromRGB(30, 41, 59)
+	local goldTrim = Color3.fromRGB(250, 204, 21)
+
+	-- Tiered dark obsidian stage with glowing golden trim
+	addPart("DragonDeck", Vector3.new(28, 0.7, 9.2), CFrame.new(0, 0.35, 0.6), obsidian, Enum.Material.SmoothPlastic)
+	addPart("DeckGoldFront", Vector3.new(28.4, 0.22, 0.38), CFrame.new(0, 0.72, -4.0), goldTrim, Enum.Material.Neon, false)
+	addPart("DeckGoldBack", Vector3.new(28.4, 0.22, 0.38), CFrame.new(0, 0.72, 5.2), goldTrim, Enum.Material.Neon, false)
+
+	-- Ornate back arch pillars + "\u{E002} Dragon Shop" marquee board
+	for _, px in ipairs({ -12.6, 12.6 }) do
+		addPart("ArchPillar", Vector3.new(1.2, 12.5, 1.2), CFrame.new(px, 6.9, 4.4), slateDark, Enum.Material.Metal)
+		addPart("PillarGlow", Vector3.new(0.35, 12.0, 0.35), CFrame.new(px, 6.9, 3.7), goldTrim, Enum.Material.Neon, false)
+		local orb = addPart("PillarOrb", Vector3.new(1.8, 1.8, 1.8), CFrame.new(px, 13.7, 4.4), goldTrim, Enum.Material.Neon, false)
+		orb.Shape = Enum.PartType.Ball
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(254, 240, 138)
+		light.Range = 28
+		light.Brightness = 1.5
+		light.Parent = orb
+	end
+
+	addPart("SignFrame", Vector3.new(15.2, 3.0, 0.44), CFrame.new(0, 12.6, 4.4), goldTrim, Enum.Material.Neon, false)
+	local signBoard = addPart("DragonShopSign", Vector3.new(14.4, 2.4, 0.65), CFrame.new(0, 12.6, 4.4), obsidian, Enum.Material.SmoothPlastic)
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "DragonShopSurface_" .. face.Name
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 55
+		sg.LightInfluence = 0.1
+		sg.Parent = signBoard
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(0.95, 0.86)
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Position = UDim2.fromScale(0.5, 0.5)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.Text = "\u{E002} Dragon Shop"
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(254, 240, 138)
+		lbl.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+		lbl.TextStrokeTransparency = 0.12
+		lbl.Parent = sg
+	end
+
+	local openDragonShop = function(player: Player)
+		OpenTabRE:FireClient(player, "robux_shop")
+	end
+
+	-- Display all 5 live animated Robux Dragons in a heroic crescent (Ultra Elemental Dragon elevated at center!)
+	local showcaseOrder = {
+		{ id = "lava_dragon",            x = -10.8, z = -0.3, pedH = 1.4, phase = 0.2 },
+		{ id = "ice_dragon",             x = -5.4,  z = 0.5,  pedH = 1.9, phase = 1.5 },
+		{ id = "ultra_elemental_dragon", x = 0.0,   z = 1.3,  pedH = 2.8, phase = 2.7 },
+		{ id = "magma_dragon",           x = 5.4,   z = 0.5,  pedH = 1.9, phase = 4.0 },
+		{ id = "shadow_dragon",          x = 10.8,  z = -0.3, pedH = 1.4, phase = 5.2 },
+	}
+
+	for _, slot in ipairs(showcaseOrder) do
+		local pet = GameConfig.FindRobuxPet(slot.id)
+		if pet then
+			local pedCol = pet.isPrismatic and goldTrim or pet.eggColor
+			local ped = addPart(
+				"DragonPed_" .. pet.id,
+				Vector3.new(4.2, slot.pedH, 4.2),
+				CFrame.new(slot.x, 0.7 + slot.pedH * 0.5, slot.z),
+				slateDark,
+				Enum.Material.SmoothPlastic
+			)
+			addPart(
+				"DragonPedGlow_" .. pet.id,
+				Vector3.new(4.45, 0.22, 4.45),
+				CFrame.new(slot.x, 0.7 + slot.pedH + 0.08, slot.z),
+				pedCol,
+				Enum.Material.Neon,
+				false
+			)
+
+			local hoverLift = pet.isPrismatic and 2.85 or 2.4
+			local dragonCF = baseCF * CFrame.new(slot.x, 0.7 + slot.pedH + hoverLift, slot.z)
+			local rig = AnimalModels.Build(pet.name, dragonCF, shopFolder)
+			table.insert(showcaseDragons, { rig = rig, phase = slot.phase })
+
+			-- Overhead Billboard showing Dragon Name, Speed, and Robux Price
+			local signAnchor = addPart(
+				"DragonTag_" .. pet.id,
+				Vector3.new(0.4, 0.4, 0.4),
+				CFrame.new(slot.x, 0.7 + slot.pedH + (pet.isPrismatic and 6.2 or 5.35), slot.z),
+				Color3.new(1, 1, 1),
+				Enum.Material.SmoothPlastic,
+				false,
+				1
+			)
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(180, 74)
+			bb.StudsOffset = Vector3.new(0, 0.6, 0)
+			bb.MaxDistance = 85
+			bb.Parent = signAnchor
+
+			local card = Instance.new("Frame")
+			card.Size = UDim2.fromScale(1, 1)
+			card.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+			card.BackgroundTransparency = 0.12
+			card.Parent = bb
+			local cCorner = Instance.new("UICorner")
+			cCorner.CornerRadius = UDim.new(0, 10)
+			cCorner.Parent = card
+			local cStroke = Instance.new("UIStroke")
+			cStroke.Color = pedCol
+			cStroke.Thickness = 2
+			cStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			cStroke.Parent = card
+
+			local nameLbl = Instance.new("TextLabel")
+			nameLbl.Size = UDim2.new(1, -8, 0, 22)
+			nameLbl.Position = UDim2.fromOffset(4, 4)
+			nameLbl.BackgroundTransparency = 1
+			nameLbl.Font = Enum.Font.GothamBlack
+			nameLbl.TextSize = 13
+			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+			nameLbl.TextColor3 = pet.isPrismatic and Color3.fromRGB(254, 240, 138) or Color3.new(1, 1, 1)
+			nameLbl.Text = pet.name
+			nameLbl.Parent = card
+
+			local spdLbl = Instance.new("TextLabel")
+			spdLbl.Size = UDim2.new(1, -8, 0, 20)
+			spdLbl.Position = UDim2.fromOffset(4, 26)
+			spdLbl.BackgroundTransparency = 1
+			spdLbl.Font = Enum.Font.GothamBold
+			spdLbl.TextSize = 13
+			spdLbl.TextColor3 = Color3.fromRGB(125, 211, 252)
+			spdLbl.Text = "⚡ +" .. formatComma(pet.speed)
+			spdLbl.Parent = card
+
+			local priceLbl = Instance.new("TextLabel")
+			priceLbl.Size = UDim2.new(1, -8, 0, 22)
+			priceLbl.Position = UDim2.fromOffset(4, 47)
+			priceLbl.BackgroundTransparency = 1
+			priceLbl.Font = Enum.Font.GothamBlack
+			priceLbl.TextSize = 14
+			priceLbl.TextColor3 = Color3.fromRGB(74, 222, 128)
+			priceLbl.Text = "\u{E002} " .. formatComma(pet.robuxPrice)
+			priceLbl.Parent = card
+
+			local cd = Instance.new("ClickDetector")
+			cd.MaxActivationDistance = 42
+			cd.Parent = ped
+			cd.MouseClick:Connect(openDragonShop)
+		end
+	end
+
+	local stageTrigger = addPart("DragonShopTrigger", Vector3.new(26, 9, 8.5), CFrame.new(0, 4.8, 0.2), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
+	addWorldTrigger(stageTrigger, "Open", "\u{E002} Dragon Shop", openDragonShop, Enum.KeyCode.ButtonX)
+end
+
 -- Build a spectacular Grand Prix 3D Stadium Hyper-Track!
 local function buildSpectacularTrack(world: Folder)
 	local trackFolder = Instance.new("Folder")
@@ -4940,6 +5781,7 @@ local function buildWorld()
 		existing:Destroy()
 	end
 	table.clear(hoverBosses)
+	table.clear(showcaseDragons)
 	traderRigRef = nil
 
 	local baseplate = Workspace:FindFirstChild("Baseplate")
@@ -5236,6 +6078,7 @@ local function buildWorld()
 	addCodeSurface(underPlaque, Enum.NormalId.Bottom, false)
 
 	buildTrailTraderShop(world)
+	buildRobuxDragonShop(world)
 	buildSpectacularTrack(world)
 end
 
@@ -5617,6 +6460,59 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		}
 	end
 
+	if action == "BuyRobuxPet" then
+		local pet = GameConfig.FindRobuxPet(tostring(payload))
+		if not pet then
+			return { ok = false, message = "Invalid Robux pet." }
+		end
+		local prodId = pet.devProductId
+		local passId = pet.gamePassId
+		if prodId and prodId > 0 then
+			local promptOk, promptErr = pcall(function()
+				MarketplaceService:PromptProductPurchase(player, prodId)
+			end)
+			if not promptOk then
+				warn("PromptProductPurchase failed for " .. pet.name .. ":", promptErr)
+				return { ok = false, message = "Could not open Robux checkout. Check Product ID." }
+			end
+			return { ok = true, prompted = true }
+		elseif passId and passId > 0 then
+			if not RunService:IsStudio() then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+				end)
+				if ok and owns then
+					state.grantedRobuxPasses = state.grantedRobuxPasses or {}
+					if not state.grantedRobuxPasses[tostring(passId)] then
+						state.grantedRobuxPasses[tostring(passId)] = true
+						state.inventory[pet.key] = (state.inventory[pet.key] or 0) + 1
+						savePlayerState(player)
+						syncPlayer(player)
+						return { ok = true, unlocked = true, key = pet.key, animal = pet }
+					end
+					return { ok = false, message = "Already unlocked " .. pet.name .. "!" }
+				end
+			end
+			local promptOk, promptErr = pcall(function()
+				MarketplaceService:PromptGamePassPurchase(player, passId)
+			end)
+			if not promptOk then
+				warn("PromptGamePassPurchase failed for " .. pet.name .. ":", promptErr)
+				return { ok = false, message = "Could not open Robux checkout. Check Game Pass ID." }
+			end
+			return { ok = true, prompted = true }
+		else
+			return {
+				ok = false,
+				message = string.format(
+					"Set %s (\u{E002} %s) Product ID in GameConfig (Creator Hub)!",
+					pet.name,
+					formatComma(pet.robuxPrice)
+				),
+			}
+		end
+	end
+
 	if action == "StartRace" then
 		return runBossRace(player, tonumber(payload) or 1)
 	end
@@ -5635,33 +6531,50 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 	return { ok = false, message = "Unknown action." }
 end
 
--- Grant 10th Pet Slot ONLY after Roblox confirms the real 49 Robux Game Pass purchase
+-- Grant 10th Pet Slot or Robux Dragon ONLY after Roblox confirms the real Game Pass purchase
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, wasPurchased)
 	if not wasPurchased then
 		return
 	end
+	local state = playerStates[player]
+	if not state then
+		return
+	end
 	if GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 and passId == GameConfig.EXTRA_SLOT_GAMEPASS_ID then
-		local state = playerStates[player]
-		if state then
-			state.hasExtraPetSlot = true
-			savePlayerState(player)
-			syncPlayer(player)
-		end
+		state.hasExtraPetSlot = true
+		savePlayerState(player)
+		syncPlayer(player)
+		return
+	end
+	local robuxPet = GameConfig.FindRobuxPetByPassId(passId)
+	if robuxPet then
+		state.grantedRobuxPasses = state.grantedRobuxPasses or {}
+		state.grantedRobuxPasses[tostring(passId)] = true
+		state.inventory[robuxPet.key] = (state.inventory[robuxPet.key] or 0) + 1
+		savePlayerState(player)
+		syncPlayer(player)
 	end
 end)
 
--- Grant 10th Pet Slot if using a 49 Robux Developer Product instead of a Game Pass
+-- Grant 10th Pet Slot or Robux Dragon ONLY after Roblox confirms the real Developer Product purchase
 MarketplaceService.ProcessReceipt = function(receiptInfo)
+	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	if not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local state = playerStates[player]
+	if not state then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	if GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID > 0 and receiptInfo.ProductId == GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID then
-		local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
-		if not player then
-			return Enum.ProductPurchaseDecision.NotProcessedYet
-		end
-		local state = playerStates[player]
-		if not state then
-			return Enum.ProductPurchaseDecision.NotProcessedYet
-		end
 		state.hasExtraPetSlot = true
+		savePlayerState(player)
+		syncPlayer(player)
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	local robuxPet = GameConfig.FindRobuxPetByProductId(receiptInfo.ProductId)
+	if robuxPet then
+		state.inventory[robuxPet.key] = (state.inventory[robuxPet.key] or 0) + 1
 		savePlayerState(player)
 		syncPlayer(player)
 		return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -5669,7 +6582,7 @@ MarketplaceService.ProcessReceipt = function(receiptInfo)
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
--- Heartbeat: following articulated 3D animal companions + hovering Starlight Warp-Jet + waving Trader Sam
+-- Heartbeat: following articulated 3D animal companions + hovering Starlight Warp-Jet + waving Trader Sam + 3D Dragon Showcase
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
 	for player, rigs in pairs(companionModels) do
@@ -5711,6 +6624,12 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 
+	for _, d in ipairs(showcaseDragons) do
+		if d.rig and d.rig.root and d.rig.root.Parent then
+			AnimalModels.Animate(d.rig, t, d.phase, false)
+		end
+	end
+
 	if traderRigRef and traderRigRef.hrp and traderRigRef.hrp.Parent then
 		local wave = math.rad(132) + math.sin(t * 4.2) * math.rad(16)
 		traderRigRef.rightShoulder.C0 = traderRigRef.baseRSC0 * CFrame.Angles(0, 0, wave)
@@ -5736,6 +6655,26 @@ local function onPlayerAdded(player: Player)
 		end)
 		if ok then
 			state.hasExtraPetSlot = owns == true
+		end
+	end
+	if not RunService:IsStudio() then
+		state.grantedRobuxPasses = state.grantedRobuxPasses or {}
+		local grantedAny = false
+		for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+			if pet.gamePassId and pet.gamePassId > 0 and not state.grantedRobuxPasses[tostring(pet.gamePassId)] then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pet.gamePassId)
+				end)
+				if ok and owns then
+					state.grantedRobuxPasses[tostring(pet.gamePassId)] = true
+					state.inventory[pet.key] = (state.inventory[pet.key] or 0) + 1
+					grantedAny = true
+				end
+			end
+		end
+		if grantedAny then
+			playerStates[player] = state
+			savePlayerState(player)
 		end
 	end
 	playerStates[player] = state
@@ -5802,15 +6741,15 @@ buildWorld()
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="RBX8">
+  <Item class="StarterPlayer" referent="RBX10">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="RBX9">
+    <Item class="StarterPlayerScripts" referent="RBX11">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="RBX10">
+      <Item class="LocalScript" referent="RBX12">
         <Properties>
           <string name="Name">GameClient</string>
           <ProtectedString name="Source"><![CDATA[--!strict
@@ -5873,6 +6812,18 @@ local function formatNumber(n: number): string
 		return tostring(math.floor(n / 1000)) .. "K"
 	end
 	return tostring(math.floor(n))
+end
+
+local function formatComma(n: number): string
+	local s = tostring(math.floor(n))
+	while true do
+		local nextStr, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
+		s = nextStr
+		if k == 0 then
+			break
+		end
+	end
+	return s
 end
 
 local function formatPct(val: number): string
@@ -6076,7 +7027,14 @@ local bwGradientSeq = ColorSequence.new({
 	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(248, 250, 252)),
 })
 
-local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite: boolean?)
+local prismaticGradientSeq = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(249, 115, 22)),
+	ColorSequenceKeypoint.new(0.33, Color3.fromRGB(56, 189, 248)),
+	ColorSequenceKeypoint.new(0.67, Color3.fromRGB(168, 85, 247)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(250, 204, 21)),
+})
+
+local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite: boolean?, isPrismatic: boolean?)
 	local existing = inst:FindFirstChild("BWGradient")
 	if existing then
 		existing:Destroy()
@@ -6086,6 +7044,13 @@ local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite:
 		local g = Instance.new("UIGradient")
 		g.Name = "BWGradient"
 		g.Color = bwGradientSeq
+		g.Rotation = 45
+		g.Parent = inst
+	elseif isPrismatic then
+		inst.BackgroundColor3 = Color3.new(1, 1, 1)
+		local g = Instance.new("UIGradient")
+		g.Name = "BWGradient"
+		g.Color = prismaticGradientSeq
 		g.Rotation = 45
 		g.Parent = inst
 	else
@@ -6529,6 +7494,67 @@ codeBtnLabel.TextColor3 = Color3.new(1, 1, 1)
 codeBtnLabel.Text = "Enter Code"
 codeBtnLabel.ZIndex = 12
 codeBtnLabel.Parent = codeBtn
+
+-- Right-Side "Dragon Shop" Button (directly above Enter Code, Robux-only Dragons)
+local robuxShopBtn = Instance.new("TextButton")
+robuxShopBtn.Name = "RobuxDragonShopButton"
+robuxShopBtn.AnchorPoint = Vector2.new(1, 0.5)
+robuxShopBtn.Size = UDim2.fromOffset(108, 96)
+robuxShopBtn.Position = UDim2.new(1, -18, 0.58, -108)
+robuxShopBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+robuxShopBtn.Text = ""
+robuxShopBtn.AutoButtonColor = true
+robuxShopBtn.ZIndex = 10
+robuxShopBtn.Parent = screenGui
+addCorner(robuxShopBtn, 16)
+addStroke(robuxShopBtn, Color3.fromRGB(253, 224, 71), 2)
+
+local robuxShopGrad = Instance.new("UIGradient")
+robuxShopGrad.Rotation = 90
+robuxShopGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(22, 163, 74)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(21, 128, 61)),
+})
+robuxShopGrad.Parent = robuxShopBtn
+
+local robuxBadge = Instance.new("Frame")
+robuxBadge.AnchorPoint = Vector2.new(0.5, 0)
+robuxBadge.Size = UDim2.fromOffset(58, 58)
+robuxBadge.Position = UDim2.new(0.5, 0, 0, 8)
+robuxBadge.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
+robuxBadge.BackgroundTransparency = 0.15
+robuxBadge.ZIndex = 11
+robuxBadge.Parent = robuxShopBtn
+addCorner(robuxBadge, 29)
+addStroke(robuxBadge, Color3.fromRGB(250, 204, 21), 1.5)
+
+local robuxDragonArt = AnimalIcons.CreatePortrait(robuxBadge, "Ultra Elemental Dragon", 50, 12)
+robuxDragonArt.AnchorPoint = Vector2.new(0.5, 0.5)
+robuxDragonArt.Position = UDim2.fromScale(0.5, 0.5)
+
+local robuxCornerPill = Instance.new("TextLabel")
+robuxCornerPill.Size = UDim2.fromOffset(24, 24)
+robuxCornerPill.Position = UDim2.new(1, -26, 0, 4)
+robuxCornerPill.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+robuxCornerPill.Font = Enum.Font.GothamBlack
+robuxCornerPill.TextSize = 14
+robuxCornerPill.TextColor3 = Color3.fromRGB(250, 204, 21)
+robuxCornerPill.Text = "\u{E002}"
+robuxCornerPill.ZIndex = 14
+robuxCornerPill.Parent = robuxShopBtn
+addCorner(robuxCornerPill, 12)
+addStroke(robuxCornerPill, Color3.fromRGB(250, 204, 21), 1.2)
+
+local robuxShopLabel = Instance.new("TextLabel")
+robuxShopLabel.Size = UDim2.new(1, -8, 0, 22)
+robuxShopLabel.Position = UDim2.new(0, 4, 1, -26)
+robuxShopLabel.BackgroundTransparency = 1
+robuxShopLabel.Font = Enum.Font.GothamBlack
+robuxShopLabel.TextSize = 13
+robuxShopLabel.TextColor3 = Color3.new(1, 1, 1)
+robuxShopLabel.Text = "Dragon Shop"
+robuxShopLabel.ZIndex = 12
+robuxShopLabel.Parent = robuxShopBtn
 
 -- Compact Enter Code Modal (small text box + Redeem button)
 local codeModal = Instance.new("Frame")
@@ -7176,6 +8202,8 @@ renderContent = function()
 		panelTitleLbl.Text = "🐾 Inventory"
 	elseif activeTab == "trails" then
 		panelTitleLbl.Text = "✨ Trail Shop"
+	elseif activeTab == "robux_shop" then
+		panelTitleLbl.Text = "\u{E002} Robux Dragons"
 	elseif activeTab == "race" then
 		panelTitleLbl.Text = "🏁 Boss Race"
 	else
@@ -7676,9 +8704,11 @@ renderContent = function()
 				pic.Position = UDim2.fromOffset(8, 6)
 				pic.Parent = row
 				addCorner(pic, 8)
-				applySwatchColor(pic, item.meta.eggColor, item.meta.eggId == "secret")
+				applySwatchColor(pic, item.meta.eggColor, item.meta.eggId == "secret", item.meta.isPrismatic == true)
 				if item.meta.eggId == "secret" then
 					addStroke(pic, Color3.fromRGB(248, 250, 252), 1)
+				elseif item.meta.robuxOnly then
+					addStroke(pic, item.meta.accent or Color3.fromRGB(250, 204, 21), 1.5)
 				end
 				local portrait = AnimalIcons.CreatePortrait(pic, item.meta.name, 32, 3)
 				portrait.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -7692,8 +8722,8 @@ renderContent = function()
 				lbl.TextTruncate = Enum.TextTruncate.AtEnd
 				lbl.Font = Enum.Font.GothamBold
 				lbl.TextSize = 13
-				lbl.TextColor3 = Color3.new(1, 1, 1)
-				lbl.Text = string.format("%s  ⚡+%d  🐾%d/%d", item.meta.name, item.meta.speed, item.eq, item.owned)
+				lbl.TextColor3 = item.meta.isPrismatic and Color3.fromRGB(254, 240, 138) or Color3.new(1, 1, 1)
+				lbl.Text = string.format("%s  ⚡+%s  🐾%d/%d", item.meta.name, formatComma(item.meta.speed), item.eq, item.owned)
 				lbl.Parent = row
 
 				local delBtn = Instance.new("TextButton")
@@ -7743,6 +8773,83 @@ renderContent = function()
 				end)
 			end
 		end
+
+	elseif activeTab == "robux_shop" then
+		for dIdx, pet in ipairs(GameConfig.ROBUX_PETS) do
+			local ownedCnt = (currentState.inventory and currentState.inventory[pet.key]) or 0
+			local isUltra = (pet.isPrismatic == true)
+
+			local card = Instance.new("Frame")
+			card.LayoutOrder = dIdx
+			card.Size = UDim2.new(1, 0, 0, 68)
+			card.BackgroundColor3 = isUltra and Color3.fromRGB(32, 28, 52) or Color3.fromRGB(30, 41, 59)
+			card.Parent = contentScroll
+			addCorner(card, 12)
+			addStroke(card, isUltra and Color3.fromRGB(250, 204, 21) or pet.eggColor, isUltra and 2 or 1.5)
+
+			local pic = Instance.new("Frame")
+			pic.Size = UDim2.fromOffset(52, 52)
+			pic.Position = UDim2.fromOffset(8, 8)
+			pic.Parent = card
+			addCorner(pic, 10)
+			applySwatchColor(pic, pet.eggColor, false, isUltra)
+			addStroke(pic, pet.accent or Color3.fromRGB(250, 204, 21), 1.5)
+
+			local portrait = AnimalIcons.CreatePortrait(pic, pet.name, 46, 3)
+			portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+			portrait.Position = UDim2.fromScale(0.5, 0.5)
+
+			local nameLbl = Instance.new("TextLabel")
+			nameLbl.Size = UDim2.new(1, -214, 0, 24)
+			nameLbl.Position = UDim2.fromOffset(70, 9)
+			nameLbl.BackgroundTransparency = 1
+			nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+			nameLbl.Font = Enum.Font.GothamBlack
+			nameLbl.TextSize = 15
+			nameLbl.TextColor3 = isUltra and Color3.fromRGB(254, 240, 138) or Color3.new(1, 1, 1)
+			nameLbl.Text = pet.name .. (ownedCnt > 0 and string.format("  (x%d)", ownedCnt) or "")
+			nameLbl.Parent = card
+
+			local spdLbl = Instance.new("TextLabel")
+			spdLbl.Size = UDim2.new(1, -214, 0, 22)
+			spdLbl.Position = UDim2.fromOffset(70, 35)
+			spdLbl.BackgroundTransparency = 1
+			spdLbl.TextXAlignment = Enum.TextXAlignment.Left
+			spdLbl.Font = Enum.Font.GothamBold
+			spdLbl.TextSize = 14
+			spdLbl.TextColor3 = Color3.fromRGB(125, 211, 252)
+			spdLbl.Text = string.format("⚡ +%s Speed", formatComma(pet.speed))
+			spdLbl.Parent = card
+
+			local buyBtn = Instance.new("TextButton")
+			buyBtn.Size = UDim2.fromOffset(128, 42)
+			buyBtn.Position = UDim2.new(1, -138, 0.5, -21)
+			buyBtn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
+			buyBtn.TextColor3 = Color3.new(1, 1, 1)
+			buyBtn.Font = Enum.Font.GothamBlack
+			buyBtn.TextSize = 15
+			buyBtn.Text = string.format("\u{E002} %s", formatComma(pet.robuxPrice))
+			buyBtn.Parent = card
+			addCorner(buyBtn, 9)
+			addStroke(buyBtn, isUltra and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(134, 239, 172), 1.5)
+			buyBtn.MouseButton1Click:Connect(function()
+				local res = ActionRF:InvokeServer("BuyRobuxPet", pet.id)
+				if res and res.unlocked and res.animal then
+					lastHatchedKey = res.key
+					lastOpenedEggId = nil
+					clearChildrenKeepLayout(hatchPortraitHost)
+					AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
+					hatchTitle.Text = res.animal.name .. " ✨"
+					hatchSub.Text = string.format("\u{E002} DRAGON   ⚡ +%s", formatComma(res.animal.speed))
+					hatchAgainBtn.Visible = false
+					hatchModal.Visible = true
+					updateNearbyCard()
+				elseif res and not res.ok and res.message then
+					showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
+				end
+			end)
+		end
 	end
 end
 
@@ -7771,6 +8878,17 @@ inventoryBtn.MouseButton1Click:Connect(function()
 		closeMainPanel()
 	else
 		openPanelView("inventory")
+	end
+end)
+
+robuxShopBtn.MouseButton1Click:Connect(function()
+	if isCurrentlyRacing then
+		return
+	end
+	if panelOpen and activeTab == "robux_shop" then
+		closeMainPanel()
+	else
+		openPanelView("robux_shop")
 	end
 end)
 
@@ -7976,12 +9094,38 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 -- Remote Listeners
+local hasInitialSync = false
+
 StateSyncRE.OnClientEvent:Connect(function(newState)
-	local hadExtra = (currentState and currentState.hasExtraPetSlot == true)
+	local prevState = currentState
+	local hadExtra = (prevState and prevState.hasExtraPetSlot == true)
+	local prevInv = (prevState and prevState.inventory) or {}
 	currentState = newState
-	if not hadExtra and newState and newState.hasExtraPetSlot == true then
-		showResultToast("⭐ 10th Pet Slot unlocked!", Color3.fromRGB(74, 222, 128), false)
+	if hasInitialSync and newState then
+		if not hadExtra and newState.hasExtraPetSlot == true then
+			showResultToast("⭐ 10th Pet Slot unlocked!", Color3.fromRGB(74, 222, 128), false)
+		end
+		local newInv = newState.inventory or {}
+		for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+			if (newInv[pet.key] or 0) > (prevInv[pet.key] or 0) then
+				lastHatchedKey = pet.key
+				lastOpenedEggId = nil
+				clearChildrenKeepLayout(hatchPortraitHost)
+				AnimalIcons.CreatePortrait(hatchPortraitHost, pet.name, 74, 31)
+				hatchTitle.Text = pet.name .. " ✨"
+				hatchSub.Text = string.format("\u{E002} DRAGON   ⚡ +%s", formatComma(pet.speed))
+				hatchAgainBtn.Visible = false
+				hatchModal.Visible = true
+				showResultToast(
+					string.format("✨ Unlocked %s! (⚡ +%s)", pet.name, formatComma(pet.speed)),
+					Color3.fromRGB(250, 204, 21),
+					false
+				)
+				break
+			end
+		end
 	end
+	hasInitialSync = true
 	renderContent()
 end)
 
@@ -8086,6 +9230,7 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		raceBanner.Visible = false
 		inventoryBtn.Visible = false
 		codeBtn.Visible = false
+		robuxShopBtn.Visible = false
 		GuiService.SelectedObject = nil
 		startRaceSprintAnim()
 	else
@@ -8093,6 +9238,7 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		stopRaceSprintAnim()
 		inventoryBtn.Visible = true
 		codeBtn.Visible = true
+		robuxShopBtn.Visible = true
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result
@@ -8112,6 +9258,7 @@ end)
 local initRes = ActionRF:InvokeServer("GetState")
 if initRes and initRes.ok and initRes.state then
 	currentState = initRes.state
+	hasInitialSync = true
 end
 renderContent()
 ]]></ProtectedString>

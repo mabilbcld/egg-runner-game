@@ -70,6 +70,7 @@ type PlayerState = {
 	beatenBosses: { [string]: boolean },
 	hasExtraPetSlot: boolean,
 	redeemedCodes: { [string]: boolean },
+	grantedRobuxPasses: { [string]: boolean },
 }
 
 type BossRig = {
@@ -96,6 +97,7 @@ local activeRaces: { [Player]: boolean } = {}
 local companionModels: { [Player]: { AnimalModels.AnimalRig } } = {}
 local lastPlayerPos: { [Player]: Vector3 } = {}
 local hoverBosses: { { hrp: BasePart, baseCF: CFrame, phase: number } } = {}
+local showcaseDragons: { { rig: AnimalModels.AnimalRig, phase: number } } = {}
 local traderRigRef: TraderRig? = nil
 
 local TRACK_START_Z = -70
@@ -113,6 +115,7 @@ local function defaultState(): PlayerState
 		beatenBosses = {},
 		hasExtraPetSlot = false,
 		redeemedCodes = {},
+		grantedRobuxPasses = {},
 	}
 end
 
@@ -134,6 +137,7 @@ local function loadPlayerState(player: Player): PlayerState
 		state.beatenBosses = type(saved.beatenBosses) == "table" and saved.beatenBosses or {}
 		state.hasExtraPetSlot = saved.hasExtraPetSlot == true
 		state.redeemedCodes = type(saved.redeemedCodes) == "table" and saved.redeemedCodes or {}
+		state.grantedRobuxPasses = type(saved.grantedRobuxPasses) == "table" and saved.grantedRobuxPasses or {}
 	end
 	return state
 end
@@ -214,6 +218,18 @@ local function formatShort(n: number): string
 		return string.format("%.1fK", n / 1000)
 	end
 	return tostring(math.floor(n))
+end
+
+local function formatComma(n: number): string
+	local s = tostring(math.floor(n))
+	while true do
+		local nextStr, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
+		s = nextStr
+		if k == 0 then
+			break
+		end
+	end
+	return s
 end
 
 local function makeSign(parent: BasePart, text: string, offsetY: number, width: number, height: number, textColor: Color3?)
@@ -1123,6 +1139,188 @@ local function buildTrailTraderShop(world: Folder)
 	addWorldTrigger(counter, "Open", "Trail Shop", openTrails, Enum.KeyCode.ButtonX)
 end
 
+-- Grand 3D Robux Dragon Showcase Pavilion (left of Spawn, displaying all 5 live animated Elemental Dragons)
+local function buildRobuxDragonShop(world: Folder)
+	local shopFolder = Instance.new("Folder")
+	shopFolder.Name = "RobuxDragonShop"
+	shopFolder.Parent = world
+
+	local center = Vector3.new(-24, 0, 47)
+	local baseCF = CFrame.lookAt(center, Vector3.new(-18, 0, 20))
+
+	local function addPart(name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, canCollide: boolean?, transparency: number?): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = baseCF * offset
+		p.Anchored = true
+		p.CanCollide = if canCollide == nil then true else canCollide
+		p.Color = color
+		p.Material = material
+		p.Transparency = transparency or 0
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = shopFolder
+		return p
+	end
+
+	local obsidian = Color3.fromRGB(17, 24, 39)
+	local slateDark = Color3.fromRGB(30, 41, 59)
+	local goldTrim = Color3.fromRGB(250, 204, 21)
+
+	-- Tiered dark obsidian stage with glowing golden trim
+	addPart("DragonDeck", Vector3.new(28, 0.7, 9.2), CFrame.new(0, 0.35, 0.6), obsidian, Enum.Material.SmoothPlastic)
+	addPart("DeckGoldFront", Vector3.new(28.4, 0.22, 0.38), CFrame.new(0, 0.72, -4.0), goldTrim, Enum.Material.Neon, false)
+	addPart("DeckGoldBack", Vector3.new(28.4, 0.22, 0.38), CFrame.new(0, 0.72, 5.2), goldTrim, Enum.Material.Neon, false)
+
+	-- Ornate back arch pillars + "\u{E002} Dragon Shop" marquee board
+	for _, px in ipairs({ -12.6, 12.6 }) do
+		addPart("ArchPillar", Vector3.new(1.2, 12.5, 1.2), CFrame.new(px, 6.9, 4.4), slateDark, Enum.Material.Metal)
+		addPart("PillarGlow", Vector3.new(0.35, 12.0, 0.35), CFrame.new(px, 6.9, 3.7), goldTrim, Enum.Material.Neon, false)
+		local orb = addPart("PillarOrb", Vector3.new(1.8, 1.8, 1.8), CFrame.new(px, 13.7, 4.4), goldTrim, Enum.Material.Neon, false)
+		orb.Shape = Enum.PartType.Ball
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(254, 240, 138)
+		light.Range = 28
+		light.Brightness = 1.5
+		light.Parent = orb
+	end
+
+	addPart("SignFrame", Vector3.new(15.2, 3.0, 0.44), CFrame.new(0, 12.6, 4.4), goldTrim, Enum.Material.Neon, false)
+	local signBoard = addPart("DragonShopSign", Vector3.new(14.4, 2.4, 0.65), CFrame.new(0, 12.6, 4.4), obsidian, Enum.Material.SmoothPlastic)
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "DragonShopSurface_" .. face.Name
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 55
+		sg.LightInfluence = 0.1
+		sg.Parent = signBoard
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(0.95, 0.86)
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Position = UDim2.fromScale(0.5, 0.5)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.Text = "\u{E002} Dragon Shop"
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(254, 240, 138)
+		lbl.TextStrokeColor3 = Color3.fromRGB(15, 23, 42)
+		lbl.TextStrokeTransparency = 0.12
+		lbl.Parent = sg
+	end
+
+	local openDragonShop = function(player: Player)
+		OpenTabRE:FireClient(player, "robux_shop")
+	end
+
+	-- Display all 5 live animated Robux Dragons in a heroic crescent (Ultra Elemental Dragon elevated at center!)
+	local showcaseOrder = {
+		{ id = "lava_dragon",            x = -10.8, z = -0.3, pedH = 1.4, phase = 0.2 },
+		{ id = "ice_dragon",             x = -5.4,  z = 0.5,  pedH = 1.9, phase = 1.5 },
+		{ id = "ultra_elemental_dragon", x = 0.0,   z = 1.3,  pedH = 2.8, phase = 2.7 },
+		{ id = "magma_dragon",           x = 5.4,   z = 0.5,  pedH = 1.9, phase = 4.0 },
+		{ id = "shadow_dragon",          x = 10.8,  z = -0.3, pedH = 1.4, phase = 5.2 },
+	}
+
+	for _, slot in ipairs(showcaseOrder) do
+		local pet = GameConfig.FindRobuxPet(slot.id)
+		if pet then
+			local pedCol = pet.isPrismatic and goldTrim or pet.eggColor
+			local ped = addPart(
+				"DragonPed_" .. pet.id,
+				Vector3.new(4.2, slot.pedH, 4.2),
+				CFrame.new(slot.x, 0.7 + slot.pedH * 0.5, slot.z),
+				slateDark,
+				Enum.Material.SmoothPlastic
+			)
+			addPart(
+				"DragonPedGlow_" .. pet.id,
+				Vector3.new(4.45, 0.22, 4.45),
+				CFrame.new(slot.x, 0.7 + slot.pedH + 0.08, slot.z),
+				pedCol,
+				Enum.Material.Neon,
+				false
+			)
+
+			local hoverLift = pet.isPrismatic and 2.85 or 2.4
+			local dragonCF = baseCF * CFrame.new(slot.x, 0.7 + slot.pedH + hoverLift, slot.z)
+			local rig = AnimalModels.Build(pet.name, dragonCF, shopFolder)
+			table.insert(showcaseDragons, { rig = rig, phase = slot.phase })
+
+			-- Overhead Billboard showing Dragon Name, Speed, and Robux Price
+			local signAnchor = addPart(
+				"DragonTag_" .. pet.id,
+				Vector3.new(0.4, 0.4, 0.4),
+				CFrame.new(slot.x, 0.7 + slot.pedH + (pet.isPrismatic and 6.2 or 5.35), slot.z),
+				Color3.new(1, 1, 1),
+				Enum.Material.SmoothPlastic,
+				false,
+				1
+			)
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(180, 74)
+			bb.StudsOffset = Vector3.new(0, 0.6, 0)
+			bb.MaxDistance = 85
+			bb.Parent = signAnchor
+
+			local card = Instance.new("Frame")
+			card.Size = UDim2.fromScale(1, 1)
+			card.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+			card.BackgroundTransparency = 0.12
+			card.Parent = bb
+			local cCorner = Instance.new("UICorner")
+			cCorner.CornerRadius = UDim.new(0, 10)
+			cCorner.Parent = card
+			local cStroke = Instance.new("UIStroke")
+			cStroke.Color = pedCol
+			cStroke.Thickness = 2
+			cStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			cStroke.Parent = card
+
+			local nameLbl = Instance.new("TextLabel")
+			nameLbl.Size = UDim2.new(1, -8, 0, 22)
+			nameLbl.Position = UDim2.fromOffset(4, 4)
+			nameLbl.BackgroundTransparency = 1
+			nameLbl.Font = Enum.Font.GothamBlack
+			nameLbl.TextSize = 13
+			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+			nameLbl.TextColor3 = pet.isPrismatic and Color3.fromRGB(254, 240, 138) or Color3.new(1, 1, 1)
+			nameLbl.Text = pet.name
+			nameLbl.Parent = card
+
+			local spdLbl = Instance.new("TextLabel")
+			spdLbl.Size = UDim2.new(1, -8, 0, 20)
+			spdLbl.Position = UDim2.fromOffset(4, 26)
+			spdLbl.BackgroundTransparency = 1
+			spdLbl.Font = Enum.Font.GothamBold
+			spdLbl.TextSize = 13
+			spdLbl.TextColor3 = Color3.fromRGB(125, 211, 252)
+			spdLbl.Text = "⚡ +" .. formatComma(pet.speed)
+			spdLbl.Parent = card
+
+			local priceLbl = Instance.new("TextLabel")
+			priceLbl.Size = UDim2.new(1, -8, 0, 22)
+			priceLbl.Position = UDim2.fromOffset(4, 47)
+			priceLbl.BackgroundTransparency = 1
+			priceLbl.Font = Enum.Font.GothamBlack
+			priceLbl.TextSize = 14
+			priceLbl.TextColor3 = Color3.fromRGB(74, 222, 128)
+			priceLbl.Text = "\u{E002} " .. formatComma(pet.robuxPrice)
+			priceLbl.Parent = card
+
+			local cd = Instance.new("ClickDetector")
+			cd.MaxActivationDistance = 42
+			cd.Parent = ped
+			cd.MouseClick:Connect(openDragonShop)
+		end
+	end
+
+	local stageTrigger = addPart("DragonShopTrigger", Vector3.new(26, 9, 8.5), CFrame.new(0, 4.8, 0.2), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
+	addWorldTrigger(stageTrigger, "Open", "\u{E002} Dragon Shop", openDragonShop, Enum.KeyCode.ButtonX)
+end
+
 -- Build a spectacular Grand Prix 3D Stadium Hyper-Track!
 local function buildSpectacularTrack(world: Folder)
 	local trackFolder = Instance.new("Folder")
@@ -1520,6 +1718,7 @@ local function buildWorld()
 		existing:Destroy()
 	end
 	table.clear(hoverBosses)
+	table.clear(showcaseDragons)
 	traderRigRef = nil
 
 	local baseplate = Workspace:FindFirstChild("Baseplate")
@@ -1816,6 +2015,7 @@ local function buildWorld()
 	addCodeSurface(underPlaque, Enum.NormalId.Bottom, false)
 
 	buildTrailTraderShop(world)
+	buildRobuxDragonShop(world)
 	buildSpectacularTrack(world)
 end
 
@@ -2197,6 +2397,59 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 		}
 	end
 
+	if action == "BuyRobuxPet" then
+		local pet = GameConfig.FindRobuxPet(tostring(payload))
+		if not pet then
+			return { ok = false, message = "Invalid Robux pet." }
+		end
+		local prodId = pet.devProductId
+		local passId = pet.gamePassId
+		if prodId and prodId > 0 then
+			local promptOk, promptErr = pcall(function()
+				MarketplaceService:PromptProductPurchase(player, prodId)
+			end)
+			if not promptOk then
+				warn("PromptProductPurchase failed for " .. pet.name .. ":", promptErr)
+				return { ok = false, message = "Could not open Robux checkout. Check Product ID." }
+			end
+			return { ok = true, prompted = true }
+		elseif passId and passId > 0 then
+			if not RunService:IsStudio() then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+				end)
+				if ok and owns then
+					state.grantedRobuxPasses = state.grantedRobuxPasses or {}
+					if not state.grantedRobuxPasses[tostring(passId)] then
+						state.grantedRobuxPasses[tostring(passId)] = true
+						state.inventory[pet.key] = (state.inventory[pet.key] or 0) + 1
+						savePlayerState(player)
+						syncPlayer(player)
+						return { ok = true, unlocked = true, key = pet.key, animal = pet }
+					end
+					return { ok = false, message = "Already unlocked " .. pet.name .. "!" }
+				end
+			end
+			local promptOk, promptErr = pcall(function()
+				MarketplaceService:PromptGamePassPurchase(player, passId)
+			end)
+			if not promptOk then
+				warn("PromptGamePassPurchase failed for " .. pet.name .. ":", promptErr)
+				return { ok = false, message = "Could not open Robux checkout. Check Game Pass ID." }
+			end
+			return { ok = true, prompted = true }
+		else
+			return {
+				ok = false,
+				message = string.format(
+					"Set %s (\u{E002} %s) Product ID in GameConfig (Creator Hub)!",
+					pet.name,
+					formatComma(pet.robuxPrice)
+				),
+			}
+		end
+	end
+
 	if action == "StartRace" then
 		return runBossRace(player, tonumber(payload) or 1)
 	end
@@ -2215,33 +2468,50 @@ ActionRF.OnServerInvoke = function(player: Player, action: string, payload: any)
 	return { ok = false, message = "Unknown action." }
 end
 
--- Grant 10th Pet Slot ONLY after Roblox confirms the real 49 Robux Game Pass purchase
+-- Grant 10th Pet Slot or Robux Dragon ONLY after Roblox confirms the real Game Pass purchase
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, wasPurchased)
 	if not wasPurchased then
 		return
 	end
+	local state = playerStates[player]
+	if not state then
+		return
+	end
 	if GameConfig.EXTRA_SLOT_GAMEPASS_ID > 0 and passId == GameConfig.EXTRA_SLOT_GAMEPASS_ID then
-		local state = playerStates[player]
-		if state then
-			state.hasExtraPetSlot = true
-			savePlayerState(player)
-			syncPlayer(player)
-		end
+		state.hasExtraPetSlot = true
+		savePlayerState(player)
+		syncPlayer(player)
+		return
+	end
+	local robuxPet = GameConfig.FindRobuxPetByPassId(passId)
+	if robuxPet then
+		state.grantedRobuxPasses = state.grantedRobuxPasses or {}
+		state.grantedRobuxPasses[tostring(passId)] = true
+		state.inventory[robuxPet.key] = (state.inventory[robuxPet.key] or 0) + 1
+		savePlayerState(player)
+		syncPlayer(player)
 	end
 end)
 
--- Grant 10th Pet Slot if using a 49 Robux Developer Product instead of a Game Pass
+-- Grant 10th Pet Slot or Robux Dragon ONLY after Roblox confirms the real Developer Product purchase
 MarketplaceService.ProcessReceipt = function(receiptInfo)
+	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	if not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local state = playerStates[player]
+	if not state then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	if GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID > 0 and receiptInfo.ProductId == GameConfig.EXTRA_SLOT_DEV_PRODUCT_ID then
-		local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
-		if not player then
-			return Enum.ProductPurchaseDecision.NotProcessedYet
-		end
-		local state = playerStates[player]
-		if not state then
-			return Enum.ProductPurchaseDecision.NotProcessedYet
-		end
 		state.hasExtraPetSlot = true
+		savePlayerState(player)
+		syncPlayer(player)
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	local robuxPet = GameConfig.FindRobuxPetByProductId(receiptInfo.ProductId)
+	if robuxPet then
+		state.inventory[robuxPet.key] = (state.inventory[robuxPet.key] or 0) + 1
 		savePlayerState(player)
 		syncPlayer(player)
 		return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -2249,7 +2519,7 @@ MarketplaceService.ProcessReceipt = function(receiptInfo)
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
--- Heartbeat: following articulated 3D animal companions + hovering Starlight Warp-Jet + waving Trader Sam
+-- Heartbeat: following articulated 3D animal companions + hovering Starlight Warp-Jet + waving Trader Sam + 3D Dragon Showcase
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
 	for player, rigs in pairs(companionModels) do
@@ -2291,6 +2561,12 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 
+	for _, d in ipairs(showcaseDragons) do
+		if d.rig and d.rig.root and d.rig.root.Parent then
+			AnimalModels.Animate(d.rig, t, d.phase, false)
+		end
+	end
+
 	if traderRigRef and traderRigRef.hrp and traderRigRef.hrp.Parent then
 		local wave = math.rad(132) + math.sin(t * 4.2) * math.rad(16)
 		traderRigRef.rightShoulder.C0 = traderRigRef.baseRSC0 * CFrame.Angles(0, 0, wave)
@@ -2316,6 +2592,26 @@ local function onPlayerAdded(player: Player)
 		end)
 		if ok then
 			state.hasExtraPetSlot = owns == true
+		end
+	end
+	if not RunService:IsStudio() then
+		state.grantedRobuxPasses = state.grantedRobuxPasses or {}
+		local grantedAny = false
+		for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+			if pet.gamePassId and pet.gamePassId > 0 and not state.grantedRobuxPasses[tostring(pet.gamePassId)] then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pet.gamePassId)
+				end)
+				if ok and owns then
+					state.grantedRobuxPasses[tostring(pet.gamePassId)] = true
+					state.inventory[pet.key] = (state.inventory[pet.key] or 0) + 1
+					grantedAny = true
+				end
+			end
+		end
+		if grantedAny then
+			playerStates[player] = state
+			savePlayerState(player)
 		end
 	end
 	playerStates[player] = state

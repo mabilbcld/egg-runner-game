@@ -60,6 +60,18 @@ local function formatNumber(n: number): string
 	return tostring(math.floor(n))
 end
 
+local function formatComma(n: number): string
+	local s = tostring(math.floor(n))
+	while true do
+		local nextStr, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
+		s = nextStr
+		if k == 0 then
+			break
+		end
+	end
+	return s
+end
+
 local function formatPct(val: number): string
 	if val >= 1 then
 		return string.format("%.1f%%", val)
@@ -261,7 +273,14 @@ local bwGradientSeq = ColorSequence.new({
 	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(248, 250, 252)),
 })
 
-local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite: boolean?)
+local prismaticGradientSeq = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(249, 115, 22)),
+	ColorSequenceKeypoint.new(0.33, Color3.fromRGB(56, 189, 248)),
+	ColorSequenceKeypoint.new(0.67, Color3.fromRGB(168, 85, 247)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(250, 204, 21)),
+})
+
+local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite: boolean?, isPrismatic: boolean?)
 	local existing = inst:FindFirstChild("BWGradient")
 	if existing then
 		existing:Destroy()
@@ -271,6 +290,13 @@ local function applySwatchColor(inst: GuiObject, color: Color3, isBlackAndWhite:
 		local g = Instance.new("UIGradient")
 		g.Name = "BWGradient"
 		g.Color = bwGradientSeq
+		g.Rotation = 45
+		g.Parent = inst
+	elseif isPrismatic then
+		inst.BackgroundColor3 = Color3.new(1, 1, 1)
+		local g = Instance.new("UIGradient")
+		g.Name = "BWGradient"
+		g.Color = prismaticGradientSeq
 		g.Rotation = 45
 		g.Parent = inst
 	else
@@ -714,6 +740,67 @@ codeBtnLabel.TextColor3 = Color3.new(1, 1, 1)
 codeBtnLabel.Text = "Enter Code"
 codeBtnLabel.ZIndex = 12
 codeBtnLabel.Parent = codeBtn
+
+-- Right-Side "Dragon Shop" Button (directly above Enter Code, Robux-only Dragons)
+local robuxShopBtn = Instance.new("TextButton")
+robuxShopBtn.Name = "RobuxDragonShopButton"
+robuxShopBtn.AnchorPoint = Vector2.new(1, 0.5)
+robuxShopBtn.Size = UDim2.fromOffset(108, 96)
+robuxShopBtn.Position = UDim2.new(1, -18, 0.58, -108)
+robuxShopBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+robuxShopBtn.Text = ""
+robuxShopBtn.AutoButtonColor = true
+robuxShopBtn.ZIndex = 10
+robuxShopBtn.Parent = screenGui
+addCorner(robuxShopBtn, 16)
+addStroke(robuxShopBtn, Color3.fromRGB(253, 224, 71), 2)
+
+local robuxShopGrad = Instance.new("UIGradient")
+robuxShopGrad.Rotation = 90
+robuxShopGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.0, Color3.fromRGB(22, 163, 74)),
+	ColorSequenceKeypoint.new(1.0, Color3.fromRGB(21, 128, 61)),
+})
+robuxShopGrad.Parent = robuxShopBtn
+
+local robuxBadge = Instance.new("Frame")
+robuxBadge.AnchorPoint = Vector2.new(0.5, 0)
+robuxBadge.Size = UDim2.fromOffset(58, 58)
+robuxBadge.Position = UDim2.new(0.5, 0, 0, 8)
+robuxBadge.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
+robuxBadge.BackgroundTransparency = 0.15
+robuxBadge.ZIndex = 11
+robuxBadge.Parent = robuxShopBtn
+addCorner(robuxBadge, 29)
+addStroke(robuxBadge, Color3.fromRGB(250, 204, 21), 1.5)
+
+local robuxDragonArt = AnimalIcons.CreatePortrait(robuxBadge, "Ultra Elemental Dragon", 50, 12)
+robuxDragonArt.AnchorPoint = Vector2.new(0.5, 0.5)
+robuxDragonArt.Position = UDim2.fromScale(0.5, 0.5)
+
+local robuxCornerPill = Instance.new("TextLabel")
+robuxCornerPill.Size = UDim2.fromOffset(24, 24)
+robuxCornerPill.Position = UDim2.new(1, -26, 0, 4)
+robuxCornerPill.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+robuxCornerPill.Font = Enum.Font.GothamBlack
+robuxCornerPill.TextSize = 14
+robuxCornerPill.TextColor3 = Color3.fromRGB(250, 204, 21)
+robuxCornerPill.Text = "\u{E002}"
+robuxCornerPill.ZIndex = 14
+robuxCornerPill.Parent = robuxShopBtn
+addCorner(robuxCornerPill, 12)
+addStroke(robuxCornerPill, Color3.fromRGB(250, 204, 21), 1.2)
+
+local robuxShopLabel = Instance.new("TextLabel")
+robuxShopLabel.Size = UDim2.new(1, -8, 0, 22)
+robuxShopLabel.Position = UDim2.new(0, 4, 1, -26)
+robuxShopLabel.BackgroundTransparency = 1
+robuxShopLabel.Font = Enum.Font.GothamBlack
+robuxShopLabel.TextSize = 13
+robuxShopLabel.TextColor3 = Color3.new(1, 1, 1)
+robuxShopLabel.Text = "Dragon Shop"
+robuxShopLabel.ZIndex = 12
+robuxShopLabel.Parent = robuxShopBtn
 
 -- Compact Enter Code Modal (small text box + Redeem button)
 local codeModal = Instance.new("Frame")
@@ -1361,6 +1448,8 @@ renderContent = function()
 		panelTitleLbl.Text = "🐾 Inventory"
 	elseif activeTab == "trails" then
 		panelTitleLbl.Text = "✨ Trail Shop"
+	elseif activeTab == "robux_shop" then
+		panelTitleLbl.Text = "\u{E002} Robux Dragons"
 	elseif activeTab == "race" then
 		panelTitleLbl.Text = "🏁 Boss Race"
 	else
@@ -1861,9 +1950,11 @@ renderContent = function()
 				pic.Position = UDim2.fromOffset(8, 6)
 				pic.Parent = row
 				addCorner(pic, 8)
-				applySwatchColor(pic, item.meta.eggColor, item.meta.eggId == "secret")
+				applySwatchColor(pic, item.meta.eggColor, item.meta.eggId == "secret", item.meta.isPrismatic == true)
 				if item.meta.eggId == "secret" then
 					addStroke(pic, Color3.fromRGB(248, 250, 252), 1)
+				elseif item.meta.robuxOnly then
+					addStroke(pic, item.meta.accent or Color3.fromRGB(250, 204, 21), 1.5)
 				end
 				local portrait = AnimalIcons.CreatePortrait(pic, item.meta.name, 32, 3)
 				portrait.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1877,8 +1968,8 @@ renderContent = function()
 				lbl.TextTruncate = Enum.TextTruncate.AtEnd
 				lbl.Font = Enum.Font.GothamBold
 				lbl.TextSize = 13
-				lbl.TextColor3 = Color3.new(1, 1, 1)
-				lbl.Text = string.format("%s  ⚡+%d  🐾%d/%d", item.meta.name, item.meta.speed, item.eq, item.owned)
+				lbl.TextColor3 = item.meta.isPrismatic and Color3.fromRGB(254, 240, 138) or Color3.new(1, 1, 1)
+				lbl.Text = string.format("%s  ⚡+%s  🐾%d/%d", item.meta.name, formatComma(item.meta.speed), item.eq, item.owned)
 				lbl.Parent = row
 
 				local delBtn = Instance.new("TextButton")
@@ -1928,6 +2019,83 @@ renderContent = function()
 				end)
 			end
 		end
+
+	elseif activeTab == "robux_shop" then
+		for dIdx, pet in ipairs(GameConfig.ROBUX_PETS) do
+			local ownedCnt = (currentState.inventory and currentState.inventory[pet.key]) or 0
+			local isUltra = (pet.isPrismatic == true)
+
+			local card = Instance.new("Frame")
+			card.LayoutOrder = dIdx
+			card.Size = UDim2.new(1, 0, 0, 68)
+			card.BackgroundColor3 = isUltra and Color3.fromRGB(32, 28, 52) or Color3.fromRGB(30, 41, 59)
+			card.Parent = contentScroll
+			addCorner(card, 12)
+			addStroke(card, isUltra and Color3.fromRGB(250, 204, 21) or pet.eggColor, isUltra and 2 or 1.5)
+
+			local pic = Instance.new("Frame")
+			pic.Size = UDim2.fromOffset(52, 52)
+			pic.Position = UDim2.fromOffset(8, 8)
+			pic.Parent = card
+			addCorner(pic, 10)
+			applySwatchColor(pic, pet.eggColor, false, isUltra)
+			addStroke(pic, pet.accent or Color3.fromRGB(250, 204, 21), 1.5)
+
+			local portrait = AnimalIcons.CreatePortrait(pic, pet.name, 46, 3)
+			portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+			portrait.Position = UDim2.fromScale(0.5, 0.5)
+
+			local nameLbl = Instance.new("TextLabel")
+			nameLbl.Size = UDim2.new(1, -214, 0, 24)
+			nameLbl.Position = UDim2.fromOffset(70, 9)
+			nameLbl.BackgroundTransparency = 1
+			nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+			nameLbl.Font = Enum.Font.GothamBlack
+			nameLbl.TextSize = 15
+			nameLbl.TextColor3 = isUltra and Color3.fromRGB(254, 240, 138) or Color3.new(1, 1, 1)
+			nameLbl.Text = pet.name .. (ownedCnt > 0 and string.format("  (x%d)", ownedCnt) or "")
+			nameLbl.Parent = card
+
+			local spdLbl = Instance.new("TextLabel")
+			spdLbl.Size = UDim2.new(1, -214, 0, 22)
+			spdLbl.Position = UDim2.fromOffset(70, 35)
+			spdLbl.BackgroundTransparency = 1
+			spdLbl.TextXAlignment = Enum.TextXAlignment.Left
+			spdLbl.Font = Enum.Font.GothamBold
+			spdLbl.TextSize = 14
+			spdLbl.TextColor3 = Color3.fromRGB(125, 211, 252)
+			spdLbl.Text = string.format("⚡ +%s Speed", formatComma(pet.speed))
+			spdLbl.Parent = card
+
+			local buyBtn = Instance.new("TextButton")
+			buyBtn.Size = UDim2.fromOffset(128, 42)
+			buyBtn.Position = UDim2.new(1, -138, 0.5, -21)
+			buyBtn.BackgroundColor3 = Color3.fromRGB(22, 163, 74)
+			buyBtn.TextColor3 = Color3.new(1, 1, 1)
+			buyBtn.Font = Enum.Font.GothamBlack
+			buyBtn.TextSize = 15
+			buyBtn.Text = string.format("\u{E002} %s", formatComma(pet.robuxPrice))
+			buyBtn.Parent = card
+			addCorner(buyBtn, 9)
+			addStroke(buyBtn, isUltra and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(134, 239, 172), 1.5)
+			buyBtn.MouseButton1Click:Connect(function()
+				local res = ActionRF:InvokeServer("BuyRobuxPet", pet.id)
+				if res and res.unlocked and res.animal then
+					lastHatchedKey = res.key
+					lastOpenedEggId = nil
+					clearChildrenKeepLayout(hatchPortraitHost)
+					AnimalIcons.CreatePortrait(hatchPortraitHost, res.animal.name, 74, 31)
+					hatchTitle.Text = res.animal.name .. " ✨"
+					hatchSub.Text = string.format("\u{E002} DRAGON   ⚡ +%s", formatComma(res.animal.speed))
+					hatchAgainBtn.Visible = false
+					hatchModal.Visible = true
+					updateNearbyCard()
+				elseif res and not res.ok and res.message then
+					showResultToast(res.message, Color3.fromRGB(248, 113, 113), false)
+				end
+			end)
+		end
 	end
 end
 
@@ -1956,6 +2124,17 @@ inventoryBtn.MouseButton1Click:Connect(function()
 		closeMainPanel()
 	else
 		openPanelView("inventory")
+	end
+end)
+
+robuxShopBtn.MouseButton1Click:Connect(function()
+	if isCurrentlyRacing then
+		return
+	end
+	if panelOpen and activeTab == "robux_shop" then
+		closeMainPanel()
+	else
+		openPanelView("robux_shop")
 	end
 end)
 
@@ -2161,12 +2340,38 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 -- Remote Listeners
+local hasInitialSync = false
+
 StateSyncRE.OnClientEvent:Connect(function(newState)
-	local hadExtra = (currentState and currentState.hasExtraPetSlot == true)
+	local prevState = currentState
+	local hadExtra = (prevState and prevState.hasExtraPetSlot == true)
+	local prevInv = (prevState and prevState.inventory) or {}
 	currentState = newState
-	if not hadExtra and newState and newState.hasExtraPetSlot == true then
-		showResultToast("⭐ 10th Pet Slot unlocked!", Color3.fromRGB(74, 222, 128), false)
+	if hasInitialSync and newState then
+		if not hadExtra and newState.hasExtraPetSlot == true then
+			showResultToast("⭐ 10th Pet Slot unlocked!", Color3.fromRGB(74, 222, 128), false)
+		end
+		local newInv = newState.inventory or {}
+		for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+			if (newInv[pet.key] or 0) > (prevInv[pet.key] or 0) then
+				lastHatchedKey = pet.key
+				lastOpenedEggId = nil
+				clearChildrenKeepLayout(hatchPortraitHost)
+				AnimalIcons.CreatePortrait(hatchPortraitHost, pet.name, 74, 31)
+				hatchTitle.Text = pet.name .. " ✨"
+				hatchSub.Text = string.format("\u{E002} DRAGON   ⚡ +%s", formatComma(pet.speed))
+				hatchAgainBtn.Visible = false
+				hatchModal.Visible = true
+				showResultToast(
+					string.format("✨ Unlocked %s! (⚡ +%s)", pet.name, formatComma(pet.speed)),
+					Color3.fromRGB(250, 204, 21),
+					false
+				)
+				break
+			end
+		end
 	end
+	hasInitialSync = true
 	renderContent()
 end)
 
@@ -2271,6 +2476,7 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		raceBanner.Visible = false
 		inventoryBtn.Visible = false
 		codeBtn.Visible = false
+		robuxShopBtn.Visible = false
 		GuiService.SelectedObject = nil
 		startRaceSprintAnim()
 	else
@@ -2278,6 +2484,7 @@ RaceStateRE.OnClientEvent:Connect(function(info)
 		stopRaceSprintAnim()
 		inventoryBtn.Visible = true
 		codeBtn.Visible = true
+		robuxShopBtn.Visible = true
 		mainFrame.Visible = panelOpen
 		updateNearbyCard()
 		local res = info and info.result
@@ -2297,5 +2504,6 @@ end)
 local initRes = ActionRF:InvokeServer("GetState")
 if initRes and initRes.ok and initRes.state then
 	currentState = initRes.state
+	hasInitialSync = true
 end
 renderContent()

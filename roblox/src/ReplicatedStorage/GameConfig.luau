@@ -405,6 +405,93 @@ GameConfig.CODES = {
 	},
 }
 
+-- Robux-only Dragon Shop pets (purchasable ONLY with Robux via Developer Products or Game Passes)
+-- Create a Developer Product (recommended, allows buying multiples) or Game Pass in Roblox Creator Hub
+-- at the exact Robux price for each Dragon and paste its numeric ID below.
+GameConfig.ROBUX_PETS = {
+	{
+		id = "lava_dragon",
+		key = "robux:Lava Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(249, 115, 22),
+		accent = Color3.fromRGB(253, 224, 71),
+		name = "Lava Dragon",
+		speed = 13540,
+		robuxPrice = 399,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "🔥",
+		robuxOnly = true,
+	},
+	{
+		id = "ice_dragon",
+		key = "robux:Ice Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(56, 189, 248),
+		accent = Color3.fromRGB(224, 242, 254),
+		name = "Ice Dragon",
+		speed = 15000,
+		robuxPrice = 499,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "❄️",
+		robuxOnly = true,
+	},
+	{
+		id = "magma_dragon",
+		key = "robux:Magma Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(220, 38, 38),
+		accent = Color3.fromRGB(251, 146, 60),
+		name = "Magma Dragon",
+		speed = 18000,
+		robuxPrice = 735,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "🌋",
+		robuxOnly = true,
+	},
+	{
+		id = "shadow_dragon",
+		key = "robux:Shadow Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(139, 92, 246),
+		accent = Color3.fromRGB(216, 180, 254),
+		name = "Shadow Dragon",
+		speed = 32494,
+		robuxPrice = 1352,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "🌑",
+		robuxOnly = true,
+	},
+	{
+		id = "ultra_elemental_dragon",
+		key = "robux:Ultra Elemental Dragon",
+		eggId = "robux",
+		eggName = "Robux Shop",
+		eggColor = Color3.fromRGB(250, 204, 21),
+		accent = Color3.fromRGB(56, 189, 248),
+		name = "Ultra Elemental Dragon",
+		speed = 999998,
+		robuxPrice = 19086,
+		devProductId = 0,
+		gamePassId = 0,
+		chance = 0,
+		emoji = "✨",
+		robuxOnly = true,
+		isPrismatic = true,
+	},
+}
+
 -- Flat lookup map keyed by "eggId:AnimalName"
 GameConfig.ANIMAL_MAP = {}
 for _, egg in ipairs(GameConfig.EGGS) do
@@ -424,6 +511,45 @@ for _, egg in ipairs(GameConfig.EGGS) do
 end
 for _, pet in ipairs(GameConfig.EXCLUSIVE_PETS) do
 	GameConfig.ANIMAL_MAP[pet.key] = pet
+end
+for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+	GameConfig.ANIMAL_MAP[pet.key] = pet
+end
+
+function GameConfig.FindRobuxPet(idOrKey: string?)
+	if not idOrKey then
+		return nil
+	end
+	for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+		if pet.id == idOrKey or pet.key == idOrKey or pet.name == idOrKey then
+			return pet
+		end
+	end
+	return nil
+end
+
+function GameConfig.FindRobuxPetByProductId(productId: number)
+	if not productId or productId <= 0 then
+		return nil
+	end
+	for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+		if pet.devProductId == productId then
+			return pet
+		end
+	end
+	return nil
+end
+
+function GameConfig.FindRobuxPetByPassId(passId: number)
+	if not passId or passId <= 0 then
+		return nil
+	end
+	for _, pet in ipairs(GameConfig.ROBUX_PETS) do
+		if pet.gamePassId == passId then
+			return pet
+		end
+	end
+	return nil
 end
 
 function GameConfig.FindEgg(eggId: string)

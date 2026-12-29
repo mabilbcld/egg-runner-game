@@ -833,6 +833,125 @@ local DRAWERS: { [string]: (Frame, number) -> () } = {
 		oval(c, 0.50, 0.32, 0.38, 0.28, dark, 0, z + 4)
 		eyes(c, 0.30, 0.11, 0.10, z + 5, Color3.fromRGB(250, 204, 21))
 	end,
+
+	["Ice Dragon"] = function(c, z)
+		local frost = Color3.fromRGB(56, 189, 248)
+		local deepIce = Color3.fromRGB(2, 132, 199)
+		local crystal = Color3.fromRGB(224, 242, 254)
+		local white = Color3.fromRGB(248, 250, 252)
+		-- Jagged translucent ice crystal horns & frozen wing crests
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.24, 0.17, 0.11, 0.32, crystal, side * 24, 0.18, z + 1)
+			part(c, 0.5 + side * 0.36, 0.32, 0.10, 0.22, frost, side * 44, 0.18, z + 1)
+			part(c, 0.5 + side * 0.38, 0.56, 0.22, 0.14, deepIce, side * -22, 0.2, z + 1)
+		end
+		-- Center icicle crest
+		part(c, 0.50, 0.16, 0.09, 0.24, white, 0, 0.18, z + 2)
+		-- Sleek crystalline ice head & frost snout
+		part(c, 0.50, 0.48, 0.52, 0.44, frost, 0, 0.32, z + 3)
+		part(c, 0.50, 0.68, 0.38, 0.26, deepIce, 0, 0.3, z + 4)
+		oval(c, 0.50, 0.72, 0.24, 0.12, crystal, 0, z + 4)
+		-- Frosty nostrils & glowing ice-white eyes
+		oval(c, 0.42, 0.67, 0.055, 0.055, white, 0, z + 5)
+		oval(c, 0.58, 0.67, 0.055, 0.055, white, 0, z + 5)
+		eyes(c, 0.44, 0.14, 0.12, z + 5, Color3.fromRGB(186, 230, 253))
+	end,
+
+	["Lava Dragon"] = function(c, z)
+		local lava = Color3.fromRGB(249, 115, 22)
+		local fieryRed = Color3.fromRGB(220, 38, 38)
+		local gold = Color3.fromRGB(253, 224, 71)
+		local char = Color3.fromRGB(67, 20, 7)
+		-- Blazing flame crown & curled fiery horns
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.24, 0.18, 0.12, 0.30, gold, side * 30, 0.35, z + 1)
+			part(c, 0.5 + side * 0.36, 0.44, 0.24, 0.18, fieryRed, side * -26, 0.25, z + 1)
+			oval(c, 0.5 + side * 0.14, 0.22, 0.14, 0.20, lava, side * 14, z + 2)
+		end
+		oval(c, 0.50, 0.18, 0.16, 0.24, gold, 0, z + 2)
+		-- Molten bright orange head & fiery red snout
+		part(c, 0.50, 0.50, 0.54, 0.46, lava, 0, 0.32, z + 3)
+		part(c, 0.50, 0.70, 0.40, 0.28, fieryRed, 0, 0.32, z + 4)
+		-- Glowing molten jaw line + smoke nostrils + yellow flame eyes
+		part(c, 0.50, 0.79, 0.28, 0.06, gold, 0, 0.4, z + 5)
+		oval(c, 0.41, 0.68, 0.06, 0.06, char, 0, z + 5)
+		oval(c, 0.59, 0.68, 0.06, 0.06, char, 0, z + 5)
+		eyes(c, 0.46, 0.14, 0.12, z + 5, gold)
+	end,
+
+	["Magma Dragon"] = function(c, z)
+		local obsidian = Color3.fromRGB(30, 27, 32)
+		local basalt = Color3.fromRGB(58, 48, 52)
+		local magmaRed = Color3.fromRGB(239, 68, 68)
+		local magmaGlow = Color3.fromRGB(251, 146, 60)
+		-- Massive double volcanic obsidian horns with glowing magma tips
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.26, 0.18, 0.13, 0.34, obsidian, side * 26, 0.22, z + 1)
+			part(c, 0.5 + side * 0.31, 0.10, 0.09, 0.12, magmaGlow, side * 26, 0.25, z + 2)
+			part(c, 0.5 + side * 0.38, 0.46, 0.24, 0.20, basalt, side * -20, 0.22, z + 1)
+		end
+		-- Heavy armored obsidian skull + molten fissure veins
+		part(c, 0.50, 0.49, 0.58, 0.48, obsidian, 0, 0.28, z + 3)
+		part(c, 0.50, 0.69, 0.44, 0.28, basalt, 0, 0.28, z + 4)
+		-- Glowing lava cracks across brow and cheeks
+		part(c, 0.50, 0.34, 0.06, 0.22, magmaGlow, 0, 0.3, z + 4)
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.22, 0.58, 0.14, 0.05, magmaRed, side * -24, 0.3, z + 4)
+		end
+		-- Burning ember nostrils & blazing red-orange eyes
+		oval(c, 0.41, 0.68, 0.065, 0.065, magmaGlow, 0, z + 5)
+		oval(c, 0.59, 0.68, 0.065, 0.065, magmaGlow, 0, z + 5)
+		eyes(c, 0.46, 0.15, 0.13, z + 5, magmaRed)
+	end,
+
+	["Shadow Dragon"] = function(c, z)
+		local void = Color3.fromRGB(14, 14, 22)
+		local darkViolet = Color3.fromRGB(88, 28, 135)
+		local neonPurple = Color3.fromRGB(192, 132, 252)
+		local brightViolet = Color3.fromRGB(233, 213, 255)
+		-- Tall razor eclipse horns & spectral violet aura wings
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.24, 0.16, 0.10, 0.34, darkViolet, side * 22, 0.22, z + 1)
+			part(c, 0.5 + side * 0.38, 0.36, 0.18, 0.12, neonPurple, side * 38, 0.25, z + 1)
+			part(c, 0.5 + side * 0.36, 0.56, 0.22, 0.16, darkViolet, side * -24, 0.22, z + 1)
+		end
+		-- Sleek pitch-black nocturnal dragon skull + violet cheek wisps
+		part(c, 0.50, 0.48, 0.52, 0.46, void, 0, 0.32, z + 3)
+		part(c, 0.50, 0.69, 0.36, 0.26, void, 0, 0.32, z + 4)
+		part(c, 0.50, 0.32, 0.10, 0.12, neonPurple, 45, 0.15, z + 4)
+		-- Glowing amethyst nostrils & piercing neon-violet eyes
+		oval(c, 0.42, 0.68, 0.055, 0.055, neonPurple, 0, z + 5)
+		oval(c, 0.58, 0.68, 0.055, 0.055, neonPurple, 0, z + 5)
+		eyes(c, 0.46, 0.14, 0.13, z + 5, brightViolet)
+	end,
+
+	["Ultra Elemental Dragon"] = function(c, z)
+		local gold = Color3.fromRGB(250, 204, 21)
+		local darkGold = Color3.fromRGB(180, 120, 12)
+		local ice = Color3.fromRGB(56, 189, 248)
+		local fire = Color3.fromRGB(249, 115, 22)
+		local shadow = Color3.fromRGB(168, 85, 247)
+		local nature = Color3.fromRGB(34, 197, 94)
+		local white = Color3.fromRGB(248, 250, 252)
+		-- 4 Elemental wings/plumes radiating around the crown (Fire, Ice, Shadow, Nature)
+		part(c, 0.16, 0.34, 0.24, 0.15, fire, -34, 0.25, z + 1)
+		part(c, 0.84, 0.34, 0.24, 0.15, ice, 34, 0.25, z + 1)
+		part(c, 0.16, 0.60, 0.24, 0.15, shadow, 28, 0.25, z + 1)
+		part(c, 0.84, 0.60, 0.24, 0.15, nature, -28, 0.25, z + 1)
+		-- Radiant golden celestial horns & prism diamond crown
+		for _, side in ipairs({ -1, 1 }) do
+			part(c, 0.5 + side * 0.22, 0.16, 0.10, 0.30, gold, side * 24, 0.28, z + 2)
+		end
+		part(c, 0.50, 0.14, 0.14, 0.14, ice, 45, 0.12, z + 3)
+		-- Regal obsidian-and-gold celestial head
+		part(c, 0.50, 0.49, 0.52, 0.44, Color3.fromRGB(24, 24, 38), 0, 0.32, z + 3)
+		part(c, 0.50, 0.68, 0.38, 0.26, darkGold, 0, 0.3, z + 4)
+		part(c, 0.50, 0.34, 0.12, 0.12, gold, 45, 0.12, z + 4)
+		-- Prismatic nostrils & radiant starburst eyes
+		oval(c, 0.42, 0.68, 0.06, 0.06, fire, 0, z + 5)
+		oval(c, 0.58, 0.68, 0.06, 0.06, ice, 0, z + 5)
+		eyes(c, 0.46, 0.14, 0.13, z + 5, white)
+	end,
 }
 
 function AnimalIcons.CreatePortrait(parent: Instance, animalName: string, sizePx: number, zIndex: number?): Frame
